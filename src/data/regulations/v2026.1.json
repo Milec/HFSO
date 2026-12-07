@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "id": "v2026.1",
+  "title": "FY2026 Final Rules and Medicaid DSH review",
+  "published": "2025-10-01",
+  "mode": "demo",
+  "supersedes": "v2025.2",
+  "contexts": {
+    "paymentDate": {
+      "from": "2025-10-01",
+      "to": "2026-09-30"
+    },
+    "rehFybFrom": "2023-01-01",
+    "state": "CA"
+  },
+  "rates": {
+    "badDebtRate": "0.65",
+    "traditionalDshShare": "0.25",
+    "ucPool": "11000000000",
+    "ucFactor2": "0.65",
+    "imeMultiplier": "1.35",
+    "snfPpsUpdateFactor": "1.032",
+    "snfWageIndex": "1.04",
+    "fmap": "0.50",
+    "uplCapFactor": "1"
+  },
+  "flags": {
+    "allowReh": true,
+    "reviewDshPrimaryPayer": true
+  },
+  "formulaChanges": [
+    {
+      "target": "UC",
+      "summary": "Recompute hospital E9 with the FY2026 scenario inputs.",
+      "sources": [
+        "IP26"
+      ]
+    },
+    {
+      "target": "SNF_SENSITIVITY",
+      "summary": "Recompute the separate SNF illustrative payment estimate with refreshed inputs.",
+      "sources": [
+        "SN26"
+      ]
+    },
+    {
+      "target": "DSH_EVIDENCE",
+      "summary": "Prompt review of the hospital Medicaid payer cohort and exceptions.",
+      "sources": [
+        "MD"
+      ]
+    }
+  ],
+  "changelog": [
+    "Refresh UC scenario, SNF sensitivity inputs and Medicaid review visibility."
+  ],
+  "sources": [
+    "PART413",
+    "PPS",
+    "H20",
+    "IP26",
+    "SN26",
+    "MD"
+  ]
+}

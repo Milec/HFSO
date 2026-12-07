@@ -1,0 +1,23 @@
+// Bundled Phase 1 fixtures (docs/samples) for one-click loading. Imported as raw text at build time.
+import hospital from '../../docs/samples/A0_100001_12312025.mcrx?raw'
+import snf from '../../docs/samples/A0_105001_12312025.mcrx?raw'
+import psr from '../../docs/samples/sample_psr_summary.csv?raw'
+import trialBalance from '../../docs/samples/sample_trial_balance.csv?raw'
+
+export interface SampleFile {
+  id: string
+  name: string
+  label: string
+  description: string
+  text: string
+  kind: 'mcrx' | 'csv'
+}
+
+export const SAMPLES: SampleFile[] = [
+  { id: 'hospital', name: 'A0_100001_12312025.mcrx', label: 'Hospital (CMS-2552-10)', description: 'Cypress Valley Medical Center · CCN 100001 · FYE 2025-12-31', text: hospital, kind: 'mcrx' },
+  { id: 'snf', name: 'A0_105001_12312025.mcrx', label: 'SNF (CMS-2540-10)', description: 'Cypress Valley Skilled Nursing · CCN 105001 · FYE 2025-12-31', text: snf, kind: 'mcrx' },
+  { id: 'tb', name: 'sample_trial_balance.csv', label: 'AAI trial balance', description: 'GL extract for both providers', text: trialBalance, kind: 'csv' },
+  { id: 'psr', name: 'sample_psr_summary.csv', label: 'PS&R summary', description: 'Normalized PS&R summary for both providers', text: psr, kind: 'csv' },
+]
+
+export const sample = (id: string) => SAMPLES.find((s) => s.id === id)!

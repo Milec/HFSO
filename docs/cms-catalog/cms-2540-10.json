@@ -1,0 +1,4277 @@
+{
+  "schemaVersion": 1,
+  "form": "CMS-2540-10",
+  "chapter": 41,
+  "transmittal": 11,
+  "source": {
+    "archive": "https://www.cms.gov/regulations-and-guidance/guidance/manuals/downloads/p152_41.zip",
+    "forms": "R11P241f.xlsx",
+    "instructions": "R11P241i.docx"
+  },
+  "worksheets": [
+    {
+      "sheet": "S",
+      "part": "I",
+      "title": "Cost report status",
+      "cmsCode": "S000001",
+      "source": [
+        "S"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Electronically prepared cost report"
+        },
+        {
+          "line": "002.00",
+          "label": "Manually prepared cost report"
+        },
+        {
+          "line": "003.00",
+          "label": "Number of amended report submissions"
+        },
+        {
+          "line": "003.01",
+          "label": "No Medicare utilization"
+        },
+        {
+          "line": "004.00",
+          "label": "Cost report status"
+        },
+        {
+          "line": "005.00",
+          "label": "Date received"
+        },
+        {
+          "line": "006.00",
+          "label": "Contractor number"
+        },
+        {
+          "line": "007.00",
+          "label": "First cost report for this Provider CCN"
+        },
+        {
+          "line": "008.00",
+          "label": "Last cost report for this Provider CCN"
+        },
+        {
+          "line": "009.00",
+          "label": "NPR date"
+        },
+        {
+          "line": "010.00",
+          "label": "Number of times reopened"
+        },
+        {
+          "line": "011.00",
+          "label": "Contractor vendor code"
+        },
+        {
+          "line": "012.00",
+          "label": "Medicare utilization"
+        }
+      ],
+      "columns": [
+        {
+          "col": "001.00",
+          "label": "Status or response",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "002.00",
+          "label": "Date or status field",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "003.00",
+          "label": "Time or status field",
+          "kind": "text",
+          "role": "input"
+        }
+      ]
+    },
+    {
+      "sheet": "S",
+      "part": "II",
+      "title": "Certification",
+      "cmsCode": "S000002",
+      "source": [
+        "S"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Signature of chief financial officer or administrator"
+        },
+        {
+          "line": "002.00",
+          "label": "Signatory printed name"
+        },
+        {
+          "line": "003.00",
+          "label": "Signatory title"
+        },
+        {
+          "line": "004.00",
+          "label": "Signature date",
+          "columnOverrides": {
+            "001.00": {
+              "kind": "date",
+              "role": "input"
+            }
+          }
+        }
+      ],
+      "columns": [
+        {
+          "col": "001.00",
+          "label": "Signature or signatory information",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "002.00",
+          "label": "Electronic signature acknowledgment",
+          "kind": "boolean",
+          "role": "input"
+        }
+      ]
+    },
+    {
+      "sheet": "S",
+      "part": "III",
+      "title": "Settlement summary",
+      "cmsCode": "S000003",
+      "source": [
+        "S"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "SKILLED NURSING FACILITY"
+        },
+        {
+          "line": "002.00",
+          "label": "NURSING FACILITY"
+        },
+        {
+          "line": "003.00",
+          "label": "I C F / IID"
+        },
+        {
+          "line": "004.00",
+          "label": "SNF - BASED HHA"
+        },
+        {
+          "line": "005.00",
+          "label": "SNF - BASED RHC"
+        },
+        {
+          "line": "006.00",
+          "label": "SNF - BASED FQHC"
+        },
+        {
+          "line": "007.00",
+          "label": "SNF - BASED CMHC"
+        },
+        {
+          "line": "100.00",
+          "label": "TOTAL",
+          "isTotal": true
+        }
+      ],
+      "columns": [
+        {
+          "col": "001.00",
+          "label": "Title V",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "002.00",
+          "label": "Title XVIII Part A",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "003.00",
+          "label": "Title XVIII Part B",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "004.00",
+          "label": "Title XIX",
+          "kind": "decimal",
+          "role": "derived"
+        }
+      ]
+    },
+    {
+      "sheet": "S-2",
+      "part": "I",
+      "title": "Skilled nursing facility and complex identification data",
+      "cmsCode": "S200001",
+      "source": [
+        "S2-I"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Street: P.O. Box:"
+        },
+        {
+          "line": "002.00",
+          "label": "City: State: ZIP Code"
+        },
+        {
+          "line": "003.00",
+          "label": "County: CBSA Code: Urban / Rural:"
+        },
+        {
+          "line": "004.00",
+          "label": "S N F"
+        },
+        {
+          "line": "005.00",
+          "label": "Nursing Facility"
+        },
+        {
+          "line": "006.00",
+          "label": "I C F/IID"
+        },
+        {
+          "line": "007.00",
+          "label": "SNF-Based HHA"
+        },
+        {
+          "line": "008.00",
+          "label": "SNF-Based RHC"
+        },
+        {
+          "line": "009.00",
+          "label": "SNF-Based FQHC"
+        },
+        {
+          "line": "010.00",
+          "label": "SNF-Based CMHC"
+        },
+        {
+          "line": "011.00",
+          "label": "SNF-Based OLTC"
+        },
+        {
+          "line": "012.00",
+          "label": "SNF-Based HOSPICE"
+        },
+        {
+          "line": "013.00",
+          "label": "OTHER (specify)"
+        },
+        {
+          "line": "014.00",
+          "label": "Cost Reporting Period (mm/dd/yyyy)"
+        },
+        {
+          "line": "015.00",
+          "label": "Type of Control (see instructions)"
+        },
+        {
+          "line": "016.00",
+          "label": "Is this a distinct part skilled nursing facility that meets the requirements set forth in 42 CFR section 483.5?"
+        },
+        {
+          "line": "017.00",
+          "label": "Is this a composite distinct part skilled nursing facility that meets the requirements set forth in 42 CFR section 483.5?"
+        },
+        {
+          "line": "018.00",
+          "label": "Are there any costs included in Worksheet A that resulted from transactions with related organizations as defined in CMS Pub. 15-1, chapter 10? If yes, complete Worksheet A-8-1."
+        },
+        {
+          "line": "019.00",
+          "label": "Is this a low Medicare utilization cost report, enter \"Y\" for yes or \"N\" for no."
+        },
+        {
+          "line": "019.01",
+          "label": "If the response to line 19 is \"Y\", does this cost report meet your contractor's criteria for filing a low utilization cost report? (Y/N)"
+        },
+        {
+          "line": "020.00",
+          "label": "Straight Line"
+        },
+        {
+          "line": "021.00",
+          "label": "Declining Balance"
+        },
+        {
+          "line": "022.00",
+          "label": "Sum of the Year's Digits"
+        },
+        {
+          "line": "023.00",
+          "label": "Sum of line 20 through 22"
+        },
+        {
+          "line": "024.00",
+          "label": "If depreciation is funded, enter the balance as of the end of the period."
+        },
+        {
+          "line": "025.00",
+          "label": "Were there any disposal of capital assets during the cost reporting period? (Y/N)"
+        },
+        {
+          "line": "026.00",
+          "label": "Was accelerated depreciation claimed on any assets in the current or any prior cost reporting period? (Y/N)"
+        },
+        {
+          "line": "027.00",
+          "label": "Did you cease to participate in the Medicare program at end of the period to which this cost report applies? (Y?N)"
+        },
+        {
+          "line": "028.00",
+          "label": "Was there a substantial decrease in health insurance proportion of allowable cost from prior cost reports? (Y/N)"
+        },
+        {
+          "line": "029.00",
+          "label": "Skilled Nursing Facility"
+        },
+        {
+          "line": "030.00",
+          "label": "Nursing Facility"
+        },
+        {
+          "line": "031.00",
+          "label": "I C F/IID"
+        },
+        {
+          "line": "032.00",
+          "label": "SNF-Based HHA"
+        },
+        {
+          "line": "033.00",
+          "label": "SNF-Based RHC"
+        },
+        {
+          "line": "034.00",
+          "label": "SNF-Based FQHC"
+        },
+        {
+          "line": "035.00",
+          "label": "SNF-Based CMHC"
+        },
+        {
+          "line": "036.00",
+          "label": "SNF-Based OLTC"
+        },
+        {
+          "line": "037.00",
+          "label": "Is the skilled nursing facility located in a state that certifies the provider as a SNF regardless of the level of care given for Titles V & XIX patients. (Y/N)"
+        },
+        {
+          "line": "038.00",
+          "label": "Are you legally required to carry malpractice insurance? (Y/N)"
+        },
+        {
+          "line": "039.00",
+          "label": "Is the malpractice a \"claims-made\" or \"occurrence\" policy? If the policy is \"claims-made,\" enter 1. If the policy is \"occurrence\", enter 2."
+        },
+        {
+          "line": "041.00",
+          "label": "List malpractice premiums and paid losses:"
+        },
+        {
+          "line": "042.00",
+          "label": "Are malpractice premiums and paid losses reported in other than the Administrative and General cost center? Enter Y or N. If \"Y\", check box, and submit supporting schedule listing cost centers and amounts."
+        },
+        {
+          "line": "043.00",
+          "label": "Are there any home office costs as defined in CMS Pub. 15-1, chapter 10?"
+        },
+        {
+          "line": "044.00",
+          "label": "If line 43 = \"Y\", and there are costs for the home office, enter the applicable home office chain number in column 1."
+        },
+        {
+          "line": "045.00",
+          "label": "Name:"
+        },
+        {
+          "line": "046.00",
+          "label": "Street:"
+        },
+        {
+          "line": "047.00",
+          "label": "City"
+        }
+      ],
+      "columns": [
+        {
+          "col": "000.00",
+          "label": "Component or field description",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "001.00",
+          "label": "Component name or response",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "002.00",
+          "label": "Provider CCN or response",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "003.00",
+          "label": "Date certified or response",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "004.00",
+          "label": "Title V payment system or response",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "005.00",
+          "label": "Title XVIII payment system",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "006.00",
+          "label": "Title XIX payment system",
+          "kind": "text",
+          "role": "input"
+        }
+      ]
+    },
+    {
+      "sheet": "S-2",
+      "part": "II",
+      "title": "Reimbursement questionnaire",
+      "cmsCode": "S200002",
+      "source": [
+        "S2-II"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Has the provider changed ownership immediately prior to the beginning of the cost reporting period? If column 1 is \"Y\", enter the date of the change in column 2. (see instructions)"
+        },
+        {
+          "line": "002.00",
+          "label": "Has the provider terminated participation in the Medicare Program? If column 1 is \"Y\", enter in column 2 the date of termination and in column 3, \"V\" for voluntary or \"I\" for involuntary."
+        },
+        {
+          "line": "003.00",
+          "label": "Is the provider involved in business transactions, including management contracts, with individuals or entities (e.g., chain home offices, drug or medical supply companies) that are related to the provider or its officers, medical staff, management personnel, or members of the board of directors through ownership, control, or family and other similar relationships? (see instructions)"
+        },
+        {
+          "line": "004.00",
+          "label": "Column 1: Were the financial statements prepared by a Certified Public Accountant? (Y/N) Column 2: If yes, enter \"A\" for Audited, \"C\" for Compiled, or \"R\" for Reviewed. Submit complete copy or enter date available in column 3. (see instructions) If no, see instructions.",
+          "columnOverrides": {
+            "002.00": {
+              "label": "Financial statement type",
+              "kind": "text",
+              "role": "input"
+            },
+            "003.00": {
+              "label": "Date available",
+              "kind": "date",
+              "role": "input"
+            }
+          }
+        },
+        {
+          "line": "005.00",
+          "label": "Are the cost report total expenses and total revenues different from those on the filed financial statements? If column 1 is \"Y\", submit reconciliation."
+        },
+        {
+          "line": "006.00",
+          "label": "Column 1: Were costs claimed for nursing school? (Y/N) Column 2: Is the provider the legal operator of the program? (Y/N)",
+          "columnOverrides": {
+            "002.00": {
+              "label": "Legal operator of nursing school",
+              "kind": "boolean",
+              "role": "input"
+            }
+          }
+        },
+        {
+          "line": "007.00",
+          "label": "Were costs claimed for allied health programs? (Y/N) (see instructions)"
+        },
+        {
+          "line": "008.00",
+          "label": "Were approvals and/or renewals obtained during the cost reporting period for nursing school and/or allied health program? (Y/N) (see instructions)"
+        },
+        {
+          "line": "009.00",
+          "label": "Is the provider seeking reimbursement for bad debts? (Y/N) (see instructions)"
+        },
+        {
+          "line": "010.00",
+          "label": "If line 9 is \"Y\", did the provider's bad debt collection policy change during this cost reporting period? If \"Y\", submit copy."
+        },
+        {
+          "line": "011.00",
+          "label": "If line 9 is \"Y\", are patient deductibles and/or coinsurance waived? If \"Y\", see instructions."
+        },
+        {
+          "line": "012.00",
+          "label": "Have total beds available changed from prior cost reporting period? If \"Y\", see instructions."
+        },
+        {
+          "line": "013.00",
+          "label": "Was the cost report prepared using the PS&R only? If either col. 1 or 3 is \"Y\", enter the paid-through date of the PS&R used to prepare this cost report in cols. 2 and 4 . (see Instructions)"
+        },
+        {
+          "line": "014.00",
+          "label": "Was the cost report prepared using the PS&R for total and the provider's records for allocation? If either col. 1 or 3 is \"Y\", enter the paid-through date of the PS&R used to prepare this cost report in columns 2 and 4."
+        },
+        {
+          "line": "015.00",
+          "label": "If line 13 or 14 is \"Y\", were adjustments made to PS&R data for additional claims that have been billed but are not included on the PS&R used to file this cost report? If \"Y\", see instructions."
+        },
+        {
+          "line": "016.00",
+          "label": "If line 13 or 14 is yes, were adjustments made to PS&R data for corrections of other PS&R Report information? If yes, see instructions."
+        },
+        {
+          "line": "017.00",
+          "label": "If line 13 or 14 is \"Y\", were adjustments made to PS&R data for Other? Describe the other adjustments:________________________________"
+        },
+        {
+          "line": "018.00",
+          "label": "Was the cost report prepared only using the provider's records? If \"Y\", see instructions."
+        },
+        {
+          "line": "019.00",
+          "label": "First Name:",
+          "columnOverrides": {
+            "001.00": {
+              "label": "First name",
+              "kind": "text",
+              "role": "input"
+            },
+            "002.00": {
+              "label": "Last name",
+              "kind": "text",
+              "role": "input"
+            },
+            "003.00": {
+              "label": "Title",
+              "kind": "text",
+              "role": "input"
+            }
+          }
+        },
+        {
+          "line": "020.00",
+          "label": "Employer:",
+          "columnOverrides": {
+            "001.00": {
+              "label": "Employer",
+              "kind": "text",
+              "role": "input"
+            }
+          }
+        },
+        {
+          "line": "021.00",
+          "label": "Phone Number:",
+          "columnOverrides": {
+            "001.00": {
+              "label": "Phone number",
+              "kind": "text",
+              "role": "input"
+            },
+            "002.00": {
+              "label": "Email address",
+              "kind": "text",
+              "role": "input"
+            }
+          }
+        }
+      ],
+      "columns": [
+        {
+          "col": "000.00",
+          "label": "Adjustment description",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "001.00",
+          "label": "Y/N or response",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "002.00",
+          "label": "Date or response",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "003.00",
+          "label": "Additional response",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "004.00",
+          "label": "Paid-through date",
+          "kind": "date",
+          "role": "input"
+        }
+      ]
+    },
+    {
+      "sheet": "S-3",
+      "part": "I",
+      "title": "Statistical data",
+      "cmsCode": "S300001",
+      "source": [
+        "S3-I"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Skilled Nursing Facility"
+        },
+        {
+          "line": "002.00",
+          "label": "Nursing Facility"
+        },
+        {
+          "line": "003.00",
+          "label": "ICF / IID"
+        },
+        {
+          "line": "004.00",
+          "label": "Home Health Agency"
+        },
+        {
+          "line": "005.00",
+          "label": "Other Long Term Care"
+        },
+        {
+          "line": "006.00",
+          "label": "SNF-Based CMHC"
+        },
+        {
+          "line": "007.00",
+          "label": "Hospice"
+        },
+        {
+          "line": "008.00",
+          "label": "Total (sum of lines 1-7)",
+          "isTotal": true
+        }
+      ],
+      "columns": [
+        {
+          "col": "001.00",
+          "label": "Number of beds",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "002.00",
+          "label": "Bed days available",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "003.00",
+          "label": "Title V days or visits",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "004.00",
+          "label": "Title XVIII days or visits",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "005.00",
+          "label": "Title XIX days or visits",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "006.00",
+          "label": "Other days or visits",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "007.00",
+          "label": "Total days or visits",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "008.00",
+          "label": "Title V discharges",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "009.00",
+          "label": "Title XVIII discharges",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "010.00",
+          "label": "Title XIX discharges",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "011.00",
+          "label": "Other discharges",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "012.00",
+          "label": "Total discharges",
+          "kind": "decimal",
+          "role": "mixed"
+        }
+      ]
+    },
+    {
+      "sheet": "S-3",
+      "part": "II",
+      "title": "Direct salaries",
+      "cmsCode": "S300002",
+      "source": [
+        "S-3 II&III"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Total salary (see instructions)",
+          "isTotal": true
+        },
+        {
+          "line": "002.00",
+          "label": "Physician salaries-Part A"
+        },
+        {
+          "line": "003.00",
+          "label": "Physician salaries-Part B"
+        },
+        {
+          "line": "004.00",
+          "label": "Home office personnel"
+        },
+        {
+          "line": "005.00",
+          "label": "Sum of lines 2 through 4"
+        },
+        {
+          "line": "006.00",
+          "label": "Revised wages (line 1 minus line 5)"
+        },
+        {
+          "line": "007.00",
+          "label": "Other Long Term Care"
+        },
+        {
+          "line": "008.00",
+          "label": "Home Health Agency"
+        },
+        {
+          "line": "009.00",
+          "label": "CMHC"
+        },
+        {
+          "line": "010.00",
+          "label": "Hospice"
+        },
+        {
+          "line": "011.00",
+          "label": "Other excluded areas"
+        },
+        {
+          "line": "012.00",
+          "label": "Subtotal excluded salary (sum of lines 7 through 11)",
+          "isTotal": true
+        },
+        {
+          "line": "013.00",
+          "label": "Total adjusted salaries (line 6 minus line 12)",
+          "isTotal": true
+        },
+        {
+          "line": "014.00",
+          "label": "Contract Labor: Patient Related & Mgmt."
+        },
+        {
+          "line": "015.00",
+          "label": "Contract Labor: Physician services-Part A"
+        },
+        {
+          "line": "016.00",
+          "label": "Home office salaries & wage related costs"
+        },
+        {
+          "line": "017.00",
+          "label": "Wage related costs core (see Pt. IV)"
+        },
+        {
+          "line": "018.00",
+          "label": "Wage related costs other (see Pt. IV)"
+        },
+        {
+          "line": "019.00",
+          "label": "Wage related costs (excluded units)"
+        },
+        {
+          "line": "020.00",
+          "label": "Physicians Part A - WRC"
+        },
+        {
+          "line": "021.00",
+          "label": "Physicians Part B - WRC"
+        },
+        {
+          "line": "022.00",
+          "label": "Total adjusted wage related cost (see instructions)",
+          "isTotal": true
+        }
+      ],
+      "columns": [
+        {
+          "col": "001.00",
+          "label": "Amount reported",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "002.00",
+          "label": "Reclassification of salaries",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "003.00",
+          "label": "Adjusted salaries",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "004.00",
+          "label": "Paid hours",
+          "kind": "decimal",
+          "role": "mixed",
+          "unit": "hours"
+        },
+        {
+          "col": "005.00",
+          "label": "Average hourly wage",
+          "kind": "decimal",
+          "role": "derived"
+        }
+      ]
+    },
+    {
+      "sheet": "S-3",
+      "part": "III",
+      "title": "Overhead cost – direct salaries",
+      "cmsCode": "S300003",
+      "source": [
+        "S-3 II&III"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Employee Benefits"
+        },
+        {
+          "line": "002.00",
+          "label": "Administrative & General"
+        },
+        {
+          "line": "003.00",
+          "label": "Plant Operation, Maintenance & Repairs"
+        },
+        {
+          "line": "004.00",
+          "label": "Laundry & Linen Service"
+        },
+        {
+          "line": "005.00",
+          "label": "Housekeeping"
+        },
+        {
+          "line": "006.00",
+          "label": "Dietary"
+        },
+        {
+          "line": "007.00",
+          "label": "Nursing Administration"
+        },
+        {
+          "line": "008.00",
+          "label": "Central Services and Supply"
+        },
+        {
+          "line": "009.00",
+          "label": "Pharmacy"
+        },
+        {
+          "line": "010.00",
+          "label": "Medical Records & Medical Records Library"
+        },
+        {
+          "line": "011.00",
+          "label": "Social Service"
+        },
+        {
+          "line": "012.00",
+          "label": "Nursing and Allied Health Ed. Act."
+        },
+        {
+          "line": "013.00",
+          "label": "Other General Service (specify _______________)"
+        },
+        {
+          "line": "014.00",
+          "label": "Total (sum lines 1 through 13)",
+          "isTotal": true
+        }
+      ],
+      "columns": [
+        {
+          "col": "001.00",
+          "label": "Amount reported",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "002.00",
+          "label": "Reclassification of salaries",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "003.00",
+          "label": "Adjusted salaries",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "004.00",
+          "label": "Paid hours",
+          "kind": "decimal",
+          "role": "mixed",
+          "unit": "hours"
+        },
+        {
+          "col": "005.00",
+          "label": "Average hourly wage",
+          "kind": "decimal",
+          "role": "derived"
+        }
+      ]
+    },
+    {
+      "sheet": "S-3",
+      "part": "IV",
+      "title": "Wage-related costs",
+      "cmsCode": "S300004",
+      "source": [
+        "S3-IV"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "401k Employer Contributions"
+        },
+        {
+          "line": "002.00",
+          "label": "Tax Sheltered Annuity (TSA) Employer Contribution"
+        },
+        {
+          "line": "003.00",
+          "label": "Qualified and Non-Qualified Pension Plan Cost"
+        },
+        {
+          "line": "004.00",
+          "label": "Prior Year Pension Service Cost"
+        },
+        {
+          "line": "005.00",
+          "label": "401K/TSA Plan Administration fees"
+        },
+        {
+          "line": "006.00",
+          "label": "Legal/Accounting/Management Fees-Pension Plan"
+        },
+        {
+          "line": "007.00",
+          "label": "Employee Managed Care Program Administration Fees"
+        },
+        {
+          "line": "008.00",
+          "label": "Health Insurance (Purchased or Self Funded)"
+        },
+        {
+          "line": "009.00",
+          "label": "Prescription Drug Plan"
+        },
+        {
+          "line": "010.00",
+          "label": "Dental, Hearing and Vision Plan"
+        },
+        {
+          "line": "011.00",
+          "label": "Life Insurance (If employee is owner or beneficiary)"
+        },
+        {
+          "line": "012.00",
+          "label": "Accidental Insurance (If employee is owner or beneficiary)"
+        },
+        {
+          "line": "013.00",
+          "label": "Disability Insurance (If employee is owner or beneficiary)"
+        },
+        {
+          "line": "014.00",
+          "label": "Long-Term Care Insurance (If employee is owner or beneficiary)"
+        },
+        {
+          "line": "015.00",
+          "label": "Workers' Compensation Insurance"
+        },
+        {
+          "line": "016.00",
+          "label": "Retirement Health Care Cost (Only current year, not the extraordinary"
+        },
+        {
+          "line": "017.00",
+          "label": "FICA - Employers Portion Only"
+        },
+        {
+          "line": "018.00",
+          "label": "Medicare Taxes - Employers Portion Only"
+        },
+        {
+          "line": "019.00",
+          "label": "Unemployment Insurance"
+        },
+        {
+          "line": "020.00",
+          "label": "State or Federal Unemployment Taxes"
+        },
+        {
+          "line": "021.00",
+          "label": "Executive Deferred Compensation"
+        },
+        {
+          "line": "022.00",
+          "label": "Day Care Cost and Allowances"
+        },
+        {
+          "line": "023.00",
+          "label": "Tuition Reimbursement"
+        },
+        {
+          "line": "024.00",
+          "label": "Total Wage Related cost (sum of lines 1 -23)",
+          "isTotal": true
+        },
+        {
+          "line": "025.00",
+          "label": "Other Wage Related Costs (specify)_________________________________________"
+        }
+      ],
+      "columns": [
+        {
+          "col": "000.00",
+          "label": "Other wage-related cost description",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "001.00",
+          "label": "Amount reported",
+          "kind": "decimal",
+          "role": "mixed"
+        }
+      ]
+    },
+    {
+      "sheet": "S-3",
+      "part": "V",
+      "title": "Direct care staff wages and salaries expenditures",
+      "cmsCode": "S300005",
+      "source": [
+        "S3-V"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Registered Nurses (RNs)"
+        },
+        {
+          "line": "002.00",
+          "label": "Licensed Practical Nurses (LPNs)"
+        },
+        {
+          "line": "003.00",
+          "label": "Certified Nursing Assistants/Nursing Assistants/Aides"
+        },
+        {
+          "line": "004.00",
+          "label": "Total Nursing (sum of lines 1 through 3)",
+          "isTotal": true
+        },
+        {
+          "line": "005.00",
+          "label": "Physical Therapists"
+        },
+        {
+          "line": "006.00",
+          "label": "Physical Therapy Assistants"
+        },
+        {
+          "line": "007.00",
+          "label": "Physical Therapy Aides"
+        },
+        {
+          "line": "008.00",
+          "label": "Occupational Therapists"
+        },
+        {
+          "line": "009.00",
+          "label": "Occupational Therapy Assistants"
+        },
+        {
+          "line": "010.00",
+          "label": "Occupational Therapy Aides"
+        },
+        {
+          "line": "011.00",
+          "label": "Speech Therapists"
+        },
+        {
+          "line": "012.00",
+          "label": "Respiratory Therapists"
+        },
+        {
+          "line": "013.00",
+          "label": "Other Medical Staff"
+        },
+        {
+          "line": "014.00",
+          "label": "Registered Nurses (RNs)"
+        },
+        {
+          "line": "015.00",
+          "label": "Licensed Practical Nurses (LPNs)"
+        },
+        {
+          "line": "016.00",
+          "label": "Certified Nursing Assistants/Nursing Assistants/Aides"
+        },
+        {
+          "line": "017.00",
+          "label": "Total Nursing (sum of lines 14 through 16)",
+          "isTotal": true
+        },
+        {
+          "line": "018.00",
+          "label": "Physical Therapists"
+        },
+        {
+          "line": "019.00",
+          "label": "Physical Therapy Assistants"
+        },
+        {
+          "line": "020.00",
+          "label": "Physical Therapy Aides"
+        },
+        {
+          "line": "021.00",
+          "label": "Occupational Therapists"
+        },
+        {
+          "line": "022.00",
+          "label": "Occupational Therapy Assistants"
+        },
+        {
+          "line": "023.00",
+          "label": "Occupational Therapy Aides"
+        },
+        {
+          "line": "024.00",
+          "label": "Speech Therapists"
+        },
+        {
+          "line": "025.00",
+          "label": "Respiratory Therapists"
+        },
+        {
+          "line": "026.00",
+          "label": "Other Medical Staff"
+        }
+      ],
+      "columns": [
+        {
+          "col": "001.00",
+          "label": "Amount reported",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "002.00",
+          "label": "Fringe benefits",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "003.00",
+          "label": "Adjusted salaries",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "004.00",
+          "label": "Paid hours",
+          "kind": "decimal",
+          "role": "mixed",
+          "unit": "hours"
+        },
+        {
+          "col": "005.00",
+          "label": "Average hourly wage",
+          "kind": "decimal",
+          "role": "derived"
+        }
+      ]
+    },
+    {
+      "sheet": "A",
+      "part": "0",
+      "title": "Reclassification and adjustment of trial balance of expenses",
+      "cmsCode": "A000000",
+      "source": [
+        "A"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Capital-Related Costs - Buildings & Fixtures",
+          "section": "GENERAL SERVICE COST CENTERS",
+          "costCenterCode": "00100"
+        },
+        {
+          "line": "002.00",
+          "label": "Capital-Related Costs - Movable Equipment",
+          "section": "GENERAL SERVICE COST CENTERS",
+          "costCenterCode": "00200"
+        },
+        {
+          "line": "003.00",
+          "label": "Employee Benefits",
+          "section": "GENERAL SERVICE COST CENTERS",
+          "costCenterCode": "00300"
+        },
+        {
+          "line": "004.00",
+          "label": "Administrative and General",
+          "section": "GENERAL SERVICE COST CENTERS",
+          "costCenterCode": "00400"
+        },
+        {
+          "line": "005.00",
+          "label": "Plant Operation, Maintenance and Repairs",
+          "section": "GENERAL SERVICE COST CENTERS",
+          "costCenterCode": "00500"
+        },
+        {
+          "line": "006.00",
+          "label": "Laundry and Linen Service",
+          "section": "GENERAL SERVICE COST CENTERS",
+          "costCenterCode": "00600"
+        },
+        {
+          "line": "007.00",
+          "label": "Housekeeping",
+          "section": "GENERAL SERVICE COST CENTERS",
+          "costCenterCode": "00700"
+        },
+        {
+          "line": "008.00",
+          "label": "Dietary",
+          "section": "GENERAL SERVICE COST CENTERS",
+          "costCenterCode": "00800"
+        },
+        {
+          "line": "009.00",
+          "label": "Nursing Administration",
+          "section": "GENERAL SERVICE COST CENTERS",
+          "costCenterCode": "00900"
+        },
+        {
+          "line": "010.00",
+          "label": "Central Services and Supply",
+          "section": "GENERAL SERVICE COST CENTERS",
+          "costCenterCode": "01000"
+        },
+        {
+          "line": "011.00",
+          "label": "Pharmacy",
+          "section": "GENERAL SERVICE COST CENTERS",
+          "costCenterCode": "01100"
+        },
+        {
+          "line": "012.00",
+          "label": "Medical Records and Library",
+          "section": "GENERAL SERVICE COST CENTERS",
+          "costCenterCode": "01200"
+        },
+        {
+          "line": "013.00",
+          "label": "Social Service",
+          "section": "GENERAL SERVICE COST CENTERS",
+          "costCenterCode": "01300"
+        },
+        {
+          "line": "014.00",
+          "label": "Nursing and Allied Health Education",
+          "section": "GENERAL SERVICE COST CENTERS",
+          "costCenterCode": "01400"
+        },
+        {
+          "line": "015.00",
+          "label": "Other General Service Cost",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "030.00",
+          "label": "Skilled Nursing Facility",
+          "section": "INPATIENT ROUTINE SERVICE COST CENTERS",
+          "costCenterCode": "03000"
+        },
+        {
+          "line": "031.00",
+          "label": "Nursing Facility",
+          "section": "INPATIENT ROUTINE SERVICE COST CENTERS",
+          "costCenterCode": "03100"
+        },
+        {
+          "line": "032.00",
+          "label": "ICF/IID",
+          "section": "INPATIENT ROUTINE SERVICE COST CENTERS",
+          "costCenterCode": "03200"
+        },
+        {
+          "line": "033.00",
+          "label": "Other Long Term Care",
+          "section": "INPATIENT ROUTINE SERVICE COST CENTERS",
+          "costCenterCode": "03300"
+        },
+        {
+          "line": "040.00",
+          "label": "Radiology",
+          "section": "ANCILLARY SERVICE COST CENTERS",
+          "costCenterCode": "04000"
+        },
+        {
+          "line": "041.00",
+          "label": "Laboratory",
+          "section": "ANCILLARY SERVICE COST CENTERS",
+          "costCenterCode": "04100"
+        },
+        {
+          "line": "042.00",
+          "label": "Intravenous Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS",
+          "costCenterCode": "04200"
+        },
+        {
+          "line": "043.00",
+          "label": "Oxygen (Inhalation) Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS",
+          "costCenterCode": "04300"
+        },
+        {
+          "line": "044.00",
+          "label": "Physical Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS",
+          "costCenterCode": "04400"
+        },
+        {
+          "line": "045.00",
+          "label": "Occupational Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS",
+          "costCenterCode": "04500"
+        },
+        {
+          "line": "046.00",
+          "label": "Speech Pathology",
+          "section": "ANCILLARY SERVICE COST CENTERS",
+          "costCenterCode": "04600"
+        },
+        {
+          "line": "047.00",
+          "label": "Electrocardiology",
+          "section": "ANCILLARY SERVICE COST CENTERS",
+          "costCenterCode": "04700"
+        },
+        {
+          "line": "048.00",
+          "label": "Medical Supplies Charged to Patients",
+          "section": "ANCILLARY SERVICE COST CENTERS",
+          "costCenterCode": "04800"
+        },
+        {
+          "line": "049.00",
+          "label": "Drugs Charged to Patients",
+          "section": "ANCILLARY SERVICE COST CENTERS",
+          "costCenterCode": "04900"
+        },
+        {
+          "line": "050.00",
+          "label": "Dental Care - Title XIX only",
+          "section": "ANCILLARY SERVICE COST CENTERS",
+          "costCenterCode": "05000"
+        },
+        {
+          "line": "051.00",
+          "label": "Support Surfaces",
+          "section": "ANCILLARY SERVICE COST CENTERS",
+          "costCenterCode": "05100"
+        },
+        {
+          "line": "052.00",
+          "label": "Other Ancillary Service Cost",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "060.00",
+          "label": "Clinic",
+          "section": "OUTPATIENT SERVICE COST CENTERS",
+          "costCenterCode": "06000"
+        },
+        {
+          "line": "061.00",
+          "label": "Rural Health Clinic (RHC)",
+          "section": "OUTPATIENT SERVICE COST CENTERS",
+          "costCenterCode": "06100"
+        },
+        {
+          "line": "062.00",
+          "label": "FQHC",
+          "section": "OUTPATIENT SERVICE COST CENTERS",
+          "costCenterCode": "06200"
+        },
+        {
+          "line": "063.00",
+          "label": "Other Outpatient Service Cost",
+          "section": "OUTPATIENT SERVICE COST CENTERS"
+        },
+        {
+          "line": "070.00",
+          "label": "Home Health Agency Cost",
+          "section": "OTHER REIMBURSABLE COST CENTERS",
+          "costCenterCode": "07000"
+        },
+        {
+          "line": "071.00",
+          "label": "Ambulance",
+          "section": "OTHER REIMBURSABLE COST CENTERS",
+          "costCenterCode": "07100"
+        },
+        {
+          "line": "072.00",
+          "label": "Outpatient Rehabilitation (specify)",
+          "section": "OTHER REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "073.00",
+          "label": "CMHC",
+          "section": "OTHER REIMBURSABLE COST CENTERS",
+          "costCenterCode": "07300"
+        },
+        {
+          "line": "074.00",
+          "label": "Other Reimbursable Cost",
+          "section": "OTHER REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "080.00",
+          "label": "Malpractice Premiums & Paid Losses",
+          "section": "SPECIAL PURPOSE COST CENTERS",
+          "costCenterCode": "08000"
+        },
+        {
+          "line": "081.00",
+          "label": "Interest Expense",
+          "section": "SPECIAL PURPOSE COST CENTERS",
+          "costCenterCode": "08100"
+        },
+        {
+          "line": "082.00",
+          "label": "Utilization Review",
+          "section": "SPECIAL PURPOSE COST CENTERS",
+          "costCenterCode": "08200"
+        },
+        {
+          "line": "083.00",
+          "label": "Hospice",
+          "section": "SPECIAL PURPOSE COST CENTERS",
+          "costCenterCode": "08300"
+        },
+        {
+          "line": "084.00",
+          "label": "Other Special Purpose Cost",
+          "section": "SPECIAL PURPOSE COST CENTERS"
+        },
+        {
+          "line": "089.00",
+          "label": "SUBTOTALS (sum of lines 1 through 84)",
+          "section": "SPECIAL PURPOSE COST CENTERS"
+        },
+        {
+          "line": "090.00",
+          "label": "Gift, Flower, Coffee Shops and Canteen",
+          "section": "NON REIMBURSABLE COST CENTERS",
+          "costCenterCode": "09000"
+        },
+        {
+          "line": "091.00",
+          "label": "Barber and Beauty Shop",
+          "section": "NON REIMBURSABLE COST CENTERS",
+          "costCenterCode": "09100"
+        },
+        {
+          "line": "092.00",
+          "label": "Physicians' Private Offices",
+          "section": "NON REIMBURSABLE COST CENTERS",
+          "costCenterCode": "09200"
+        },
+        {
+          "line": "093.00",
+          "label": "Nonpaid Workers",
+          "section": "NON REIMBURSABLE COST CENTERS",
+          "costCenterCode": "09300"
+        },
+        {
+          "line": "094.00",
+          "label": "Patients' Laundry",
+          "section": "NON REIMBURSABLE COST CENTERS",
+          "costCenterCode": "09400"
+        },
+        {
+          "line": "095.00",
+          "label": "Other Nonreimbursable Cost",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "100.00",
+          "label": "TOTAL",
+          "section": "NON REIMBURSABLE COST CENTERS",
+          "isTotal": true
+        }
+      ],
+      "columns": [
+        {
+          "col": "000.00",
+          "label": "Cost center code and description",
+          "kind": "text",
+          "role": "input",
+          "recordType": 2
+        },
+        {
+          "col": "002.00",
+          "label": "Salaries",
+          "kind": "decimal",
+          "role": "input"
+        },
+        {
+          "col": "003.00",
+          "label": "Other",
+          "kind": "decimal",
+          "role": "input"
+        },
+        {
+          "col": "004.00",
+          "label": "Total",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "005.00",
+          "label": "Reclassifications",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "006.00",
+          "label": "Reclassified Trial Balance",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "007.00",
+          "label": "Adjustments",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "008.00",
+          "label": "Net Expenses for Allocation",
+          "kind": "decimal",
+          "role": "derived"
+        }
+      ]
+    },
+    {
+      "sheet": "A-6",
+      "part": "0",
+      "title": "Reclassifications",
+      "cmsCode": "A6000A0",
+      "source": [
+        "A6"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "002.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "003.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "004.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "005.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "006.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "007.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "008.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "009.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "010.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "011.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "012.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "013.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "014.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "015.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "016.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "017.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "018.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "019.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "020.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "021.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "022.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "023.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "024.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "025.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "026.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "027.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "028.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "029.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "030.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "031.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "032.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "033.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "034.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "035.00",
+          "label": "Reclassification detail"
+        },
+        {
+          "line": "100.00",
+          "label": "TOTAL RECLASSIFICATIONS (Sum of columns 4 and 5 must equal",
+          "isTotal": true
+        }
+      ],
+      "columns": [
+        {
+          "col": "000.00",
+          "label": "Explanation of reclassification",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "001.00",
+          "label": "Reclassification code",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "002.00",
+          "label": "Increase cost center",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "003.00",
+          "label": "Increase Worksheet A line reference",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "004.00",
+          "label": "Increase salary",
+          "kind": "decimal",
+          "role": "input"
+        },
+        {
+          "col": "005.00",
+          "label": "Increase other",
+          "kind": "decimal",
+          "role": "input"
+        },
+        {
+          "col": "006.00",
+          "label": "Decrease cost center",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "007.00",
+          "label": "Decrease Worksheet A line reference",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "008.00",
+          "label": "Decrease salary",
+          "kind": "decimal",
+          "role": "input"
+        },
+        {
+          "col": "009.00",
+          "label": "Decrease other",
+          "kind": "decimal",
+          "role": "input"
+        }
+      ],
+      "cmsCodePattern": "^A600[0-9A-Z][A-Z]0$"
+    },
+    {
+      "sheet": "A-8",
+      "part": "0",
+      "title": "Adjustments to expenses",
+      "cmsCode": "A800000",
+      "source": [
+        "A8"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Investment income on restricted funds (Chapter 2)"
+        },
+        {
+          "line": "002.00",
+          "label": "Trade, quantity and time discounts on purchases (Chapter 8)"
+        },
+        {
+          "line": "003.00",
+          "label": "Refunds and rebates of expenses Chapter 8)"
+        },
+        {
+          "line": "004.00",
+          "label": "Rental of provider space by suppliers Chapter 8)"
+        },
+        {
+          "line": "005.00",
+          "label": "Telephone services (pay stations excluded) (Chapter 21)"
+        },
+        {
+          "line": "006.00",
+          "label": "Television and radio service (Chapter 21)"
+        },
+        {
+          "line": "007.00",
+          "label": "Parking lot (Chapter 21)"
+        },
+        {
+          "line": "008.00",
+          "label": "Remuneration applicable to provider- based physician adjustment"
+        },
+        {
+          "line": "009.00",
+          "label": "Home office costs (Chapter 21)"
+        },
+        {
+          "line": "010.00",
+          "label": "Sale of scrap, waste, etc. (Chapter23)"
+        },
+        {
+          "line": "011.00",
+          "label": "Nonallowable costs related to certain Capital expenditures (Chapter 24)"
+        },
+        {
+          "line": "012.00",
+          "label": "Adjustment resulting from transactions with related organizations (Chapter 10)"
+        },
+        {
+          "line": "013.00",
+          "label": "Laundry and Linen service"
+        },
+        {
+          "line": "014.00",
+          "label": "Revenue - Employee meals"
+        },
+        {
+          "line": "015.00",
+          "label": "Cost of meals - Guests"
+        },
+        {
+          "line": "016.00",
+          "label": "Sale of medical supplies to other than patients"
+        },
+        {
+          "line": "017.00",
+          "label": "Sale of drugs to other than patients"
+        },
+        {
+          "line": "018.00",
+          "label": "Sale of medical records and abstracts"
+        },
+        {
+          "line": "019.00",
+          "label": "Vending machines"
+        },
+        {
+          "line": "020.00",
+          "label": "Income from imposition of interest, finance or penalty charges (Chapter 21)"
+        },
+        {
+          "line": "021.00",
+          "label": "Interest expense on Medicare overpayments and borrowings to repay Medicare overpayments"
+        },
+        {
+          "line": "022.00",
+          "label": "Utilization review--physicians' compensation (Chapter 21)"
+        },
+        {
+          "line": "023.00",
+          "label": "Depreciation--buildings and fixtures"
+        },
+        {
+          "line": "024.00",
+          "label": "Depreciation--movable equipment"
+        },
+        {
+          "line": "025.00",
+          "label": "Other Adjustment"
+        },
+        {
+          "line": "100.00",
+          "label": "TOTAL (sum of lines 1 through 99) (transfer to Wkst. A, col. 6, line 100) A. Costs - if cost, including applicable overhead, can be determined B. Amount Received - if cost cannot be determined",
+          "isTotal": true
+        }
+      ],
+      "columns": [
+        {
+          "col": "000.00",
+          "label": "Description",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "001.00",
+          "label": "Basis or code",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "002.00",
+          "label": "Amount",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "003.00",
+          "label": "Worksheet A cost center",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "004.00",
+          "label": "Worksheet A line reference",
+          "kind": "text",
+          "role": "input"
+        }
+      ]
+    },
+    {
+      "sheet": "B",
+      "part": "I",
+      "title": "Cost allocation – general service costs",
+      "cmsCode": "B000001",
+      "source": [
+        "BI"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Capital-Related Costs - Buildings & Fixtures",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "002.00",
+          "label": "Capital-Related Costs - Movable Equipment",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "003.00",
+          "label": "Employee Benefits",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "004.00",
+          "label": "Administrative and General",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "005.00",
+          "label": "Plant Operation, Maintenance and Repairs",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "006.00",
+          "label": "Laundry and Linen Service",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "007.00",
+          "label": "Housekeeping",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "008.00",
+          "label": "Dietary",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "009.00",
+          "label": "Nursing Administration",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "010.00",
+          "label": "Central Services and Supply",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "011.00",
+          "label": "Pharmacy",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "012.00",
+          "label": "Medical Records and Library",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "013.00",
+          "label": "Social Service",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "014.00",
+          "label": "Nursing and Allied Health Education",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "015.00",
+          "label": "Other General Service Cost",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "030.00",
+          "label": "Skilled Nursing Facility",
+          "section": "INPATIENT ROUTINE SERVICE COST CENTERS"
+        },
+        {
+          "line": "031.00",
+          "label": "Nursing Facility",
+          "section": "INPATIENT ROUTINE SERVICE COST CENTERS"
+        },
+        {
+          "line": "032.00",
+          "label": "ICF/IID",
+          "section": "INPATIENT ROUTINE SERVICE COST CENTERS"
+        },
+        {
+          "line": "033.00",
+          "label": "Other Long Term Care",
+          "section": "INPATIENT ROUTINE SERVICE COST CENTERS"
+        },
+        {
+          "line": "040.00",
+          "label": "Radiology",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "041.00",
+          "label": "Laboratory",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "042.00",
+          "label": "Intravenous Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "043.00",
+          "label": "Oxygen (Inhalation) Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "044.00",
+          "label": "Physical Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "045.00",
+          "label": "Occupational Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "046.00",
+          "label": "Speech Pathology",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "047.00",
+          "label": "Electrocardiology",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "048.00",
+          "label": "Medical Supplies Charged to Patients",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "049.00",
+          "label": "Drugs Charged to Patients",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "050.00",
+          "label": "Dental Care - Title XIX only",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "051.00",
+          "label": "Support Surfaces",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "052.00",
+          "label": "Other Ancillary Service Cost",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "060.00",
+          "label": "Clinic",
+          "section": "OUTPATIENT SERVICE COST CENTERS"
+        },
+        {
+          "line": "061.00",
+          "label": "Rural Health Clinic (RHC)",
+          "section": "OUTPATIENT SERVICE COST CENTERS"
+        },
+        {
+          "line": "062.00",
+          "label": "FQHC",
+          "section": "OUTPATIENT SERVICE COST CENTERS"
+        },
+        {
+          "line": "063.00",
+          "label": "Other Outpatient Service Cost",
+          "section": "OUTPATIENT SERVICE COST CENTERS"
+        },
+        {
+          "line": "070.00",
+          "label": "Home Health Agency Cost",
+          "section": "OTHER REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "071.00",
+          "label": "Ambulance",
+          "section": "OTHER REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "072.00",
+          "label": "Outpatient Rehabilitation (specify)",
+          "section": "OTHER REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "073.00",
+          "label": "CMHC",
+          "section": "OTHER REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "074.00",
+          "label": "Other Reimbursable Cost",
+          "section": "OTHER REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "083.00",
+          "label": "Hospice",
+          "section": "SPECIAL PURPOSE COST CENTERS"
+        },
+        {
+          "line": "084.00",
+          "label": "Other Special Purpose Cost",
+          "section": "SPECIAL PURPOSE COST CENTERS"
+        },
+        {
+          "line": "089.00",
+          "label": "Subtotals",
+          "section": "SPECIAL PURPOSE COST CENTERS"
+        },
+        {
+          "line": "090.00",
+          "label": "Gift, Flower, Coffee Shops and Canteen",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "091.00",
+          "label": "Barber and Beauty Shop",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "092.00",
+          "label": "Physicians' Private Offices",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "093.00",
+          "label": "Nonpaid Workers",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "094.00",
+          "label": "Patients' Laundry",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "095.00",
+          "label": "Other Nonreimbursable Cost",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "098.00",
+          "label": "Cross Foot Adjustments",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "099.00",
+          "label": "Negative Cost Center",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "100.00",
+          "label": "Total",
+          "section": "NON REIMBURSABLE COST CENTERS",
+          "isTotal": true
+        }
+      ],
+      "columns": [
+        {
+          "col": "000.00",
+          "label": "Net expenses for cost allocation",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "001.00",
+          "label": "Capital-Related Costs - Buildings & Fixtures",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "002.00",
+          "label": "Capital-Related Costs - Movable Equipment",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "003.00",
+          "label": "Employee Benefits",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "03A.00",
+          "label": "Subtotal of columns 0 through 3",
+          "kind": "decimal",
+          "role": "derived",
+          "printedCol": "3A",
+          "cmsCol": " 3A00"
+        },
+        {
+          "col": "004.00",
+          "label": "Administrative and General",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "005.00",
+          "label": "Plant Operation, Maintenance and Repairs",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "006.00",
+          "label": "Laundry and Linen Service",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "007.00",
+          "label": "Housekeeping",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "008.00",
+          "label": "Dietary",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "009.00",
+          "label": "Nursing Administration",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "010.00",
+          "label": "Central Services and Supply",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "011.00",
+          "label": "Pharmacy",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "012.00",
+          "label": "Medical Records and Library",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "013.00",
+          "label": "Social Service",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "014.00",
+          "label": "Nursing and Allied Health Education",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "015.00",
+          "label": "Other General Service Cost",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "016.00",
+          "label": "Subtotal",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "017.00",
+          "label": "Post-stepdown adjustments",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "018.00",
+          "label": "Total",
+          "kind": "decimal",
+          "role": "derived"
+        }
+      ]
+    },
+    {
+      "sheet": "B-1",
+      "part": "0",
+      "title": "Cost allocation – statistical basis",
+      "cmsCode": "B100000",
+      "source": [
+        "B1"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Capital-Related Costs - Buildings & Fixtures",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "002.00",
+          "label": "Capital-Related Costs - Movable Equipment",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "003.00",
+          "label": "Employee Benefits",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "004.00",
+          "label": "Administrative and General",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "005.00",
+          "label": "Plant Operation, Maintenance and Repairs",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "006.00",
+          "label": "Laundry and Linen Service",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "007.00",
+          "label": "Housekeeping",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "008.00",
+          "label": "Dietary",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "009.00",
+          "label": "Nursing Administration",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "010.00",
+          "label": "Central Services and Supply",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "011.00",
+          "label": "Pharmacy",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "012.00",
+          "label": "Medical Records and Library",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "013.00",
+          "label": "Social Service",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "014.00",
+          "label": "Nursing and Allied Health Education",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "015.00",
+          "label": "Other General Service Cost",
+          "section": "GENERAL SERVICE COST CENTERS"
+        },
+        {
+          "line": "030.00",
+          "label": "Skilled Nursing Facility",
+          "section": "INPATIENT ROUTINE SERVICE COST CENTERS"
+        },
+        {
+          "line": "031.00",
+          "label": "Nursing Facility",
+          "section": "INPATIENT ROUTINE SERVICE COST CENTERS"
+        },
+        {
+          "line": "032.00",
+          "label": "ICF/IID",
+          "section": "INPATIENT ROUTINE SERVICE COST CENTERS"
+        },
+        {
+          "line": "033.00",
+          "label": "Other Long Term Care",
+          "section": "INPATIENT ROUTINE SERVICE COST CENTERS"
+        },
+        {
+          "line": "040.00",
+          "label": "Radiology",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "041.00",
+          "label": "Laboratory",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "042.00",
+          "label": "Intravenous Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "043.00",
+          "label": "Oxygen (Inhalation) Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "044.00",
+          "label": "Physical Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "045.00",
+          "label": "Occupational Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "046.00",
+          "label": "Speech Pathology",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "047.00",
+          "label": "Electrocardiology",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "048.00",
+          "label": "Medical Supplies Charged to Patients",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "049.00",
+          "label": "Drugs Charged to Patients",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "050.00",
+          "label": "Dental Care - Title XIX only",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "051.00",
+          "label": "Support Surfaces",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "052.00",
+          "label": "Other Ancillary Service Cost",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "060.00",
+          "label": "Clinic",
+          "section": "OUTPATIENT SERVICE COST CENTERS"
+        },
+        {
+          "line": "061.00",
+          "label": "Rural Health Clinic (RHC)",
+          "section": "OUTPATIENT SERVICE COST CENTERS"
+        },
+        {
+          "line": "062.00",
+          "label": "FQHC",
+          "section": "OUTPATIENT SERVICE COST CENTERS"
+        },
+        {
+          "line": "063.00",
+          "label": "Other Outpatient Service Cost",
+          "section": "OUTPATIENT SERVICE COST CENTERS"
+        },
+        {
+          "line": "070.00",
+          "label": "Home Health Agency Cost",
+          "section": "OTHER REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "071.00",
+          "label": "Ambulance",
+          "section": "OTHER REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "072.00",
+          "label": "Outpatient Rehabilitation (specify)",
+          "section": "OTHER REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "073.00",
+          "label": "CMHC",
+          "section": "OTHER REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "074.00",
+          "label": "Other Reimbursable Cost",
+          "section": "OTHER REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "083.00",
+          "label": "Hospice",
+          "section": "SPECIAL PURPOSE COST CENTERS"
+        },
+        {
+          "line": "084.00",
+          "label": "Other Special Purpose Cost",
+          "section": "SPECIAL PURPOSE COST CENTERS"
+        },
+        {
+          "line": "089.00",
+          "label": "Subtotals",
+          "section": "SPECIAL PURPOSE COST CENTERS"
+        },
+        {
+          "line": "090.00",
+          "label": "Gift, Flower, Coffee Shops and Canteen",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "091.00",
+          "label": "Barber and Beauty Shop",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "092.00",
+          "label": "Physicians' Private Offices",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "093.00",
+          "label": "Nonpaid Workers",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "094.00",
+          "label": "Patients' Laundry",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "095.00",
+          "label": "Other Nonreimbursable Cost",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "098.00",
+          "label": "Cross Foot Adjustments",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "099.00",
+          "label": "Negative Cost Center",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "102.00",
+          "label": "Cost to be allocated (Per Wkst. B, Pt I.)",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "103.00",
+          "label": "Unit Cost Multiplier (Wkst. B, Pt I.)",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "104.00",
+          "label": "Cost to be allocated (Per Wkst. B, Pt. II)",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        },
+        {
+          "line": "105.00",
+          "label": "Unit Cost Multiplier (Wkst B, Pt. II)",
+          "section": "NON REIMBURSABLE COST CENTERS"
+        }
+      ],
+      "columns": [
+        {
+          "col": "000.00",
+          "label": "Cost center description",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "001.00",
+          "label": "Capital-Related Costs - Buildings & Fixtures (Square feet)",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "002.00",
+          "label": "Capital-Related Costs - Movable Equipment (Dollar value or square feet)",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "003.00",
+          "label": "Employee Benefits (Gross salaries)",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "04A.00",
+          "label": "Reconciliation",
+          "kind": "decimal",
+          "role": "mixed",
+          "printedCol": "4A",
+          "cmsCol": " 4A00"
+        },
+        {
+          "col": "004.00",
+          "label": "Administrative and General (Accumulated cost)",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "005.00",
+          "label": "Plant Operation, Maintenance and Repairs (Square feet)",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "006.00",
+          "label": "Laundry and Linen Service (Pounds of laundry)",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "007.00",
+          "label": "Housekeeping (Hours of service)",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "008.00",
+          "label": "Dietary (Meals served)",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "009.00",
+          "label": "Nursing Administration (Direct nursing hours)",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "010.00",
+          "label": "Central Services and Supply (Costed requisitions)",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "011.00",
+          "label": "Pharmacy (Costed requisitions)",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "012.00",
+          "label": "Medical Records and Library (Time spent)",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "013.00",
+          "label": "Social Service (Time spent)",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "014.00",
+          "label": "Nursing and Allied Health Education (Assigned time)",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "015.00",
+          "label": "Other General Service Cost",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "016.00",
+          "label": "Subtotal",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "017.00",
+          "label": "Post-stepdown adjustments",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "018.00",
+          "label": "Total",
+          "kind": "decimal",
+          "role": "derived"
+        }
+      ],
+      "headingCode": "B10000*"
+    },
+    {
+      "sheet": "C",
+      "part": "0",
+      "title": "Computation of ratio of costs to charges",
+      "cmsCode": "C000000",
+      "source": [
+        "C"
+      ],
+      "rows": [
+        {
+          "line": "040.00",
+          "label": "Radiology",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "041.00",
+          "label": "Laboratory",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "042.00",
+          "label": "Intravenous Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "043.00",
+          "label": "Oxygen (Inhalation) Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "044.00",
+          "label": "Physical Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "045.00",
+          "label": "Occupational Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "046.00",
+          "label": "Speech Pathology",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "047.00",
+          "label": "Electrocardiology",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "048.00",
+          "label": "Medical Supplies Charged to Patients",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "049.00",
+          "label": "Drugs Charged to Patients",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "050.00",
+          "label": "Dental Care - Title XIX only",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "051.00",
+          "label": "Support Surfaces",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "052.00",
+          "label": "Other Ancillary Service Cost",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "060.00",
+          "label": "Clinic",
+          "section": "OUTPATIENT SERVICE COST CENTERS"
+        },
+        {
+          "line": "061.00",
+          "label": "Rural Health Clinic (RHC)",
+          "section": "OUTPATIENT SERVICE COST CENTERS"
+        },
+        {
+          "line": "062.00",
+          "label": "FQHC",
+          "section": "OUTPATIENT SERVICE COST CENTERS"
+        },
+        {
+          "line": "063.00",
+          "label": "Other Outpatient Service Cost",
+          "section": "OUTPATIENT SERVICE COST CENTERS"
+        },
+        {
+          "line": "071.00",
+          "label": "Ambulance",
+          "section": "OUTPATIENT SERVICE COST CENTERS"
+        },
+        {
+          "line": "100.00",
+          "label": "Total",
+          "section": "OUTPATIENT SERVICE COST CENTERS",
+          "isTotal": true
+        }
+      ],
+      "columns": [
+        {
+          "col": "001.00",
+          "label": "Total cost",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "002.00",
+          "label": "Total charges",
+          "kind": "decimal",
+          "role": "input"
+        },
+        {
+          "col": "003.00",
+          "label": "Ratio of costs to charges",
+          "kind": "decimal",
+          "role": "derived"
+        }
+      ]
+    },
+    {
+      "sheet": "D",
+      "part": "I",
+      "title": "Calculation of ancillary and outpatient cost",
+      "cmsCode": "D00A181",
+      "source": [
+        "DI"
+      ],
+      "rows": [
+        {
+          "line": "040.00",
+          "label": "Radiology",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "041.00",
+          "label": "Laboratory",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "042.00",
+          "label": "Intravenous Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "043.00",
+          "label": "Oxygen (Inhalation) Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "044.00",
+          "label": "Physical Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "045.00",
+          "label": "Occupational Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "046.00",
+          "label": "Speech Pathology",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "047.00",
+          "label": "Electrocardiology",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "048.00",
+          "label": "Medical Supplies Charged to Patients",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "049.00",
+          "label": "Drugs Charged to Patients",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "050.00",
+          "label": "Dental Care - Title XIX only",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "051.00",
+          "label": "Support Surfaces",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "052.00",
+          "label": "Other Ancillary Service Cost",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "060.00",
+          "label": "Clinic",
+          "section": "OUTPATIENT COST CENTERS"
+        },
+        {
+          "line": "061.00",
+          "label": "Rural Health Clinic (RHC)",
+          "section": "OUTPATIENT COST CENTERS"
+        },
+        {
+          "line": "062.00",
+          "label": "FQHC",
+          "section": "OUTPATIENT COST CENTERS"
+        },
+        {
+          "line": "063.00",
+          "label": "Other Outpatient Service Cost",
+          "section": "OUTPATIENT COST CENTERS"
+        },
+        {
+          "line": "071.00",
+          "label": "Ambulance (2)",
+          "section": "OUTPATIENT COST CENTERS"
+        },
+        {
+          "line": "100.00",
+          "label": "Total (sum of lines 40 - 71)",
+          "section": "OUTPATIENT COST CENTERS",
+          "isTotal": true
+        }
+      ],
+      "columns": [
+        {
+          "col": "001.00",
+          "label": "Ratio of cost to charges",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "002.00",
+          "label": "Part A program charges",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "003.00",
+          "label": "Part B program charges",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "004.00",
+          "label": "Part A program cost",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "005.00",
+          "label": "Part B program cost",
+          "kind": "decimal",
+          "role": "derived"
+        }
+      ],
+      "cmsCodeVariants": [
+        "D00A051",
+        "D00A191",
+        "D00B051",
+        "D00B191",
+        "D00I051",
+        "D00I191"
+      ]
+    },
+    {
+      "sheet": "D",
+      "part": "II",
+      "title": "Apportionment of vaccine cost",
+      "cmsCode": "D00A182",
+      "source": [
+        "DII&III"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Drugs charged to patients - ratio of cost to charges (from Wkst. C, col. 3, line 49)"
+        },
+        {
+          "line": "002.00",
+          "label": "Program vaccine charges ( From your records or the PS&R report)"
+        },
+        {
+          "line": "003.00",
+          "label": "Program costs (line 1 x line 2) (Title XVIII, PPS providers, transfer this amount to Wkst. E, Pt. I, line 18)"
+        }
+      ],
+      "columns": [
+        {
+          "col": "001.00",
+          "label": "Amount",
+          "kind": "decimal",
+          "role": "mixed"
+        }
+      ],
+      "cmsCodeVariants": [
+        "D00A052",
+        "D00A192",
+        "D00B052",
+        "D00B192"
+      ]
+    },
+    {
+      "sheet": "D",
+      "part": "III",
+      "title": "Calculation of pass-through costs for nursing and allied health",
+      "cmsCode": null,
+      "source": [
+        "DII&III"
+      ],
+      "rows": [
+        {
+          "line": "040.00",
+          "label": "Radiology",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "041.00",
+          "label": "Laboratory",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "042.00",
+          "label": "Intravenous Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "043.00",
+          "label": "Oxygen (Inhalation) Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "044.00",
+          "label": "Physical Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "045.00",
+          "label": "Occupational Therapy",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "046.00",
+          "label": "Speech Pathology",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "047.00",
+          "label": "Electrocardiology",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "048.00",
+          "label": "Medical Supplies Charged to Patients",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "049.00",
+          "label": "Drugs Charged to Patients",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "050.00",
+          "label": "Dental Care - Title XIX only",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "051.00",
+          "label": "Support Surfaces",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "052.00",
+          "label": "Other Ancillary Service Cost",
+          "section": "ANCILLARY SERVICE COST CENTERS"
+        },
+        {
+          "line": "100.00",
+          "label": "Total (sum of lines 40 - 52)",
+          "section": "ANCILLARY SERVICE COST CENTERS",
+          "isTotal": true
+        }
+      ],
+      "columns": [
+        {
+          "col": "001.00",
+          "label": "Total cost",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "002.00",
+          "label": "Nursing and allied health costs",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "003.00",
+          "label": "Ratio of nursing and allied health costs to total costs – Part A",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "004.00",
+          "label": "Program Part A cost",
+          "kind": "decimal",
+          "role": "derived"
+        },
+        {
+          "col": "005.00",
+          "label": "Part A nursing and allied health costs for pass-through",
+          "kind": "decimal",
+          "role": "derived"
+        }
+      ],
+      "cmsCodeStatus": "No ECR indicator listed in Chapter 41 Table 2"
+    },
+    {
+      "sheet": "E",
+      "part": "I",
+      "title": "Calculation of reimbursement settlement for Title XVIII",
+      "cmsCode": "E00A181",
+      "source": [
+        "EI"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Inpatient PPS amount (see instructions)",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT"
+        },
+        {
+          "line": "002.00",
+          "label": "Nursing and Allied Health Education Activities (pass through payments)",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT"
+        },
+        {
+          "line": "003.00",
+          "label": "Subtotal (sum of lines 1 and 2)",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT",
+          "isTotal": true
+        },
+        {
+          "line": "004.00",
+          "label": "Primary payer amounts",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT"
+        },
+        {
+          "line": "005.00",
+          "label": "Coinsurance",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT"
+        },
+        {
+          "line": "006.00",
+          "label": "Allowable bad debts (from your records)",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT"
+        },
+        {
+          "line": "007.00",
+          "label": "Allowable bad debts for dual eligible beneficiaries (see instructions)",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT"
+        },
+        {
+          "line": "008.00",
+          "label": "Reimbursable bad debts (see instructions)",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT"
+        },
+        {
+          "line": "009.00",
+          "label": "Recovery of bad debts - for statistical records only",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT"
+        },
+        {
+          "line": "010.00",
+          "label": "Utilization review",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT"
+        },
+        {
+          "line": "011.00",
+          "label": "Subtotal (see instructions)",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT",
+          "isTotal": true
+        },
+        {
+          "line": "012.00",
+          "label": "Interim payments (see instructions)",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT"
+        },
+        {
+          "line": "013.00",
+          "label": "Tentative adjustment",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT"
+        },
+        {
+          "line": "014.00",
+          "label": "Other adjustment (see instructions)",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT"
+        },
+        {
+          "line": "014.50",
+          "label": "Demonstration payment adjustment amount before sequestration",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT"
+        },
+        {
+          "line": "014.55",
+          "label": "Demonstration payment adjustment amount after sequestration",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT"
+        },
+        {
+          "line": "014.75",
+          "label": "Sequestration for non-claims based amounts (see instructions)",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT"
+        },
+        {
+          "line": "014.99",
+          "label": "Sequestration amount (see instructions)",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT"
+        },
+        {
+          "line": "015.00",
+          "label": "Balance due provider/program (see instructions) (Indicate overpayment in parentheses)",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT"
+        },
+        {
+          "line": "016.00",
+          "label": "Protested amounts (nonallowable cost report items) in accordance with CMS Pub. 15-2, section 115.2",
+          "section": "PART A - INPATIENT SERVICE PPS PROVIDER COMPUTATION OF REIMBURSEMENT"
+        },
+        {
+          "line": "017.00",
+          "label": "Ancillary services Part B",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY"
+        },
+        {
+          "line": "018.00",
+          "label": "Vaccine cost (from Wkst. D, Pt. II, line 3)",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY"
+        },
+        {
+          "line": "019.00",
+          "label": "Total reasonable costs (sum of lines 17 and 18)",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY",
+          "isTotal": true
+        },
+        {
+          "line": "020.00",
+          "label": "Medicare Part B ancillary charges (see instructions)",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY"
+        },
+        {
+          "line": "021.00",
+          "label": "Cost of covered services (lesser of line 19 or line 20)",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY"
+        },
+        {
+          "line": "022.00",
+          "label": "Primary payer amounts",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY"
+        },
+        {
+          "line": "023.00",
+          "label": "Coinsurance and deductibles",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY"
+        },
+        {
+          "line": "024.00",
+          "label": "Allowable bad debts (from your records)",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY"
+        },
+        {
+          "line": "024.01",
+          "label": "Allowable bad debts for dual eligible beneficiaries (see instructions)",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY"
+        },
+        {
+          "line": "024.02",
+          "label": "Reimbursable bad debts (see instructions)",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY"
+        },
+        {
+          "line": "025.00",
+          "label": "Subtotal (sum of lines 21 and 24.02, minus lines 22 and 23)",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY",
+          "isTotal": true
+        },
+        {
+          "line": "026.00",
+          "label": "Interim payments (see instructions)",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY"
+        },
+        {
+          "line": "027.00",
+          "label": "Tentative adjustment",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY"
+        },
+        {
+          "line": "028.00",
+          "label": "Other Adjustments (Specify ______________) (see instructions)",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY"
+        },
+        {
+          "line": "028.50",
+          "label": "Demonstration payment adjustment amounts before sequestration",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY"
+        },
+        {
+          "line": "028.55",
+          "label": "Demonstration payment adjustment amount after sequestration",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY"
+        },
+        {
+          "line": "028.99",
+          "label": "Sequestration amount (see instructions)",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY"
+        },
+        {
+          "line": "029.00",
+          "label": "Balance due provider/program (see instructions) (indicate overpayments in parentheses)",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY"
+        },
+        {
+          "line": "030.00",
+          "label": "Protested amounts (nonallowable cost report items) in accordance with CMS Pub. 15-2, section 115.2",
+          "section": "PART B - ANCILLARY SERVICE COMPUTATION OF REIMBURSEMENT LESSER OF COST OR CHARGES - TITLE XVIII ONLY"
+        }
+      ],
+      "columns": [
+        {
+          "col": "001.00",
+          "label": "Amount",
+          "kind": "decimal",
+          "role": "mixed"
+        }
+      ]
+    },
+    {
+      "sheet": "E",
+      "part": "II",
+      "title": "Calculation of reimbursement settlement for Titles V and XIX",
+      "cmsCode": "E00A052",
+      "source": [
+        "EII"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Inpatient ancillary services (see instructions)"
+        },
+        {
+          "line": "002.00",
+          "label": "Nursing & Allied Health Cost (from Wkst. D-1, Pt. II, line 5)"
+        },
+        {
+          "line": "003.00",
+          "label": "Outpatient services"
+        },
+        {
+          "line": "004.00",
+          "label": "Inpatient routine services (see instructions)"
+        },
+        {
+          "line": "005.00",
+          "label": "Utilization review - physicians' compensation (from provider records)"
+        },
+        {
+          "line": "006.00",
+          "label": "Cost of covered services (sum of lines 1 - 5)"
+        },
+        {
+          "line": "007.00",
+          "label": "Differential in charges between semiprivate accommodations and less"
+        },
+        {
+          "line": "008.00",
+          "label": "Subtotal (line 6 minus line 7)",
+          "isTotal": true
+        },
+        {
+          "line": "009.00",
+          "label": "Primary payer amounts"
+        },
+        {
+          "line": "010.00",
+          "label": "Total reasonable cost (line 8 minus line 9)",
+          "isTotal": true
+        },
+        {
+          "line": "011.00",
+          "label": "Inpatient ancillary service charges"
+        },
+        {
+          "line": "012.00",
+          "label": "Outpatient service charges"
+        },
+        {
+          "line": "013.00",
+          "label": "Inpatient routine service charges"
+        },
+        {
+          "line": "014.00",
+          "label": "Differential in charges between semiprivate accommodations and less"
+        },
+        {
+          "line": "015.00",
+          "label": "Total reasonable charges",
+          "isTotal": true
+        },
+        {
+          "line": "016.00",
+          "label": "Aggregate amount actually collected from patients liable for payment for"
+        },
+        {
+          "line": "017.00",
+          "label": "Amounts that would have been realized from patients liable for payment for services"
+        },
+        {
+          "line": "018.00",
+          "label": "Ratio of line 16 to line 17 (not to exceed 1.000000)"
+        },
+        {
+          "line": "019.00",
+          "label": "Total customary charges (see instructions)",
+          "isTotal": true
+        },
+        {
+          "line": "020.00",
+          "label": "Cost of covered services (see instructions)"
+        },
+        {
+          "line": "021.00",
+          "label": "Deductibles"
+        },
+        {
+          "line": "022.00",
+          "label": "Subtotal (line 20 minus line 21)",
+          "isTotal": true
+        },
+        {
+          "line": "023.00",
+          "label": "Coinsurance"
+        },
+        {
+          "line": "024.00",
+          "label": "Subtotal (line 22 minus line 23)",
+          "isTotal": true
+        },
+        {
+          "line": "025.00",
+          "label": "Allowable bad debts (from your records)"
+        },
+        {
+          "line": "026.00",
+          "label": "Subtotal (sum of lines 24 and 25)",
+          "isTotal": true
+        },
+        {
+          "line": "027.00",
+          "label": "Unrefunded charges to beneficiaries for excess costs erroneously collected"
+        },
+        {
+          "line": "028.00",
+          "label": "Recovery of excess depreciation resulting from provider termination or a decrease"
+        },
+        {
+          "line": "029.00",
+          "label": "Other adjustments (Specify ______________) (see instructions)"
+        },
+        {
+          "line": "030.00",
+          "label": "Amounts applicable to prior cost reporting periods resulting from disposition of depreciable assets"
+        },
+        {
+          "line": "031.00",
+          "label": "Subtotal (line 26 plus or minus lines 29, and 30, minus lines 27 and 28)",
+          "isTotal": true
+        },
+        {
+          "line": "032.00",
+          "label": "Interim payments"
+        },
+        {
+          "line": "033.00",
+          "label": "Balance due provider/program (line 31 minus line 32) (indicate overpayments in parentheses) (see instructions)"
+        }
+      ],
+      "columns": [
+        {
+          "col": "001.00",
+          "label": "Amount",
+          "kind": "decimal",
+          "role": "mixed"
+        }
+      ],
+      "cmsCodeVariants": [
+        "E00A192",
+        "E00B052",
+        "E00B192",
+        "E00I052",
+        "E00I192"
+      ]
+    },
+    {
+      "sheet": "G",
+      "part": "0",
+      "title": "Balance sheet",
+      "cmsCode": "G000000",
+      "source": [
+        "G",
+        "GP2"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Cash on hand and in banks"
+        },
+        {
+          "line": "002.00",
+          "label": "Temporary investments"
+        },
+        {
+          "line": "003.00",
+          "label": "Notes receivable"
+        },
+        {
+          "line": "004.00",
+          "label": "Accounts receivable"
+        },
+        {
+          "line": "005.00",
+          "label": "Other receivables"
+        },
+        {
+          "line": "006.00",
+          "label": "Less: allowances for uncollectible notes"
+        },
+        {
+          "line": "007.00",
+          "label": "Inventory"
+        },
+        {
+          "line": "008.00",
+          "label": "Prepaid expenses"
+        },
+        {
+          "line": "009.00",
+          "label": "Other current assets"
+        },
+        {
+          "line": "010.00",
+          "label": "Due from other funds"
+        },
+        {
+          "line": "011.00",
+          "label": "TOTAL CURRENT ASSETS (sum of lines 1 - 10)",
+          "isTotal": true
+        },
+        {
+          "line": "012.00",
+          "label": "Land"
+        },
+        {
+          "line": "013.00",
+          "label": "Land improvements"
+        },
+        {
+          "line": "014.00",
+          "label": "Less: Accumulated depreciation"
+        },
+        {
+          "line": "015.00",
+          "label": "Buildings"
+        },
+        {
+          "line": "016.00",
+          "label": "Less Accumulated depreciation"
+        },
+        {
+          "line": "017.00",
+          "label": "Leasehold improvements"
+        },
+        {
+          "line": "018.00",
+          "label": "Less: Accumulated Amortization"
+        },
+        {
+          "line": "019.00",
+          "label": "Fixed equipment"
+        },
+        {
+          "line": "020.00",
+          "label": "Less: Accumulated depreciation"
+        },
+        {
+          "line": "021.00",
+          "label": "Automobiles and trucks"
+        },
+        {
+          "line": "022.00",
+          "label": "Less: Accumulated depreciation"
+        },
+        {
+          "line": "023.00",
+          "label": "Major movable equipment"
+        },
+        {
+          "line": "024.00",
+          "label": "Less: Accumulated depreciation"
+        },
+        {
+          "line": "025.00",
+          "label": "Minor equipment - Depreciable"
+        },
+        {
+          "line": "026.00",
+          "label": "Minor equipment nondepreciable"
+        },
+        {
+          "line": "027.00",
+          "label": "Other fixed assets"
+        },
+        {
+          "line": "028.00",
+          "label": "TOTAL FIXED ASSETS (sum of lines 12 - 27)",
+          "isTotal": true
+        },
+        {
+          "line": "029.00",
+          "label": "Investments"
+        },
+        {
+          "line": "030.00",
+          "label": "Deposits on leases"
+        },
+        {
+          "line": "031.00",
+          "label": "Due from owners/officers"
+        },
+        {
+          "line": "032.00",
+          "label": "Other assets"
+        },
+        {
+          "line": "033.00",
+          "label": "TOTAL OTHER ASSETS (sum of lines 29 - 32)",
+          "isTotal": true
+        },
+        {
+          "line": "034.00",
+          "label": "TOTAL ASSETS (sum of lines 11, 28 and 33)",
+          "isTotal": true
+        },
+        {
+          "line": "035.00",
+          "label": "Accounts payable"
+        },
+        {
+          "line": "036.00",
+          "label": "Salaries, wages & fees payable"
+        },
+        {
+          "line": "037.00",
+          "label": "Payroll taxes payable"
+        },
+        {
+          "line": "038.00",
+          "label": "Notes & loans payable (short term)"
+        },
+        {
+          "line": "039.00",
+          "label": "Deferred income"
+        },
+        {
+          "line": "040.00",
+          "label": "Accelerated payments"
+        },
+        {
+          "line": "041.00",
+          "label": "Due to other funds"
+        },
+        {
+          "line": "042.00",
+          "label": "Other current liabilities"
+        },
+        {
+          "line": "043.00",
+          "label": "TOTAL CURRENT LIABILITIES (sum of lines 35 - 42)",
+          "isTotal": true
+        },
+        {
+          "line": "044.00",
+          "label": "Mortgage payable"
+        },
+        {
+          "line": "045.00",
+          "label": "Notes payable"
+        },
+        {
+          "line": "046.00",
+          "label": "Unsecured loans"
+        },
+        {
+          "line": "047.00",
+          "label": "Loans from owners:"
+        },
+        {
+          "line": "048.00",
+          "label": "Other long term liabilities"
+        },
+        {
+          "line": "049.00",
+          "label": "Other (specify)"
+        },
+        {
+          "line": "050.00",
+          "label": "TOTAL LONG TERM LIABILITIES (sum of lines 44 - 49)",
+          "isTotal": true
+        },
+        {
+          "line": "051.00",
+          "label": "TOTAL LIABILITIES (sum of lines 43 and 50)",
+          "isTotal": true
+        },
+        {
+          "line": "052.00",
+          "label": "General fund balance"
+        },
+        {
+          "line": "053.00",
+          "label": "Specific purpose fund"
+        },
+        {
+          "line": "054.00",
+          "label": "Donor created - endowment fund"
+        },
+        {
+          "line": "055.00",
+          "label": "Donor created - endowment fund"
+        },
+        {
+          "line": "056.00",
+          "label": "Governing body created - endowment"
+        },
+        {
+          "line": "057.00",
+          "label": "Plant fund balance - invested in plant"
+        },
+        {
+          "line": "058.00",
+          "label": "Plant fund balance - reserve for"
+        },
+        {
+          "line": "059.00",
+          "label": "TOTAL FUND BALANCES (sum of lines 52 thru 58)",
+          "isTotal": true
+        },
+        {
+          "line": "060.00",
+          "label": "TOTAL LIABILITIES AND (sum of lines 51 and 59)",
+          "isTotal": true
+        }
+      ],
+      "columns": [
+        {
+          "col": "001.00",
+          "label": "General Fund",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "002.00",
+          "label": "Specific Purpose Fund",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "003.00",
+          "label": "Endowment Fund",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "004.00",
+          "label": "Plant Fund",
+          "kind": "decimal",
+          "role": "mixed"
+        }
+      ]
+    },
+    {
+      "sheet": "G-2",
+      "part": "I",
+      "title": "Statement of patient revenues",
+      "cmsCode": "G200001",
+      "source": [
+        "G2"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Skilled nursing facility"
+        },
+        {
+          "line": "002.00",
+          "label": "Nursing facility"
+        },
+        {
+          "line": "003.00",
+          "label": "ICF / IID"
+        },
+        {
+          "line": "004.00",
+          "label": "Other long term care"
+        },
+        {
+          "line": "005.00",
+          "label": "Total general inpatient care services (sum of lines 1 - 4)",
+          "isTotal": true
+        },
+        {
+          "line": "006.00",
+          "label": "Ancillary services"
+        },
+        {
+          "line": "007.00",
+          "label": "Clinic"
+        },
+        {
+          "line": "008.00",
+          "label": "Home health agency"
+        },
+        {
+          "line": "009.00",
+          "label": "Ambulance"
+        },
+        {
+          "line": "010.00",
+          "label": "RHC/FQHC"
+        },
+        {
+          "line": "011.00",
+          "label": "CMHC"
+        },
+        {
+          "line": "012.00",
+          "label": "Hospice"
+        },
+        {
+          "line": "013.00",
+          "label": "Other (specify)"
+        },
+        {
+          "line": "014.00",
+          "label": "Total patient revenues (sum of lines 5 - 13) (transfer to Wkst. G-3, col. 3, line 1 )",
+          "isTotal": true
+        }
+      ],
+      "columns": [
+        {
+          "col": "001.00",
+          "label": "Inpatient",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "002.00",
+          "label": "Outpatient",
+          "kind": "decimal",
+          "role": "mixed"
+        },
+        {
+          "col": "003.00",
+          "label": "Total",
+          "kind": "decimal",
+          "role": "derived"
+        }
+      ]
+    },
+    {
+      "sheet": "G-2",
+      "part": "II",
+      "title": "Operating expenses",
+      "cmsCode": "G200002",
+      "source": [
+        "G2"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Operating Expenses (per Wkst. A, col. 3, line 100)",
+          "section": "PART II - OPERATING EXPENSES"
+        },
+        {
+          "line": "002.00",
+          "label": "Add ( Specify )",
+          "section": "PART II - OPERATING EXPENSES"
+        },
+        {
+          "line": "003.00",
+          "label": "Operating expense adjustment (specify)",
+          "section": "PART II - OPERATING EXPENSES"
+        },
+        {
+          "line": "004.00",
+          "label": "Operating expense adjustment (specify)",
+          "section": "PART II - OPERATING EXPENSES"
+        },
+        {
+          "line": "005.00",
+          "label": "Operating expense adjustment (specify)",
+          "section": "PART II - OPERATING EXPENSES"
+        },
+        {
+          "line": "006.00",
+          "label": "Operating expense adjustment (specify)",
+          "section": "PART II - OPERATING EXPENSES"
+        },
+        {
+          "line": "007.00",
+          "label": "Operating expense adjustment (specify)",
+          "section": "PART II - OPERATING EXPENSES"
+        },
+        {
+          "line": "008.00",
+          "label": "Total Additions (sum of lines 2 - 7)",
+          "section": "PART II - OPERATING EXPENSES",
+          "isTotal": true
+        },
+        {
+          "line": "009.00",
+          "label": "Deduct (Specify)",
+          "section": "PART II - OPERATING EXPENSES"
+        },
+        {
+          "line": "010.00",
+          "label": "Operating expense adjustment (specify)",
+          "section": "PART II - OPERATING EXPENSES"
+        },
+        {
+          "line": "011.00",
+          "label": "Operating expense adjustment (specify)",
+          "section": "PART II - OPERATING EXPENSES"
+        },
+        {
+          "line": "012.00",
+          "label": "Operating expense adjustment (specify)",
+          "section": "PART II - OPERATING EXPENSES"
+        },
+        {
+          "line": "013.00",
+          "label": "Operating expense adjustment (specify)",
+          "section": "PART II - OPERATING EXPENSES"
+        },
+        {
+          "line": "014.00",
+          "label": "Total Deductions (sum of lines 9 - 13)",
+          "section": "PART II - OPERATING EXPENSES",
+          "isTotal": true
+        },
+        {
+          "line": "015.00",
+          "label": "Total Operating Expenses (sum of lines 1 and 8, minus line 14)",
+          "section": "PART II - OPERATING EXPENSES",
+          "isTotal": true
+        }
+      ],
+      "columns": [
+        {
+          "col": "000.00",
+          "label": "Description (specify)",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "001.00",
+          "label": "Operating expenses",
+          "kind": "decimal",
+          "role": "mixed"
+        }
+      ]
+    },
+    {
+      "sheet": "G-3",
+      "part": "0",
+      "title": "Statement of revenue and expenses",
+      "cmsCode": "G300000",
+      "source": [
+        "G3"
+      ],
+      "rows": [
+        {
+          "line": "001.00",
+          "label": "Total patient revenues (from Wkst. G-2, Pt. I, col. 3, line 14)",
+          "isTotal": true
+        },
+        {
+          "line": "002.00",
+          "label": "Less: contractual allowances and discounts on patients accounts"
+        },
+        {
+          "line": "003.00",
+          "label": "Net patient revenues (line 1 minus line 2)"
+        },
+        {
+          "line": "004.00",
+          "label": "Less: total operating expenses (form Wkst. G-2, Pt. II, line 15)"
+        },
+        {
+          "line": "005.00",
+          "label": "Net income from service to patients (line 3 minus 4)"
+        },
+        {
+          "line": "006.00",
+          "label": "Contributions, donations, bequests, etc."
+        },
+        {
+          "line": "007.00",
+          "label": "Income from investments"
+        },
+        {
+          "line": "008.00",
+          "label": "Revenues from communications (telephone and internet service)"
+        },
+        {
+          "line": "009.00",
+          "label": "Revenue from television and radio service"
+        },
+        {
+          "line": "010.00",
+          "label": "Purchase discounts"
+        },
+        {
+          "line": "011.00",
+          "label": "Rebates and refunds of expenses"
+        },
+        {
+          "line": "012.00",
+          "label": "Parking lot receipts"
+        },
+        {
+          "line": "013.00",
+          "label": "Revenue from laundry and linen service"
+        },
+        {
+          "line": "014.00",
+          "label": "Revenue from meals sold to employees and guests"
+        },
+        {
+          "line": "015.00",
+          "label": "Revenue from rental of living quarters"
+        },
+        {
+          "line": "016.00",
+          "label": "Revenue from sale of medical and surgical supplies to other than patients"
+        },
+        {
+          "line": "017.00",
+          "label": "Revenue from sale of drugs to other than patients"
+        },
+        {
+          "line": "018.00",
+          "label": "Revenue from sale of medical records and abstracts"
+        },
+        {
+          "line": "019.00",
+          "label": "Tuition (fees, sale of textbooks, uniforms, etc.)"
+        },
+        {
+          "line": "020.00",
+          "label": "Revenue from gifts, flower, coffee shops, canteen"
+        },
+        {
+          "line": "021.00",
+          "label": "Rental of vending machines"
+        },
+        {
+          "line": "022.00",
+          "label": "Rental of skilled nursing space"
+        },
+        {
+          "line": "023.00",
+          "label": "Governmental appropriations"
+        },
+        {
+          "line": "024.00",
+          "label": "Other miscellaneous revenue (specify ______________)"
+        },
+        {
+          "line": "024.50",
+          "label": "COVID-19 PHE Funding"
+        },
+        {
+          "line": "025.00",
+          "label": "Total other income (sum of lines 6 - 24)",
+          "isTotal": true
+        },
+        {
+          "line": "026.00",
+          "label": "Total (line 5 plus line 25)",
+          "isTotal": true
+        },
+        {
+          "line": "027.00",
+          "label": "Other expenses (specify ________________)"
+        },
+        {
+          "line": "028.00",
+          "label": "Other expenses (specify)"
+        },
+        {
+          "line": "029.00",
+          "label": "Other expenses (specify)"
+        },
+        {
+          "line": "030.00",
+          "label": "Total other expenses (sum of lines 27 - 29)",
+          "isTotal": true
+        },
+        {
+          "line": "031.00",
+          "label": "Net income (or loss) for the period (line 26 minus line 30)"
+        }
+      ],
+      "columns": [
+        {
+          "col": "000.00",
+          "label": "Description (specify)",
+          "kind": "text",
+          "role": "input"
+        },
+        {
+          "col": "001.00",
+          "label": "Amount",
+          "kind": "decimal",
+          "role": "mixed"
+        }
+      ]
+    }
+  ]
+}

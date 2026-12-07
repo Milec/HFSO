@@ -29,6 +29,12 @@ Report documents and uploaded packs live in session memory. AAI mapping preferen
 - **Audit overlays.** `mcax.ts` uses `@noble/hashes` to compute SHA-256 over canonical UTF-8 JSON containing the version, full report header, and address-sorted input cells with normalized decimal values. Derived snapshots are excluded. Applying an overlay validates its base metadata, digest, input targets, and ordered expected values on a clone. Any conflict prevents the adjusted report from being published to workspace state. The digest identifies the baseline content.
 - **Fallback adapters.** Portable CSV carries worksheet cells with separately supplied header data. HCRIS uses an analytical hospital mapping. Fixed-width ECR supports raw inspection. Structured XML editing supports the HFSO schemas, and native vendor and CMS filing formats require verified adapters. [Wire contracts](MCRX_FORMAT_SPEC.md)
 
+### Adaptive XML and CMS ECR adapters (planned)
+
+- **Adaptive XML.** Start from the bounded XML parser and reuse header validation, catalog lookup and the normal workspace commit path. Discover record paths and scalar selectors by namespace-aware DOM traversal. The preview stages normalized cells and diagnostics. Save only the mapping configuration under the document's structural fingerprint in browser storage. Keep the original DOM and address-to-node bindings in memory. Source-shaped export clones the DOM and patches mapped inputs with DOM value assignments.
+- **CMS ECR / EC.** Split source bytes into physical records, detect the form and revision from Type 1, and interpret Type 2 labels and Type 3 data using the corresponding PRM tables. Preserve source addresses, raw records and opaque Type 4 integrity data. Apply a revision-specific semantic projection into the HFSO catalog and then use the same validation and calculation pipeline as the other adapters. Keep the CMS report status separate from the workspace editability flag. Preserve unsupported source fields for inspection.
+- **Fixtures.** The [Hospital ECR sample](samples/sample_hospital_2552_10.ecr) exercises the public byte layout and uses selected source CMS fields to reproduce the core Hospital calculation. The analytical fixture crosswalk lives with the wire specification. The running fallback currently exposes raw inspection. [Import specifications](MCRX_FORMAT_SPEC.md)
+
 ## Tests
 
 `npm test` runs 64 Vitest tests across five files in jsdom.

@@ -1,0 +1,53 @@
+# HFSO user guide
+
+Start with either bundled cost report. Use a separate working copy for each scenario you want to compare. Open reports and edits are kept in memory, so export your work before refreshing or closing the browser tab.
+
+## 1. Open a report in MCRX Workbench
+
+- Under **Bundled samples**, select **Open** for **Hospital (CMS-2552-10)** or **SNF (CMS-2540-10)**. The samples are synthetic and both have a December 31, 2025 fiscal year end.
+- Use **Choose file…** or the drop zone for `.mcrx`, `.mcax`, `.xml`, and ZIP containers with one XML report or overlay. HFSO recognizes its own XML formats by root, namespace, and version. Unsupported XML that passes parsing opens in the inspection panel with an original-byte download.
+- An HFSO `.mcax` carries adjustments. Open its matching base report, then validate and stage the overlay in **Medicare Auditor**.
+- In **CSV · HCRIS · ECR fallback**, select the form and **Import portable CSV…** for a worksheet CSV with columns `sheet,part,line,col,kind,role,value`. The import uses the active report header or demo defaults, with the selected form. Review the imported header before using the results. This panel is also visible when no report is open.
+- For a public HCRIS extract, load the **RPT**, **NMRC**, and **ALPHA** CSVs, choose a `RPT_REC_NUM`, then select **Import selected report**. The demo maps hospital worksheet codes for analytical use. The fixed-width CMS ECR option provides raw inspection.
+
+Use **Metadata & Export** to confirm the CCN, form, period and pinned rule pack. **Raw XML Inspector** lets you search the original XML and preview workspace XML. **Export workspace .mcrx**, **Export as ZIP**, and **Portable CSV** include the current calculation. **Original bytes** preserves the input file exactly when available. An **F0 filing snapshot** opens as a read-only workspace copy. Use **Clone to A0 for editing** to resume worksheet changes from a snapshot. [File formats](MCRX_FORMAT_SPEC.md)
+
+## 2. Review and edit Worksheets
+
+1. Use the worksheet tree to move from **S** and **S-2** through **A**, **A-6**, **A-8**, **B**, **C**, **D**, **E**, **G**, and **Medicaid**. The sheets and available inputs follow the active report's form profile.
+2. Type in an input cell and press Enter or leave the cell to commit. Use the dropdown for Boolean inputs. You can paste a tab-separated block into editable cells. The whole paste is rejected if it contains an invalid value or targets a non-input cell.
+3. Select a derived cell to see its formula and inputs in the cell detail area. The value recalculates when inputs change. A **Δ** marks a stored derived value that differs from recalculation. In **MCRX Workbench → Drift detection**, compare the stored and calculated values and use **jump** to return to the cell. Workspace export refreshes known derived values.
+4. Use **Ctrl+Z** and **Ctrl+Y** for workspace undo and redo, or the toolbar buttons. Outside the worksheet grid, other text fields keep their normal text-editing shortcuts.
+
+## 3. Preview and apply Dynamic Updates
+
+1. In **Dynamic Updates**, select a release on the **Release timeline**. Review its changelog, CMS source tags, payment window, and rate and formula changes. Use **Regulations & Edits → Regulatory Library** to open the linked CMS transmittals and rules.
+2. Select **FY2026 (2025-10-01)** and choose `v2026.1` to compare it with the pinned pack. The payment-date scenario controls applicability labels. Review them separately from the report's fiscal year end.
+3. Read the live **Worksheet E L15 Δ**, **Medicaid federal share Δ (L11)**, projected cell values, and changes in edit outcomes. The preview recalculates the report on a copy using current worksheet inputs. With the untouched Hospital sample, the FY 2026 pack increases E L15 by $11,500.00. Medicaid UPL values and the separate SNF PPS sensitivity are illustrative.
+4. Choose **Apply [pack ID] & recalculate** and confirm to change the pinned pack on the working report. **Rollback to [pack ID]** restores the previous pack and payment-date scenario.
+5. Choose **Template** for a starter JSON file. Give your pack a distinct ID, then use **Upload custom JSON pack…**. HFSO validates the pack before staging it on the timeline. Review its impact and apply it separately. [Rule pack contract](REGULATIONS_AND_UPDATES.md)
+
+## 4. Resolve edits and review filing readiness
+
+1. In **Regulations & Edits → Level I / II Edit Console**, filter the findings and click a linked cell address to jump to the worksheet. Read the finding, source, and remediation before changing inputs. The console reruns after recalculation.
+2. Resolve **Level I (Fatal)** findings to clear the local readiness block. The Hospital sample has a certification finding at **S Part I L1 C1**. Confirm only when the authorized certification is supported.
+3. Investigate **Level II (Warning)** findings and correct the inputs where appropriate. For a warning that remains after review, enter a reason and select **Ack**. Changes to the pack or relevant finding data can invalidate an acknowledgment. The Hospital sample also demonstrates a Worksheet G balance-sheet warning.
+4. The SNF sample triggers the **Chapter 49** gate because its FYE is on or after September 30, 2025. It remains available for historical CMS-2540-10 analysis. The prototype offers no CMS-2540-24 filing workflow.
+5. In **SaFE / MCReF Readiness**, review the local edit status and the separate checklist for exhibits, supporting workpapers, independent validation, and the MAC receipt. Use **Export validation report** or **Printable summary** to document the review. Native file validation and authenticated submission take place outside HFSO, through the approved vendor or MCReF workflow.
+
+## 5. Reconcile imports and compare audit adjustments
+
+### AAI trial balance
+
+Open **AAI · PS&R · Auditor → AAI · Trial Balance Import**. Load the built-in sample or choose a normalized CSV matching the [sample trial balance](samples/sample_trial_balance.csv). Review the department and bucket mappings for the active provider, row-level results, control totals, and per-center deltas. Correct mapping or data errors before selecting **Apply import (atomic)**. The import replaces mapped Worksheet A buckets with the previewed totals. Mappings are saved in browser storage by form and CCN.
+
+### PS&R crosswalk
+
+In **PS&R Crosswalk**, load the sample or choose a normalized CSV matching the [sample PS&R summary](samples/sample_psr_summary.csv). Check CCN, report period, and expected component, and select the **Report ID** if there are multiple matches. Review the worksheet values, imported amounts, variances, and unmatched rows. Select the metrics to update and click **Apply selected** to post that batch. For the untouched Hospital sample, the summary shows +$10,000 in charges and +$5,000 in payments before applying.
+
+### Medicare Auditor
+
+1. On an A0 report, turn on **Auditor Mode** in **Medicare Auditor**. HFSO captures the current report as the audit baseline. Enter a reason when making worksheet adjustments. For a sample exercise, increase the untouched Hospital report's ancillary **Other** amount at **A L60 C3** by $20,000.
+2. Return to **Medicare Auditor** to review **Ordered adjustments**, **Input differences**, **Recalculated differences**, and the original and adjusted settlement. Use **Undo last** to reverse an edit.
+3. Select **Export .mcax** to save the ordered changes and base digest. To replay them, open the matching baseline and use **Import .mcax overlay…**. If you opened the overlay in Workbench, use **Validate & stage on active report**. A digest, metadata, or expected-value conflict blocks the entire overlay.
+4. Use **Discard adjustments** to return to the audit baseline or **Accept as working copy** to retain the adjusted values and exit Auditor Mode. Export the overlay before accepting if you need the audit trail. To save the adjusted report itself, export the workspace `.mcrx` or ZIP from Workbench.

@@ -34,7 +34,13 @@ export function ImportHeader({
             ) : (
               <input className={inputClass} type={field === 'fyb' || field === 'fye' ? 'date' : 'text'} value={header[field]} onChange={(e) => update(e.target.value)} />
             )}
-            {sources?.[field] && <span className="text-[10px] text-slate-500">{sources[field] === 'assumption' ? 'Full-year assumption' : sources[field]}</span>}
+            {sources?.[field] && (
+              <span className="text-[10px] text-slate-500">
+                {field === 'mac' && sources[field] === 'default'
+                  ? 'No MAC found in the source. Replace 00000 if you know the contractor number.'
+                  : sources[field] === 'assumption' ? 'Full-year assumption' : sources[field]}
+              </span>
+            )}
           </label>
         )
       })}

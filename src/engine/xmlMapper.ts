@@ -336,6 +336,18 @@ function normalizeColumn(raw: string, mode: CoordMode): string | null {
   return normalizeCoord(raw, mode)
 }
 
+const COORD_TOKEN = String.raw`\d+[A-Z]?(?:\.\d{1,2})?`
+const COORD_RANGE = String.raw`${COORD_TOKEN}(?:\s*[-–]\s*|\s+(?:THRU|TO)\s+)${COORD_TOKEN}`
+const COORD_LIST_ITEM = `(?:${COORD_RANGE}|${COORD_TOKEN})`
+const NON_CELL_COORD = new RegExp(
+  String.raw`^(?:ALL|\*|ANY|NONE|TOTAL|SUBTOTAL|HEADER|FOOTER|999\.99|${COORD_RANGE}|${COORD_LIST_ITEM}(?:\s*,\s*${COORD_LIST_ITEM})+)$`,
+  'i',
+)
+
+function isRangeOrWildcardCoord(raw: string): boolean {
+  return NON_CELL_COORD.test(raw.trim())
+}
+
 export interface SheetRef {
   sheet: string
   part: string | null
@@ -545,6 +557,7 @@ function quickQuality(records: Element[], m: Mapping, cache: SelectorCache): { u
 interface Resolved {
   key: string | null
   error?: string
+  nonCell?: 'directive' | 'missing-coordinate'
   raw: Partial<Record<MapRole, string | null>>
   sheetRef?: SheetRef
   cmsSource?: { sheet: string; part: string | null; program?: string }
@@ -566,7 +579,10 @@ function resolveAddress(r: Element, m: Mapping, cache?: SelectorCache): Resolved
     if (!ws) return { key: null, raw, error: 'Missing worksheet' }
     const ref = normalizeWorksheet(ws, m.form)
     if (!ref) return { key: null, raw, error: `Unknown worksheet "${ws}" (explicit mapping required)` }
-    if (!ln || !cl) return { key: null, raw, sheetRef: ref, error: 'Missing line or column' }
+    if (isRangeOrWildcardCoord(ln ?? '') || isRangeOrWildcardCoord(cl ?? '')) {
+      return { key: null, raw, sheetRef: ref, nonCell: 'directive' }
+    }
+    if (!ln || !cl) return { key: null, raw, sheetRef: ref, nonCell: 'missing-coordinate' }
     const line = normalizeCoord(ln, m.coordMode), col = normalizeColumn(cl, m.coordMode)
     if (!line) return { key: null, raw, sheetRef: ref, error: `Invalid line "${ln}"` }
     if (!col) return { key: null, raw, sheetRef: ref, error: `Invalid column "${cl}"` }
@@ -741,6 +757,11 @@ function inferKind(value: string): Kind {
   return 'text'
 }
 
+const CONTRACTOR_CELLS = {
+  'CMS-2552-10': ['S/I/007.00/002.00', 'S/I/007.00/001.00', 'S/I-CMS/007.00/002.00', 'S/I-CMS/007.00/001.00'],
+  'CMS-2540-10': ['S/I/006.00/002.00', 'S/I/006.00/001.00', 'S/I-CMS/006.00/002.00', 'S/I-CMS/006.00/001.00'],
+} satisfies Record<Form, string[]>
+
 /** Stage the entire import: resolved addresses, converted values, duplicates, shared targets and missing required inputs. */
 export function stageMapping(d: Discovery, m: Mapping, opts: StageOptions = {}): Staged {
   const g = d.groups.find((x) => x.id === m.group)
@@ -779,16 +800,35 @@ export function stageMapping(d: Discovery, m: Mapping, opts: StageOptions = {}):
     const [, , line, col] = address.key.split('/')
     return projectCms(m.form, address.cmsSource, line, col)
   })
-  const primaryKeys = new Set(projections.flatMap((p, index) =>
-    p && !p.fallback && inputs[index].value.status === 'ok' ? [p.key] : []))
+  const primaryKeys = new Set(projections.flatMap((p, index) => {
+    const value = inputs[index].value
+    return p && !p.fallback && value.status === 'ok' && value.value !== '' ? [p.key] : []
+  }))
   inputs.forEach(({ address: a, value: vo }, index) => {
     const projection = projections[index]
     const preserveFallback = a.key && projection?.fallback && primaryKeys.has(projection.key)
     let key = preserveFallback ? a.key!.replace(/^([^/]+)\/([^/]+)/, '$1/$2-CMS') : projection?.key ?? a.key
     const raw = { ...a.raw, value: vo.status === 'ok' ? vo.value : null }
     const sheet = key?.split('/')[0] ?? a.sheetRef?.sheet
-    if (!key) return rows.push({ index, raw, sheet, key: null, value: null, status: 'error', message: a.error, known: false })
-    if (vo.status !== 'ok') return rows.push({ index, raw, sheet, key, value: null, status: 'error', message: vo.status === 'missing' ? 'Value missing' : `Value ${vo.status}`, known: false })
+    if (a.error || vo.status === 'ambiguous' || vo.status === 'mixed') {
+      return rows.push({ index, raw, sheet, key, value: null, status: 'error', message: a.error ?? `Value ${vo.status}`, known: false })
+    }
+    if (a.nonCell === 'directive') {
+      return rows.push({ index, raw, sheet, key: null, value: raw.value, status: 'skipped', message: 'Non-cell range/wildcard directive skipped — preserved in source XML', known: false })
+    }
+    if (!key) {
+      const lexical = vo.status === 'ok' ? decimalLexeme(vo.value) : null
+      const zero = lexical !== null && /^[+-]?(?:0+(?:\.0*)?|\.0+)$/.test(lexical)
+      const skip = !raw.value || zero || raw.value === 'bash.00' || (!raw.line && !raw.col)
+      return rows.push({
+        index, raw, sheet, key: null, value: raw.value, known: false,
+        status: skip ? 'skipped' : 'error',
+        message: skip ? 'Skipped zero/empty placeholder without line or column — preserved in source XML' : 'Missing line or column',
+      })
+    }
+    if (vo.status === 'missing' || (vo.value === '' && !vo.node)) {
+      return rows.push({ index, raw, sheet, key, value: null, status: 'skipped', message: 'Blank cell skipped', known: false })
+    }
     let cmsKey: string | undefined
     if (a.cmsSource && a.key && projection) {
       const source = a.cmsSource
@@ -807,12 +847,12 @@ export function stageMapping(d: Discovery, m: Mapping, opts: StageOptions = {}):
       }
     }
     const def = lookupCell(m.form, key)
-    const headerIdentifier = /^(?:S\/I(?:-CMS)?\/007\.00|S-2\/I\/002\.00)\/002\.00$/.test(key)
-    const kind: Kind | null = def?.kind ?? (opts.unknownKind === undefined
-      ? headerIdentifier ? 'text' : inferKind(vo.value)
+    const contractor = CONTRACTOR_CELLS[m.form].includes(key) || (!!cmsKey && CONTRACTOR_CELLS[m.form].includes(cmsKey))
+    const kind: Kind | null = contractor ? 'text' : def?.kind ?? (opts.unknownKind === undefined
+      ? key === 'S-2/I/002.00/002.00' ? 'text' : vo.value ? inferKind(vo.value) : null
       : opts.unknownKind)
+    if (vo.value === '' && kind !== 'text') return rows.push({ index, raw, sheet, key, value: null, status: 'skipped', message: 'Blank cell skipped', known: !!def })
     if (!kind) return rows.push({ index, raw, sheet, key, value: vo.value, status: 'skipped', message: 'Non-catalog cell skipped', known: false })
-    if (vo.value === '' && kind !== 'text') return rows.push({ index, raw, sheet, key, value: null, kind, status: 'error', message: 'Empty value', known: !!def })
     const coord = projection?.conv === 'linecode' ? normalizeCoord(vo.value) : null
     const cv = coord
       ? { conv: { type: 'linecode' as const, implied: /^\d{5}$/.test(vo.value) }, value: coord }
@@ -858,7 +898,7 @@ const HEADER_HINTS: [keyof Header, RegExp][] = [
   ['fyb', /^(?:fyb|(?:fy|fiscalyear|period|costreport|rpt|year)?(?:begin|bgn|start|from)(?:dt|date)?)$/],
   ['fye', /^(?:fye|(?:fy|fiscalyear|period|costreport|rpt|year)?(?:end|to)(?:dt|date)?)$/],
   ['state', /^(?:provider|facility)?state(?:cd|code|name)?$/],
-  ['mac', /^(?:mac|medicareintermediary|intermediary|fi|contractor)(?:number|num|id|code)?$/],
+  ['mac', /^(?:mac|contractor|medicarecontractor|fiscalintermediary|intermediary|medicareintermediary|fi)(?:no|nbr|num|number|id|code)?$/],
 ]
 
 const fieldName = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -977,16 +1017,29 @@ export function inferHeader(doc: Document, fileName: string, form: Form, cells: 
       fiscalYear ??= /^(?:FY\s*)?([12]\d{3})$/i.exec(value.trim())?.[1]
     }
   }
-  const keyed = new Map(cells.map((c) => [keyOf(c), c.value]))
-  const fromCell = (key: keyof Header, ...addresses: string[]) => {
-    for (const address of addresses) setIf(key, normalizeHeaderValue(key, keyed.get(address) ?? ''), 'document')
+  const keyed = new Map<string, (string | null)[]>()
+  for (const cell of cells) {
+    for (const address of new Set([keyOf(cell), cell.cmsKey])) {
+      if (!address) continue
+      const values = keyed.get(address)
+      if (values) values.push(cell.value)
+      else keyed.set(address, [cell.value])
+    }
   }
+  const fromCell = (key: keyof Header, ...addresses: string[]) => {
+    for (const address of addresses) {
+      for (const value of keyed.get(address) ?? []) setIf(key, normalizeHeaderValue(key, value ?? ''), 'document')
+    }
+  }
+  const reportForm = formOverride ?? detectReportForm(doc, fileName) ?? form
+  const otherForm = reportForm === 'CMS-2552-10' ? 'CMS-2540-10' : 'CMS-2552-10'
+  const dateLines = reportForm === 'CMS-2552-10' ? ['020.00', '014.00'] : ['014.00', '020.00']
   fromCell('providerName', 'S-2/I/003.00/001.00', 'S-2/I/001.00/001.00', 'S-2/I/002.00/001.00')
   setIf('providerName', genericName, 'document')
   fromCell('ccn', 'S-2/I/003.00/002.00')
-  fromCell('fyb', 'S-2/I/020.00/001.00')
-  fromCell('fye', 'S-2/I/020.00/002.00')
-  fromCell('mac', 'S/I/007.00/002.00', 'S/I-CMS/007.00/002.00')
+  fromCell('fyb', ...dateLines.map((line) => `S-2/I/${line}/001.00`))
+  fromCell('fye', ...dateLines.map((line) => `S-2/I/${line}/002.00`))
+  fromCell('mac', ...CONTRACTOR_CELLS[reportForm], ...CONTRACTOR_CELLS[otherForm])
   fromCell('state', 'S-2/I/002.00/002.00')
 
   const stem = fileName.split(/[\\/]/).pop()!.replace(/\.(?:mcrx|xml|zip)$/i, '')
@@ -1010,12 +1063,13 @@ export function inferHeader(doc: Document, fileName: string, form: Form, cells: 
     .replace(/[_.-]+/g, ' ').replace(/\s+/g, ' ').trim()
   if (/[a-z]/i.test(cleanName)) setIf('providerName', cleanName, 'filename')
   const root = doc.documentElement
+  setIf('mac', '00000', 'default')
   setIf('status', 'A0', 'default')
   setIf('vendor', `Adaptive XML import (${root.localName})`, 'default')
   setIf('vendorVersion', root.getAttribute('version') ?? '1', 'default')
   setIf('rulePack', 'v2025.1', 'default')
   const header: Header = {
-    ccn: h.ccn ?? '', form: formOverride ?? detectReportForm(doc, fileName) ?? form, fyb: h.fyb ?? '', fye: h.fye ?? '', mac: h.mac ?? '', vendor: h.vendor!, vendorVersion: h.vendorVersion!,
+    ccn: h.ccn ?? '', form: reportForm, fyb: h.fyb ?? '', fye: h.fye ?? '', mac: h.mac!, vendor: h.vendor!, vendorVersion: h.vendorVersion!,
     status: h.status as 'A0' | 'F0', providerName: h.providerName ?? '', state: h.state ?? '', rulePack: h.rulePack!,
   }
   return { header, sources, conflicts }
@@ -1026,7 +1080,11 @@ function normalizeHeaderValue(k: keyof Header, v: string): string | null {
   if (!s) return null
   if (k === 'fyb' || k === 'fye') return toIsoLoose(s)
   if (k === 'ccn') return /^\d{2}-?\d{4}$/.test(s) ? s.replace('-', '') : null
-  if (k === 'mac') return /^[0-9]{5}$/.test(s) ? s : null
+  if (k === 'mac') {
+    if (/^\d{2}-\d{3}$/.test(s)) return s.replace('-', '')
+    if (/^\d{4}$/.test(s)) return s.padStart(5, '0')
+    return /(?<!\d)\d{5}(?!\d)/.exec(s)?.[0] ?? null
+  }
   if (k === 'state') return /^[A-Za-z]{2}$/.test(s) ? s.toUpperCase() : STATES.get(fieldName(s)) ?? null
   return s
 }

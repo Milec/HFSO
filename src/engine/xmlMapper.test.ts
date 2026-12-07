@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { k } from './address'
+import { k, parseKey } from './address'
 import { loadBytes } from './mcrx'
 import { getValue, setCell } from './report'
 import { parseXml, serializeXml } from './xml'
@@ -236,6 +236,61 @@ describe('saved mapping profiles (localStorage keyed by fingerprint)', () => {
 })
 
 describe('non-destructive DOM round-trip patching', () => {
+  it('imports valid cells and preserves non-cell directives and placeholders when patching', () => {
+    const directives = ['1, 4-6', '1, 2, 3', '4-6', '4A–6', '1.00-5.00', '1 THRU 23', '1 TO 3',
+      'ALL', '*', 'ANY', 'NONE', 'TOTAL', 'SUBTOTAL', 'HEADER', 'FOOTER', '999.99']
+    const xml = `<mcrx><Provider state="CA" providerName="Valley"/>
+      <Row sheet="A" line="5" col="2"><Value>600000</Value></Row>
+      ${directives.map((col) => `<Row sheet="B" line="1" col="${col}"><Value>9</Value></Row>`).join('')}
+      <Row sheet="B" line="ALL" col="1"><Value>9</Value></Row>
+      ${['0', '0.0', '0.00', '$0.00', 'bash.00', '(0.00)', ''].map((value) => `<Row sheet="A" col="2"><Value>${value}</Value></Row>`).join('')}
+      <Row sheet="A" line="5"><Value>0</Value></Row>
+      <Row sheet="A"><Value>section label</Value></Row>
+      <Row sheet="A" line="6" col="2"><Value/></Row>
+      <Row sheet="A" line="7" col="2"/>
+      <Row sheet="A" line="8" col="2"><Value> </Value></Row>
+    </mcrx>`
+    const doc = dom(xml)
+    const d = discover(doc)
+    const form = 'CMS-2552-10'
+    const mapping: Mapping = {
+      form, group: d.groups.find((g) => g.path === '/mcrx/Row')!.id, coordMode: 'auto', projectionMode: 'direct',
+      worksheet: parseSelectorLabel('@sheet'), line: parseSelectorLabel('@line'), col: parseSelectorLabel('@col'),
+      value: parseSelectorLabel('Value/#text'), part: null,
+    }
+    const staged = stageMapping(d, mapping)
+    expect(staged.counts).toMatchObject({ mapped: 1, skipped: directives.length + 13, error: 0 })
+    expect(staged.binding).toHaveLength(1)
+    const name = 'A0_100001_12312025.mcrx'
+    const { header } = inferHeader(doc, name, form, staged.cells)
+    const { report, errors } = buildMappedReport(staged, header)
+    expect(errors).toEqual([])
+    const sidecar = makeSidecar(name, new TextEncoder().encode(xml), xml, doc, d, staged, form)
+    const result = patchSourceXml(sidecar, setCell(report!, k('A', '0', 5, 2), '650000'))
+    expect(result.errors).toEqual([])
+    expect(result.xml).toBe(serializeXml(doc).replace('>600000<', '>650000<'))
+  })
+
+  it('keeps malformed coordinates, nonzero incomplete rows, and invalid value selectors as errors', () => {
+    const d = discover(dom(`<mcrx>
+      <Row sheet="A" line="5" col="1, nope"><Value>0</Value></Row>
+      <Row sheet="A" line="5"><Value>42</Value></Row>
+      <Row sheet="B" line="ALL" col="1"><Value>0</Value><Value>1</Value></Row>
+      <Row sheet="A" col="2"><Value>0<Child/></Value></Row>
+      <Row sheet="A" line="5" col="2"><Value>garbage</Value></Row>
+    </mcrx>`))
+    const mapping: Mapping = {
+      form: 'CMS-2552-10', group: d.groups.find((g) => g.path === '/mcrx/Row')!.id, coordMode: 'auto', projectionMode: 'direct',
+      worksheet: parseSelectorLabel('@sheet'), line: parseSelectorLabel('@line'), col: parseSelectorLabel('@col'),
+      value: parseSelectorLabel('Value/#text'), part: null,
+    }
+    const staged = stageMapping(d, mapping)
+    expect(staged.counts).toMatchObject({ skipped: 0, error: 5 })
+    expect(staged.rows.map((r) => r.message)).toEqual([
+      'Invalid column "1, nope"', 'Missing line or column', 'Value ambiguous', 'Value mixed', '"garbage" is not a decimal',
+    ])
+  })
+
   function importNested() {
     const doc = dom(NESTED)
     const d = discover(doc)
@@ -401,6 +456,44 @@ describe('adaptive CMS worksheet imports', () => {
     })
     expect(inferHeader(dom('<mcrx/>'), 'Valley_SNF_CMS-2540-10_10-0001_20251231.mcrx', hospital).header)
       .toMatchObject({ providerName: 'Valley SNF', ccn: '100001', form: snf, fye: '2025-12-31' })
+  })
+
+  it.each([
+    [hospital, 7, 1, '1112', '01112'], [hospital, 7, 2, '01-112', '01112'],
+    [snf, 6, 1, '01112 - Noridian', '01112'], [snf, 6, 2, 'J15 (15101)', '15101'],
+  ] as const)('reads contractor number from %s S/I line %s column %s', (form, line, col, value, mac) => {
+    const st = stage(row('S000001', line, col, value), form)
+    expect(st.counts).toMatchObject({ mapped: 1, error: 0 })
+    expect(inferHeader(st.document, 'upload.mcrx', form, st.cells)).toMatchObject({
+      header: { mac }, sources: { mac: 'document' },
+    })
+    for (const part of ['I', 'I-CMS']) {
+      const cmsKey = k('S', part, line, col)
+      const cell = { ...st.cells[0], ...parseKey(cmsKey) }
+      expect(inferHeader(st.document, 'upload.mcrx', form, [{ ...cell, cmsKey: undefined }]).header.mac).toBe(mac)
+      const projected = { ...cell, ...parseKey(k('S', 'II', 1, 1)), cmsKey }
+      expect(inferHeader(st.document, 'upload.mcrx', form, [projected]).header.mac).toBe(mac)
+    }
+  })
+
+  it.each([
+    ['<Header macNo="1112"/>', '01112'],
+    ['<contractorNo>01-112</contractorNo>', '01112'],
+    ['<fiscalIntermediary>01112 - Noridian</fiscalIntermediary>', '01112'],
+    ['<Field name="fiNumber" value="J15 (15101)"/>', '15101'],
+    ['<Property key="Medicare Contractor Nbr"><Value>01112</Value></Property>', '01112'],
+  ])('reads contractor metadata from %s', (metadata, mac) => {
+    expect(inferHeader(dom(`<mcrx>${metadata}</mcrx>`), 'upload.mcrx', hospital)).toMatchObject({
+      header: { mac }, sources: { mac: 'document' },
+    })
+  })
+
+  it('reads SNF fiscal dates from S-2 line 14 and defaults an absent MAC', () => {
+    const st = stage(row('S200001', 14, 1, '01/01/2025') + row('S200001', 14, 2, '12/31/2025'), snf)
+    expect(inferHeader(st.document, 'upload.mcrx', snf, st.cells)).toMatchObject({
+      header: { fyb: '2025-01-01', fye: '2025-12-31', mac: '00000' },
+      sources: { fyb: 'document', fye: 'document', mac: 'default' },
+    })
   })
 
   it.each(['2025-12-31T19:00:00Z', '12/31/25', '12-31-2025', '12312025', '20251231', '2025365'])('parses fiscal date %s', (value) => {

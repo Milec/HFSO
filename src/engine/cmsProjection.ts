@@ -1,13 +1,13 @@
 // CMS PRM source-coordinate → HFSO grid projection shared by the ECR adapter and the adaptive XML mapper.
 // docs/MCRX_FORMAT_SPEC.md "Field projection": CMS worksheets use their own line/column layout (Worksheet A
 // C1 = salaries, S-3 C2/C6/C7/C8/C15, B C0/C5/C24/C26, D Part V C3, E Part A lines 1/4/18/30/33/35.01/64, E-1
-// L1 C2). The HFSO grid is a compact projection, so source coordinates must be re-addressed, never read as-is.
+// L1 C2). The HFSO calculation engine uses a compact projection, while the full grid uses each original CMS address.
 // Exact cell rules come from the verified ECR table (PROJECTION_2552_10_2025365); worksheet families generalize
 // those rules across every line, and anything without a rule is retained under its source identity.
 import { pad } from './address'
 import { catalogFor } from './catalog'
 import { encodeWkshtCd, isPrimaryProgram } from './cmsWorksheets'
-import { ECR_PROJECTIONS, matchesProjection } from './ecr'
+import { ECR_PROJECTIONS, matchesProjection } from './ecrProjection'
 import type { Form } from './types'
 
 export type ProjectionMode = 'auto' | 'cms' | 'direct'
@@ -69,7 +69,10 @@ const FAMILIES: Record<Form, Record<string, Family>> = {
   'CMS-2540-10': {
     ...SHARED,
     'S-3/I': { to: ['S-3', 'I'], cols: { 1: 1, 7: 2, 4: 3, 5: 4, 12: 5 }, note: 'S-3: C1 beds, C7 total days, C4 Title XVIII, C5 Title XIX, C12 discharges' },
-    'E/I': { to: ['E', 'II'], identity: true, note: 'E Part I Medicare SNF → HFSO E/II' },
+    'B/I': { to: ['B', 'I'], cols: { 0: 1, 4: 2, 18: 3 } },
+    'B-1/0': { to: ['B-1', '0'], cols: { 4: 1 } },
+    'D/I': { to: ['D', 'I'], cols: { 3: 1, 5: 2 }, note: 'SNF Part B program charges and apportioned cost' },
+    'E/I': { to: ['E', 'II'], lines: { '001.00': 1, '006.00': 2, '008.00': 3, '012.00': 13, '015.00': 15 }, linesCol: 1, note: 'E Part I Medicare SNF → HFSO E/II' },
     'E-1/I': { to: ['E', 'II'], cells: { '001.00|002.00': [13, 1] } },
   },
 }

@@ -1,3 +1,4 @@
+import { cmsCellDef } from './cmsGrid'
 // Audit overlays (urn:hfso:audit:1, .mcax) — docs/MCRX_FORMAT_SPEC.md "Audit adjustment workflow".
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
@@ -64,13 +65,14 @@ export function applyOverlay(base: CostReport, overlay: AuditOverlay): OverlayAp
     const key = keyOf(ch.address)
     const def = lookupCell(base.header.form, key)
     const existing = base.cells.find((c) => keyOf(c) === key)
-    const isInput = def ? def.role === 'input' : existing?.role === 'input'
+    const cmsDef = !existing ? cmsCellDef(base.header.form, key) : null
+    const isInput = (def ?? existing ?? cmsDef)?.role === 'input'
     if (!isInput) {
       conflicts.push({ index: i, address: key, message: 'Target is not a declared input cell' })
       return
     }
     if (!ch.reason.trim()) conflicts.push({ index: i, address: key, message: 'Reason is required' })
-    const kind = def?.kind ?? existing!.kind
+    const kind = def?.kind ?? existing?.kind ?? cmsDef!.kind
     if (ch.replacement !== null) {
       const lex = validateLexical(kind, ch.replacement)
       if (lex) conflicts.push({ index: i, address: key, message: `Replacement ${lex}` })

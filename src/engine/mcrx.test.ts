@@ -128,8 +128,8 @@ describe('ZIP-wrapped XML', () => {
     expect(() => extractSingleXml(zipSync({ 'inner.zip': zipSync({ 'a.xml': enc('<a/>') }) }))).toThrow(ZipError)
     expect(() => extractSingleXml(zipSync({ '../evil.xml': enc('<a/>') }))).toThrow(/traversal/)
     const z = zipSync({ 'a.xml': [enc('<a>hello hello</a>'), { level: 0 }] })
-    const idx = z.indexOf(0x68) // first "h" byte of stored data
-    z[idx] = 0x48
+    const dataStart = 30 + (z[26] | (z[27] << 8)) + (z[28] | (z[29] << 8)) // stored entry payload
+    z[dataStart + 3] ^= 0x20
     expect(() => extractSingleXml(z)).toThrow(/CRC/)
   })
 })

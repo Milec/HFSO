@@ -7,7 +7,7 @@
 import { pad } from './address'
 import { catalogFor } from './catalog'
 import { encodeWkshtCd, isPrimaryProgram } from './cmsWorksheets'
-import { PROJECTION_2552_10_2025365, type ProjectionRule } from './ecr'
+import { ECR_PROJECTIONS, matchesProjection } from './ecr'
 import type { Form } from './types'
 
 export type ProjectionMode = 'auto' | 'cms' | 'direct'
@@ -77,8 +77,6 @@ const FAMILIES: Record<Form, Record<string, Family>> = {
 /** Hospital catalog sheets without a family keep their source coordinates apart; SNF follows the ECR identity fallback. */
 const IDENTITY_DEFAULT: Record<Form, boolean> = { 'CMS-2552-10': false, 'CMS-2540-10': true }
 
-const ECR_RULES: Record<Form, ProjectionRule[]> = { 'CMS-2552-10': PROJECTION_2552_10_2025365, 'CMS-2540-10': [] }
-
 /** Default CMS part when a short label omits it (CMS D settlement data is Part V; E is Part A for hospitals). */
 export function defaultCmsPart(form: Form, sheet: string): string {
   const hosp = form === 'CMS-2552-10'
@@ -99,7 +97,7 @@ export function projectCms(form: Form, src: CmsSource, line: string, col: string
   if (src.program && !isPrimaryProgram(src.program)) return { key: `${src.sheet}/${part}-${src.program}/${line}/${col}`, how: 'retained', note: `component ${src.program} kept separate` }
   const code = encodeWkshtCd({ sheet: src.sheet, part, program: src.program })
   if (code) {
-    const rule = ECR_RULES[form].find((r) => r.line === line && r.col === col && (typeof r.code === 'string' ? r.code === code : r.code.test(code)))
+    const rule = ECR_PROJECTIONS[form].find((r) => matchesProjection(r, code, line, col))
     if (rule && 'key' in rule.to) return { key: rule.to.key, how: 'ecr', note: rule.note, ...(rule.conv === 'linecode' ? { conv: 'linecode' as const } : {}) }
   }
   const fam = FAMILIES[form][`${src.sheet}/${part}`]
@@ -120,7 +118,7 @@ export function projectCms(form: Form, src: CmsSource, line: string, col: string
   return retained()
 }
 
-export type Signal = 'strong' | 'weak' | 'weak-d' | 'direct' | null
+type Signal = 'cms' | 'direct' | null
 
 const NUMBERISH = /^[\s$(+-]*[0-9][0-9,]*(?:\.[0-9]*)?\)?-?$/
 
@@ -129,22 +127,22 @@ export function cmsSignal(form: Form, src: CmsSource, line: string, col: string,
   const c = Number(col), l = Number(line)
   switch (src.sheet) {
     case 'A':
-      if (c === 0 || c > 8) return 'weak'
-      if (c === 1 && value !== null && value.trim() !== '') return NUMBERISH.test(value.trim()) ? 'weak' : 'direct'
+      if (c === 0 || c > 8) return 'cms'
+      if (c === 1 && value !== null && value.trim() !== '') return NUMBERISH.test(value.trim()) ? 'cms' : 'direct'
       return null
     case 'S-3':
-      return (src.part ?? 'I') === 'I' && c > 5 ? 'weak' : null
+      return (src.part ?? 'I') === 'I' && (form === 'CMS-2552-10' ? [6, 7, 8, 15] : [7, 12]).includes(c) ? 'cms' : null
     case 'E':
-      return l > 17 ? 'weak' : null
+      return l > 17 ? 'cms' : null
     case 'B':
-      return c === 0 || c > 3 ? 'weak' : null
+      return c === 0 || c > 3 ? 'cms' : null
     case 'B-1':
-      return c > 1 ? 'weak' : null
+      return c > 1 ? 'cms' : null
     case 'D':
-      if (src.part && ['III', 'IV', 'V'].includes(src.part)) return 'weak'
-      return c === 3 ? 'weak-d' : null
+      if (src.part && ['III', 'IV', 'V'].includes(src.part)) return 'cms'
+      return c === 3 ? 'cms' : null
     case 'E-1':
-      return 'weak'
+      return 'cms'
     default:
       return null
   }

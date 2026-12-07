@@ -87,7 +87,10 @@ describe('normalization', () => {
     const dt = detectConverter('date', '12/31/2025')
     expect(dt).toMatchObject({ value: '2025-12-31' })
     if ('conv' in dt) expect(toLexical(dt.conv, '2026-01-02')).toBe('01/02/2026')
-    expect(detectConverter('decimal', '1,000')).toHaveProperty('error')
+    expect(detectConverter('decimal', '1,000')).toMatchObject({ value: '1000' })
+    expect(detectConverter('decimal', '($1,234.56)')).toMatchObject({ value: '-1234.56' })
+    expect(detectConverter('decimal', '$3,200-')).toMatchObject({ value: '-3200' })
+    expect(detectConverter('decimal', '1,00')).toHaveProperty('error')
   })
 
   it('infers header fields from the filename convention with editable assumptions', () => {
@@ -159,9 +162,9 @@ describe('heuristic auto-detection', () => {
     expect([m.worksheet, m.line, m.col, m.value].map((s) => selectorLabel(s!))).toEqual(['Worksheet/#text', 'Line/#text', 'Column/#text', 'Value/#text'])
     const st = stageMapping(d, m)
     expect(st.cells.map((c) => `${c.sheet}/${c.part}/${c.line}/${c.col}=${c.value}`)).toEqual([
-      'A/0/005.00/002.00=600000', 'E/A/001.00/001.00=1600000', 'S-2/I/003.00/001.00=CYPRESS VALLEY', 'S-2/I/020.00/002.00=2025-12-31',
+      'A/0/005.00/003.00=600000', 'E/A/001.00/001.00=1600000', 'E/B/001.00/001.00=9', 'S-2/I/003.00/001.00=CYPRESS VALLEY', 'S-2/I/020.00/002.00=2025-12-31',
     ])
-    expect(st.rows.find((r) => r.raw.worksheet === 'E00A18B')!.status).toBe('skipped')
+    expect(st.rows.find((r) => r.raw.worksheet === 'E00A18B')).toMatchObject({ status: 'mapped', known: false })
   })
 
   it('nested Worksheet → Line → Col binds ../../@id, ../@number, @number, #text and ../../@part', () => {
@@ -306,3 +309,101 @@ describe('non-destructive DOM round-trip patching', () => {
 function getValueOf(cells: { sheet: string; part: string; line: string; col: string; value: string | null }[], key: string) {
   return cells.find((c) => `${c.sheet}/${c.part}/${c.line}/${c.col}` === key)?.value
 }
+
+describe('adaptive CMS worksheet imports', () => {
+  const hospital = 'CMS-2552-10'
+  const snf = 'CMS-2540-10'
+  const row = (sheet: string, line: string | number, col: number, value: string | number, part = '') =>
+    `<Cell WKSHT_CD="${sheet}" Line="${line}" Column="${col}" Value="${value}" Part="${part}"/>`
+  const stage = (body: string, form = hospital as Mapping['form'], projectionMode: Mapping['projectionMode'] = 'auto') => {
+    const document = dom(`<mcrx>${body}</mcrx>`)
+    const discovery = discover(document)
+    const mapping = autoDetect(discovery, form).mapping!
+    return { document, ...stageMapping(discovery, { ...mapping, projectionMode }) }
+  }
+
+  it.each([
+    ['Worksheet S-3, Part I', 'S-3', 'I'], ['Wksht S3-I', 'S-3', 'I'], ['WS S3P1', 'S-3', 'I'],
+    ['B, Part II', 'B', 'II'], ['Schedule B1', 'B-1', '0'], ['B-1', 'B-1', '0'], ['C Part I', 'C', 'I'],
+    ['D Part III', 'D', 'III'], ['D Part IV', 'D', 'IV'], ['D Part V', 'D', 'V'], ['D-1', 'D-1', '0'],
+    ['D30A180', 'D-3', '0'], ['D4', 'D-4', '0'], ['E Part A', 'E', 'A'], ['E Part B', 'E', 'B'],
+    ['E-1', 'E-1', 'I'], ['E20A180', 'E-2', '0'], ['E30A183', 'E-3', 'III'], ['E-4', 'E-4', '0'],
+    ['A-0', 'A', '0'], ['A-6', 'A-6', '0'], ['A700002', 'A-7', 'II'], ['A-8', 'A-8', '0'],
+    ['A810000', 'A-8-1', '0'], ['A-8-2', 'A-8-2', '0'], ['G-2 Part II', 'G-2', 'II'], ['S100000', 'S-10', '0'],
+  ])('normalizes %s', (label, sheet, part) => {
+    expect(normalizeWorksheet(label, hospital)).toMatchObject({ sheet, part })
+  })
+
+  it('projects hospital CMS columns and settlement lines in auto mode and retains unmapped source coordinates', () => {
+    const st = stage([
+      row('A', 5, 0, 'Routine'), row('A', 5, 1, '$1,234.50', '1'), row('A', 5, 2, '(200)'),
+      ...[2, 8, 6, 7, 15].map((col) => row('S3P1', 1, col, col)),
+      row('B-1', 30, 5, 10, '0'), row('B Part I', 30, 0, 20), row('B', 30, 5, 30),
+      row('B', 30, 24, 40), row('B', 30, 26, 50),
+      row('D000000', 60, 3, 60), row('D Part III', 60, 3, 70), row('D00A195', 60, 3, 80),
+      ...[1, 64, 30, 33, 18, 4, '35.01'].map((line, i) => row(i === 0 ? 'E000000' : 'E Part A', line, 1, 100 + i)),
+      row('E-1', 1, 2, 107), row('S200001', 24, 1, 108, '0'),
+      row('A810000', 1, 1, 'True'), row('A810000', 2, 1, '12/31/2025'),
+    ].join(''))
+    expect(st.errors).toEqual([])
+    expect(st.counts).toMatchObject({ error: 0, mapped: 27 })
+    const value = (key: string) => getValueOf(st.cells, key)
+    expect([1, 2, 3].map((col) => value(k('A', '0', 5, col)))).toEqual(['Routine', '1234.5', '-200'])
+    expect([1, 2, 3, 4, 5].map((col) => value(k('S-3', 'I', 1, col)))).toEqual(['2', '8', '6', '7', '15'])
+    expect(value(k('B-1', '0', 30, 1))).toBe('10')
+    expect([1, 2, 3].map((col) => value(k('B', 'I', 30, col)))).toEqual(['20', '30', '50'])
+    expect(value(k('B', 'I-CMS', 30, 24))).toBe('40')
+    expect(value(k('D', 'I', 60, 1))).toBe('60')
+    expect(value(k('D', 'III', 60, 3))).toBe('70')
+    expect(value(k('D', 'V-A19', 60, 3))).toBe('80')
+    expect([1, 2, 4, 7, 10, 11, 17, 13, 5].map((line) => value(k('E', 'A', line, 1))))
+      .toEqual(['100', '101', '102', '103', '104', '105', '106', '107', '108'])
+    expect(st.cells.filter((cell) => cell.sheet === 'A-8-1').map(({ kind, value }) => [kind, value]))
+      .toEqual([['boolean', 'true'], ['date', '2025-12-31']])
+  })
+
+  it('uses SNF statistical columns and lets direct mode override CMS detection', () => {
+    const body = row('S300001', 1, 7, '1,200') + row('E00A181', 1, 1, 42, '1')
+    const cms = stage(body, snf, 'cms')
+    expect(getValueOf(cms.cells, k('S-3', 'I', 1, 2))).toBe('1200')
+    expect(getValueOf(cms.cells, k('E', 'II', 1, 1))).toBe('42')
+    const direct = stage(body, snf, 'direct')
+    expect(getValueOf(direct.cells, k('S-3', 'I', 1, 7))).toBe('1200')
+  })
+
+  it('discovers ancestor leaf selectors and records across the whole document', () => {
+    const records = Array.from({ length: 540 }, (_, i) => `<Cell column="${i + 1}">${i}</Cell>`).join('')
+    const document = dom(`<mcrx><Worksheet><Id>A</Id><Line number="5"><WorksheetCode>A</WorksheetCode><Name>Trial balance</Name>${records}</Line></Worksheet>
+      <Worksheet><Id>S-3</Id><Line number="1"><WorksheetCode>S-3</WorksheetCode><Cell last="true" column="8">900</Cell></Line></Worksheet></mcrx>`)
+    const discovery = discover(document)
+    const group = discovery.groups.find((g) => g.local === 'Cell')!
+    expect(group.count).toBe(541)
+    expect(group.fields.map((f) => f.label)).toEqual(expect.arrayContaining(['@last', '../WorksheetCode/#text', '../Name/#text', '../../Id/#text']))
+    expect(group.fields.find((f) => f.label === '../WorksheetCode/#text')?.samples).toEqual(['A', 'S-3'])
+    const mapping = autoDetect(discovery, hospital).mapping!
+    expect(selectorLabel(mapping.worksheet!)).toBe('../WorksheetCode/#text')
+    expect(stageMapping(discovery, mapping).counts).toMatchObject({ total: 541, mapped: 541 })
+  })
+
+  it('infers document metadata, worksheet metadata, and filename metadata', () => {
+    const doc = dom(`<mcrx><Report><Field name="reportName" value="Valley SNF"/>
+      <Item key="ProviderNumber"><Value>10-0001</Value></Item><Property id="Form" value="2540-10"/>
+      <FiscalYear>FY2025</FiscalYear><Contractor>01112</Contractor><State>New Mexico</State></Report></mcrx>`)
+    expect(inferHeader(doc, 'upload.mcrx', hospital)).toMatchObject({
+      header: { providerName: 'Valley SNF', ccn: '100001', form: snf, fyb: '2025-01-01', fye: '2025-12-31', mac: '01112', state: 'NM' },
+      sources: { fye: 'assumption', fyb: 'assumption' },
+    })
+    const st = stage(row('S200001', 3, 1, 'Valley Hospital') + row('S200001', 3, 2, '10-0001')
+      + row('S200001', 20, 1, '2025001') + row('S200001', 20, 2, 'Dec 31, 2025')
+      + row('S000001', 7, 2, '01112') + row('S200001', 2, 2, 'New Jersey'))
+    expect(inferHeader(st.document, 'upload.mcrx', hospital, st.cells).header).toMatchObject({
+      providerName: 'Valley Hospital', ccn: '100001', fyb: '2025-01-01', fye: '2025-12-31', mac: '01112', state: 'NJ',
+    })
+    expect(inferHeader(dom('<mcrx/>'), 'Valley_SNF_CMS-2540-10_10-0001_20251231.mcrx', hospital).header)
+      .toMatchObject({ providerName: 'Valley SNF', ccn: '100001', form: snf, fye: '2025-12-31' })
+  })
+
+  it.each(['2025-12-31T19:00:00Z', '12/31/25', '12-31-2025', '12312025', '20251231', '2025365'])('parses fiscal date %s', (value) => {
+    expect(inferHeader(dom(`<mcrx><Header periodTo="${value}"/></mcrx>`), 'Report.mcrx', hospital).header.fye).toBe('2025-12-31')
+  })
+})

@@ -109,3 +109,50 @@ describe('Workbench clean-room imports', () => {
     }
   })
 })
+
+describe('Adaptive XML mapper preview', () => {
+  it('selects the detected form, previews all rows and shows retained cells after import', async () => {
+    const root = await mount()
+    try {
+      await click(button('MCRX Workbench'))
+      const cells = Array.from({ length: 205 }, (_, i) => `<Cell sheet="A" line="${i + 1}" col="9" value="${i}"/>`).join('')
+      const xml = `<mcrx><Report reportName="Valley Skilled Nursing" form="2540-10" ccn="10-0001" fy="FY2025" mac="01112" state="New Mexico"/>${cells}
+        <Cell sheet="A-8-1" line="1" col="1" value="Retained provider note"/></mcrx>`
+      const file = new File([xml], 'filing.mcrx')
+      Object.defineProperty(file, 'arrayBuffer', { value: async () => new TextEncoder().encode(xml).buffer })
+      const input = host.querySelector<HTMLInputElement>('input[accept*=".mcrx"]')!
+      Object.defineProperty(input, 'files', { value: [file], configurable: true })
+      await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })))
+
+      const field = (label: string) => [...host.querySelectorAll('label')].find((el) => el.textContent?.startsWith(label))!
+      const form = field('Target form').querySelector('select')!
+      expect(form.value).toBe('CMS-2540-10')
+      expect(field('Provider name').querySelector('input')!.value).toBe('Valley Skilled Nursing')
+      expect(field('Fiscal year end').querySelector('input')!.value).toBe('2025-12-31')
+      expect(field('CCN').querySelector('input')!.value).toBe('100001')
+
+      const select = async (element: HTMLSelectElement, value: string) => act(async () => {
+        element.value = value
+        element.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      await select(form, 'CMS-2552-10')
+      await click(button('Suggest mapping'))
+      expect(form.value).toBe('CMS-2552-10')
+      await select(form, 'CMS-2540-10')
+      expect(host.textContent).toContain('206 mapped')
+      expect(host.querySelector('[aria-label="Mapped cells by worksheet"]')!.textContent).toContain('A-8-1 · 1 mapped')
+      await select(host.querySelector('select[aria-label="Filter by status"]')!, 'retained')
+      await select(host.querySelector('select[aria-label="Filter by worksheet"]')!, 'A-8-1')
+      expect(host.textContent).toContain('Retained provider note')
+
+      await click(button('Import into Worksheets'))
+      await click(button('Trial Balance of Expenses'))
+      expect(host.textContent).toContain('Retained cells (205)')
+      await click(button(/^A-8-1$/))
+      expect(host.textContent).toContain('Worksheet A-8-1 · Retained cells (1)')
+      expect(host.textContent).toContain('Retained provider note')
+    } finally {
+      await act(async () => root.unmount())
+    }
+  }, 30_000)
+})

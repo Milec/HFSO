@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
-import { k, keyOf, shortAddress } from '../engine/address'
+import { compareAddress, k, keyOf, shortAddress } from '../engine/address'
 import { cellValue, detectDrift } from '../engine/calc'
 import { catalogFor, lookupCell, sheetKey, type CellDef, type SheetDef } from '../engine/catalog'
 import { fmtMoney, parseUserDecimal } from '../engine/decimal'
@@ -15,20 +15,27 @@ export function WorksheetsView() {
   const { doc, selection } = ws
   const form = doc!.report.header.form
   const cat = catalogFor(form)
+  const retainedSheets = useMemo(() => {
+    const knownIds = new Set(cat.sheets.map((s) => s.id))
+    return [...new Set(doc!.report.cells.filter((c) => !knownIds.has(c.sheet)).map((c) => c.sheet))].sort()
+  }, [cat, doc])
+  const retainedSheet = retainedSheets.includes(selection.sheet) ? selection.sheet : null
   const sheet = cat.sheets.find((s) => s.id === selection.sheet && s.part === selection.part) ?? cat.sheets[0]
   return (
     <div className="grid h-full grid-cols-[230px_minmax(0,1fr)_310px]">
-      <Navigator current={sheet} />
+      <Navigator current={retainedSheet ? null : sheet} retainedSheets={retainedSheets} />
       <div className="scroll-thin min-w-0 overflow-auto p-3">
         <SummaryStrip />
-        <SheetGrid sheet={sheet} />
+        {retainedSheet
+          ? <RetainedCells cells={doc!.report.cells.filter((c) => c.sheet === retainedSheet)} title={`Worksheet ${retainedSheet}`} />
+          : <SheetGrid sheet={sheet} />}
       </div>
       <Inspector />
     </div>
   )
 }
 
-function Navigator({ current }: { current: SheetDef }) {
+function Navigator({ current, retainedSheets }: { current: SheetDef | null; retainedSheets: string[] }) {
   const ws = useWs()
   const { doc, findings, pack } = ws
   const cat = catalogFor(doc!.report.header.form)
@@ -45,7 +52,7 @@ function Navigator({ current }: { current: SheetDef }) {
             .filter((s) => s.group === g)
             .map((s) => {
               const c = counts.get(sheetKey({ sheet: s.id, part: s.part }))
-              const active = s.id === current.id && s.part === current.part
+              const active = s.id === current?.id && s.part === current.part
               return (
                 <button
                   key={`${s.id}/${s.part}`}
@@ -64,6 +71,17 @@ function Navigator({ current }: { current: SheetDef }) {
             })}
         </div>
       ))}
+      {retainedSheets.length > 0 && (
+        <div className="py-1">
+          <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Retained worksheets</div>
+          {retainedSheets.map((id) => (
+            <button key={id} onClick={() => ws.setSelection({ sheet: id, part: '0' })}
+              className={cx('mono w-full px-3 py-1 text-left text-xs', !current && ws.selection.sheet === id ? 'bg-sky-100 font-semibold' : 'hover:bg-slate-100')}>
+              {id}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="m-3 rounded border border-slate-200 bg-slate-50 p-2 text-[10px] leading-relaxed text-slate-500">
         <span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm border border-sky-400 bg-white align-middle" /> editable input
         <br />
@@ -125,7 +143,7 @@ function SheetGrid({ sheet }: { sheet: SheetDef }) {
 
   const drift = useMemo(() => new Map(detectDrift(report, calc!).map((d) => [d.key, d])), [report, calc])
   const sheetFindings = findings.filter((f) => f.address.startsWith(`${sheet.id}/${sheet.part}/`))
-  const unknown = report.cells.filter((c) => c.sheet === sheet.id && c.part === sheet.part && !lookupCell(form, keyOf(c)))
+  const unknown = report.cells.filter((c) => c.sheet === sheet.id && !lookupCell(form, keyOf(c)))
   const refs = LIBRARY.filter((l) => sheet.regRefs.includes(l.id))
 
   useEffect(() => {
@@ -291,11 +309,7 @@ function SheetGrid({ sheet }: { sheet: SheetDef }) {
         <Button onClick={addRow}>+ Add {sheet.id} line</Button>
       )}
       {sheet.id === 'E' && <SettlementExtras />}
-      {unknown.length > 0 && (
-        <Panel title={`Uninterpreted cells retained for round-trip (${unknown.length})`}>
-          <div className="mono text-[11px] text-slate-600">{unknown.map((c) => `${keyOf(c)} = ${c.value ?? 'nil'}`).join(' · ')}</div>
-        </Panel>
-      )}
+      {unknown.length > 0 && <RetainedCells cells={unknown} />}
       <Panel title={`Edits on this worksheet (${sheetFindings.length})`} dense>
         {sheetFindings.length === 0 ? (
           <div className="px-3 py-2 text-xs text-emerald-700">✓ No Level I/II findings on {sheet.id}/{sheet.part}.</div>
@@ -315,6 +329,27 @@ function SheetGrid({ sheet }: { sheet: SheetDef }) {
         )}
       </Panel>
     </div>
+  )
+}
+
+function RetainedCells({ cells, title }: { cells: import('../engine/types').Cell[]; title?: string }) {
+  return (
+    <Panel title={title ? `${title} · Retained cells (${cells.length})` : `Retained cells (${cells.length})`}>
+      <div className="max-h-80 overflow-auto">
+        <table className="w-full text-left text-xs">
+          <thead className="sticky top-0 bg-slate-100">
+            <tr>{['Part', 'Line', 'Column', 'Kind', 'Value'].map((label) => <th key={label} className="px-2 py-1">{label}</th>)}</tr>
+          </thead>
+          <tbody>
+            {cells.slice().sort(compareAddress).map((c) => (
+              <tr key={keyOf(c)} className="border-t border-slate-100">
+                {[c.part, c.line, c.col, c.kind, c.value ?? '—'].map((value, i) => <td key={i} className="break-words px-2 py-1">{value}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Panel>
   )
 }
 

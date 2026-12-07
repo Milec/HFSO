@@ -104,6 +104,7 @@ export const WKSHT_2540_10: Table = {
 /** Standard sub-worksheets outside the HFSO grid, shared by both forms (kept for inspection; retained by the XML mapper). */
 const SUB_WORKSHEETS: Table = {
   S100000: g('S-1', '0', 'S-1 (outside HFSO grid)', false),
+  A700000: g('A-7', '0', 'A-7 capital (outside HFSO grid)', false),
   A700001: g('A-7', 'I', 'A-7 Part I capital (outside HFSO grid)', false),
   A700002: g('A-7', 'II', 'A-7 Part II capital (outside HFSO grid)', false),
   A700003: g('A-7', 'III', 'A-7 Part III capital (outside HFSO grid)', false),
@@ -115,6 +116,9 @@ const SUB_WORKSHEETS: Table = {
 
 const HOSP_SUB: Table = {
   S100000: g('S-10', '0', 'S-10 uncompensated care (outside HFSO grid)', false),
+  D100000: g('D-1', '0', 'D-1 (outside HFSO grid)', false),
+  D300000: g('D-3', '0', 'D-3 (outside HFSO grid)', false),
+  D400000: g('D-4', '0', 'D-4 (outside HFSO grid)', false),
   D10A181: g('D-1', 'I', 'D-1 Part I hospital Title XVIII (outside HFSO grid)', false),
   D10A182: g('D-1', 'II', 'D-1 Part II hospital Title XVIII (outside HFSO grid)', false),
   D10A183: g('D-1', 'III', 'D-1 Part III hospital Title XVIII (outside HFSO grid)', false),
@@ -122,7 +126,11 @@ const HOSP_SUB: Table = {
   D30A180: g('D-3', '0', 'D-3 inpatient ancillary Title XVIII (outside HFSO grid)', false),
   D40A180: g('D-4', '0', 'D-4 organ acquisition (outside HFSO grid)', false),
   D00A181: g('D', 'I', 'D Part I capital apportionment (source coordinates differ from HFSO D/I)', false),
-  D00A182: g('D', 'I', 'D Part II capital apportionment (outside HFSO grid)', false),
+  D00A182: g('D', 'II', 'D Part II capital apportionment (outside HFSO grid)', false),
+  E100000: g('E-1', 'I', 'E-1 interim payments'),
+  E200000: g('E-2', '0', 'E-2 (outside HFSO grid)', false),
+  E300000: g('E-3', '0', 'E-3 (outside HFSO grid)', false),
+  E400000: g('E-4', '0', 'E-4 (outside HFSO grid)', false),
   E10A182: g('E-1', 'II', 'E-1 Part II HIT incentive (outside HFSO grid)', false),
   E20A180: g('E-2', '0', 'E-2 swing beds (outside HFSO grid)', false),
   E30A181: g('E-3', 'I', 'E-3 Part I (outside HFSO grid)', false),
@@ -195,10 +203,13 @@ export const isPrimaryProgram = (program: string) => program === '000' || progra
 export function encodeWkshtCd(src: { sheet: string; part: string; program?: string }): string | null {
   const m = /^([A-Z])(?:-([0-9]+))?(?:-([0-9]))?$/.exec(src.sheet)
   if (!m) return null
+  if (src.sheet === 'A-6' && src.program && /^[0-9A-Z][A-Z]$/.test(src.program)) {
+    return `A600${src.program}0`
+  }
   const [, letter, n1 = '', n2 = ''] = m
   let digits: string
   if (!n1) digits = '00'
-  else if (n1.length === 2 && !n2) digits = n1 // S-10
+  else if (n1.length === 2 && !n2) digits = n1
   else if (n1.length === 1) digits = `${n1}${n2 || '0'}`
   else return null
   const ri = ROMAN.indexOf(src.part)

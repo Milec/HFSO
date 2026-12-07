@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "v2025.2",
+  "title": "Historical Hospital Transmittal 20 demonstration",
+  "published": "2025-02-01",
+  "mode": "demo",
+  "supersedes": "v2025.1",
+  "contexts": {
+    "paymentDate": {
+      "from": "2024-10-01",
+      "to": "2025-09-30"
+    },
+    "rehFybFrom": "2023-01-01",
+    "state": "CA"
+  },
+  "rates": {
+    "badDebtRate": "0.65",
+    "traditionalDshShare": "0.25",
+    "ucPool": "10000000000",
+    "ucFactor2": "0.60",
+    "imeMultiplier": "1.35",
+    "snfPpsUpdateFactor": "1.042",
+    "snfWageIndex": "1.02",
+    "fmap": "0.50",
+    "uplCapFactor": "1"
+  },
+  "flags": {
+    "allowReh": true,
+    "reviewDshPrimaryPayer": false
+  },
+  "formulaChanges": [
+    {
+      "target": "IDENTITY",
+      "summary": "Recognize REH type 12 for hospital FYB on or after 2023-01-01. PPS settlement unavailable for REH.",
+      "sources": [
+        "H20"
+      ]
+    }
+  ],
+  "changelog": [
+    "Add the REH provider type and stop PPS projection for REH. The acute PPS sample has no financial delta."
+  ],
+  "sources": [
+    "PART413",
+    "PPS",
+    "H20",
+    "IP25",
+    "SN25",
+    "MD"
+  ]
+}

@@ -10,7 +10,7 @@ import { Badge, Button, Tabs } from './ui'
 export function EcrPanel({ source, raw, readOnly }: { source: Extract<Inspection, { type: 'ecr' }>; raw: ReactNode; readOnly?: boolean }) {
   const ws = useWs()
   const { file } = source
-  const projection = useMemo(() => ecrToReport(file), [file])
+  const projection = useMemo(() => ecrToReport(file, { fullGrid: true }), [file])
   const [patch, setPatch] = useState<Partial<Header>>({})
   const [tab, setTab] = useState<'mapped' | 'unmapped' | 'labels' | 'integrity' | 'raw'>('mapped')
   const header = projection.report && { ...projection.report.header, ...patch }

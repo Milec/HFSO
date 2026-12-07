@@ -1,8 +1,9 @@
+import { cmsCatalogFor, cmsSourcePart, cmsWorksheetForCode } from '../data/cmsCatalog'
 // Adaptive clean-room XML / <mcrx> explorer and field mapper — docs/MCRX_FORMAT_SPEC.md
 // "Adaptive Clean-Room XML / <mcrx> Explorer & Field Mapper". Works on any well-formed XML that no
 // verified adapter recognizes: structural discovery, schema fingerprint, heuristic role scoring,
 // worksheet/coordinate normalization, saved profiles and non-destructive source-shaped export.
-import { compareAddress, keyOf, PART_RE } from './address'
+import { compareAddress, keyOf, pad, PART_RE } from './address'
 import { catalogFor, lookupCell } from './catalog'
 import { resolveWkshtCd, type WkshtSource } from './cmsWorksheets'
 import { cmsSignal, defaultCmsPart, projectCms, PROJECTION_MODES, type Projected, type ProjectionMode } from './cmsProjection'
@@ -327,6 +328,14 @@ export function normalizeCoord(raw: string, mode: CoordMode = 'auto'): string | 
   return /^[0-9]{5}$/.test(s) ? implied() : decimal()
 }
 
+function normalizeColumn(raw: string, mode: CoordMode): string | null {
+  const text = raw.trim().toUpperCase()
+  const implied = /^(\d{1,2}[A-Z])(\d{2})$/.exec(text)
+  if (mode !== 'decimal' && implied) return pad(`${implied[1]}.${implied[2]}`)
+  if (mode !== 'implied' && /^\d{1,2}[A-Z](?:\.\d{1,2})?$/.test(text)) return pad(text)
+  return normalizeCoord(raw, mode)
+}
+
 export interface SheetRef {
   sheet: string
   part: string | null
@@ -355,6 +364,7 @@ export function normalizeWorksheet(raw: string, form: Form): SheetRef | null {
   const find = (name: string) => {
     const compact = name.replaceAll('-', '')
     return sheets.find((s) => s.id.replaceAll('-', '') === compact)?.id
+      ?? cmsCatalogFor(form).worksheets.find((s) => s.sheet.replaceAll('-', '') === compact)?.sheet
       ?? SUPPLEMENTAL_SHEETS.find((id) => id.replaceAll('-', '') === compact)
   }
   const short = (id: string, part?: string): SheetRef => {
@@ -431,7 +441,8 @@ export function scoreField(role: MapRole, f: FieldInfo, records: Element[], form
     const v = o.value
     const ok =
       role === 'worksheet' ? !!normalizeWorksheet(v, form)
-      : role === 'line' || role === 'col' ? normalizeCoord(v, mode) !== null
+      : role === 'line' ? normalizeCoord(v, mode) !== null
+      : role === 'col' ? normalizeColumn(v, mode) !== null
       : role === 'part' ? PART_RE.test(v.toUpperCase()) && (parts.has(v.toUpperCase()) || /^[0-9]{1,2}$/.test(v))
       : looksValue(v)
     if (ok) match++
@@ -556,7 +567,7 @@ function resolveAddress(r: Element, m: Mapping, cache?: SelectorCache): Resolved
     const ref = normalizeWorksheet(ws, m.form)
     if (!ref) return { key: null, raw, error: `Unknown worksheet "${ws}" (explicit mapping required)` }
     if (!ln || !cl) return { key: null, raw, sheetRef: ref, error: 'Missing line or column' }
-    const line = normalizeCoord(ln, m.coordMode), col = normalizeCoord(cl, m.coordMode)
+    const line = normalizeCoord(ln, m.coordMode), col = normalizeColumn(cl, m.coordMode)
     if (!line) return { key: null, raw, sheetRef: ref, error: `Invalid line "${ln}"` }
     if (!col) return { key: null, raw, sheetRef: ref, error: `Invalid column "${cl}"` }
     let part = ref.part
@@ -773,11 +784,28 @@ export function stageMapping(d: Discovery, m: Mapping, opts: StageOptions = {}):
   inputs.forEach(({ address: a, value: vo }, index) => {
     const projection = projections[index]
     const preserveFallback = a.key && projection?.fallback && primaryKeys.has(projection.key)
-    const key = preserveFallback ? a.key!.replace(/^([^/]+)\/([^/]+)/, '$1/$2-CMS') : projection?.key ?? a.key
+    let key = preserveFallback ? a.key!.replace(/^([^/]+)\/([^/]+)/, '$1/$2-CMS') : projection?.key ?? a.key
     const raw = { ...a.raw, value: vo.status === 'ok' ? vo.value : null }
     const sheet = key?.split('/')[0] ?? a.sheetRef?.sheet
     if (!key) return rows.push({ index, raw, sheet, key: null, value: null, status: 'error', message: a.error, known: false })
     if (vo.status !== 'ok') return rows.push({ index, raw, sheet, key, value: null, status: 'error', message: vo.status === 'missing' ? 'Value missing' : `Value ${vo.status}`, known: false })
+    let cmsKey: string | undefined
+    if (a.cmsSource && a.key && projection) {
+      const source = a.cmsSource
+      const [, , line, col] = a.key.split('/')
+      const code = a.sheetRef?.code
+      const layout = (code ? cmsWorksheetForCode(m.form, code, line) : undefined)
+        ?? cmsCatalogFor(m.form).worksheets.find((s) => s.sheet === source.sheet && s.part === (source.part ?? defaultCmsPart(m.form, source.sheet)))
+      if (layout) {
+        const storagePart = cmsSourcePart(m.form, layout, code)
+        const projectedPart = key.split('/')[1]
+        const part = storagePart === layout.part + '-CMS' || code === 'D000000' || code === 'E000000'
+          ? layout.part : projection.how === 'retained' && projectedPart.startsWith(layout.part + '-') ? projectedPart : storagePart
+        cmsKey = [layout.sheet, part, line, col].join('/')
+        const existing = cells.get(key)
+        if (existing?.cmsKey && existing.cmsKey !== cmsKey) key = [layout.sheet, storagePart, line, col].join('/')
+      }
+    }
     const def = lookupCell(m.form, key)
     const headerIdentifier = /^(?:S\/I(?:-CMS)?\/007\.00|S-2\/I\/002\.00)\/002\.00$/.test(key)
     const kind: Kind | null = def?.kind ?? (opts.unknownKind === undefined
@@ -798,7 +826,7 @@ export function stageMapping(d: Discovery, m: Mapping, opts: StageOptions = {}):
       targets.set(writable, key)
     }
     const [targetSheet, part, line, col] = key.split('/')
-    cells.set(key, { sheet: targetSheet, part, line, col, kind, role: def?.role ?? 'input', value: cv.value })
+    cells.set(key, { sheet: targetSheet, part, line, col, kind, role: def?.role ?? 'input', value: cv.value, ...(cmsKey ? { cmsKey } : {}) })
     if (writable) binding.push({ key, kind, locator: locatorOf(vo.owner, writable.nodeType === 2 ? (writable as Attr) : undefined, indices), original: vo.raw, value: cv.value, conv: cv.conv })
     rows.push({ index, raw, sheet, key, value: cv.value, kind, status: 'mapped', message: def?.role === 'derived' ? 'Source snapshot · recalculated in worksheets' : def ? projection?.note : 'Retained outside the catalog', known: !!def })
   })

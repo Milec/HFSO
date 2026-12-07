@@ -8,6 +8,9 @@ declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean
 }
 
+// Navigation and imports now render the published CMS worksheets in jsdom.
+vi.setConfig({ testTimeout: 30_000 })
+
 let host: HTMLDivElement
 beforeAll(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true

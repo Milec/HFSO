@@ -1,0 +1,88 @@
+import { pad } from '../engine/address'
+import { A6_RE, decodeWkshtCd } from '../engine/cmsWorksheets'
+import type { Form, Kind } from '../engine/types'
+
+interface Field {
+  label: string
+  kind: Kind
+  role: 'input' | 'derived' | 'mixed'
+}
+
+export interface CmsRow {
+  line: string
+  label: string
+  section?: string
+  isTotal?: boolean
+  isHeader?: boolean
+  costCenterCode?: string
+  columnOverrides?: Record<string, Partial<Field>>
+}
+
+export interface CmsColumn extends Field {
+  col: string
+  printedCol?: string
+  cmsCol?: string
+  recordType?: number
+  unit?: string
+}
+
+export interface CmsWorksheet {
+  sheet: string
+  part: string
+  title: string
+  cmsCode: string | null
+  cmsCodeVariants?: string[]
+  cmsCodePattern?: string
+  headingCode?: string
+  source: unknown
+  rows: CmsRow[]
+  columns: CmsColumn[]
+}
+
+interface CmsCatalog {
+  schemaVersion: number
+  form: Form
+  chapter: number
+  transmittal: number
+  source: unknown
+  worksheets: CmsWorksheet[]
+}
+
+const bundled = import.meta.glob<CmsCatalog>([
+  '../../docs/cms-catalog/cms-2552-10.json',
+  '../../docs/cms-catalog/cms-2540-10.json',
+], { eager: true, import: 'default' })
+const catalogs: Record<Form, CmsCatalog> = {
+  'CMS-2552-10': bundled['../../docs/cms-catalog/cms-2552-10.json'],
+  'CMS-2540-10': bundled['../../docs/cms-catalog/cms-2540-10.json'],
+}
+
+export function cmsCatalogFor(form: Form): CmsCatalog {
+  return catalogs[form]
+}
+
+/** The catalog's Worksheet A columns include the descriptor in their numbering. */
+export function cmsColumn(sheet: string, col: CmsColumn): string {
+  if (col.cmsCol) return pad(col.cmsCol.trim().replace(/(..)$/, '.$1'))
+  if (sheet === 'A' && Number(col.col) >= 2) return pad(Number(col.col) - 1)
+  return col.col
+}
+
+export function cmsWorksheetForCode(form: Form, code: string, line: string): CmsWorksheet | undefined {
+  const sheets = cmsCatalogFor(form).worksheets
+  if (form === 'CMS-2552-10' && code === 'G200000')
+    return sheets.find((s) => s.sheet === 'G-2' && s.part === (line < '029.00' ? 'I' : 'II'))
+  if (A6_RE.test(code)) return sheets.find((s) => s.sheet === 'A-6')
+  return sheets.find((s) => s.cmsCode === code || s.headingCode === code || s.cmsCodeVariants?.includes(code))
+    ?? sheets.find((s) => {
+      const decoded = decodeWkshtCd(form, code)
+      return decoded?.sheet === s.sheet && decoded.part === s.part
+    })
+}
+
+export function cmsSourcePart(form: Form, sheet: CmsWorksheet, code?: string): string {
+  const primary = code === sheet.cmsCode || code === sheet.headingCode
+    || (code === 'A6000A0' && sheet.sheet === 'A-6')
+    || (form === 'CMS-2552-10' && code === 'G200000' && sheet.sheet === 'G-2')
+  return `${sheet.part}-CMS${code && !primary ? `-${code}` : ''}`
+}

@@ -1,94 +1,309 @@
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
-import { compareAddress, k, keyOf, shortAddress } from '../engine/address'
+import { compareAddress, k, keyOf, parseKey, shortAddress } from '../engine/address'
 import { cellValue, detectDrift } from '../engine/calc'
 import { catalogFor, lookupCell, sheetKey, type CellDef, type SheetDef } from '../engine/catalog'
 import { fmtMoney, parseUserDecimal } from '../engine/decimal'
-import { isAcknowledged, summarizeBySheet } from '../engine/edits'
-import { nextRowLine, rowLines } from '../engine/report'
+import { isAcknowledged, summarizeBySheet, type EditFinding } from '../engine/edits'
+import { cellMap, nextRowLine, rowLines } from '../engine/report'
 import { isIsoDate, RATE_LABELS } from '../engine/rulepack'
+import { cmsCatalogFor, type CmsWorksheet } from '../data/cmsCatalog'
+import { buildCmsGrid, cmsCellDef, cmsInstance, filterCmsGrid, hasCmsValue } from '../engine/cmsGrid'
 import { LIBRARY } from '../data/library'
 import { useWs } from '../state/workspace'
 import { Badge, Button, cx, fmtUnit, LevelBadge, Panel, Stat } from './ui'
 
+interface WorksheetEntry {
+  id: string
+  part: string
+  title: string
+  group: string
+  navigationTitle?: string
+  layout?: CmsWorksheet
+  instance?: string
+}
+
+function worksheetGroup(sheet: string) {
+  if (sheet.startsWith('S')) return 'Statistics & Certification'
+  if (sheet.startsWith('A')) return 'Trial Balance'
+  if (/^[BC]/.test(sheet)) return 'Cost Allocation'
+  if (/^[DE]/.test(sheet)) return 'Settlement'
+  if (sheet.startsWith('G')) return 'Financial Statements'
+  return 'Medicaid'
+}
+
 export function WorksheetsView() {
   const ws = useWs()
-  const { doc, selection } = ws
-  const form = doc!.report.header.form
+  const { doc, calc, selection } = ws
+  const report = doc!.report
+  const form = report.header.form
   const cat = catalogFor(form)
-  const retainedSheets = useMemo(() => {
-    const knownIds = new Set(cat.sheets.map((s) => s.id))
-    return [...new Set(doc!.report.cells.filter((c) => !knownIds.has(c.sheet)).map((c) => c.sheet))].sort()
-  }, [cat, doc])
-  const retainedSheet = retainedSheets.includes(selection.sheet) ? selection.sheet : null
-  const sheet = cat.sheets.find((s) => s.id === selection.sheet && s.part === selection.part) ?? cat.sheets[0]
+  const layouts = cmsCatalogFor(form).worksheets
+  const [engineView, setEngineView] = useState(false)
+  const [populated, setPopulated] = useState(false)
+  const stored = useMemo(() => cellMap(report), [report])
+  const entries = useMemo(() => {
+    const result: WorksheetEntry[] = []
+    for (const layout of layouts) {
+      const group = worksheetGroup(layout.sheet)
+      const legacyTitle = cat.sheets.find((sheet) => sheet.id === layout.sheet && sheet.part === layout.part)?.title
+      const navigationTitle = (layout.sheet === 'A' || (layout.sheet === 'S' && layout.part === 'I')) ? legacyTitle : undefined
+      result.push({ id: layout.sheet, part: layout.part, title: layout.title, navigationTitle, group, layout })
+      const instances = new Set(report.cells.flatMap((c) => {
+        const coordinate = c.cmsKey ? parseKey(c.cmsKey) : c
+        return coordinate.sheet === layout.sheet && cmsInstance(coordinate.part, layout.part) ? [coordinate.part] : []
+      }))
+      for (const part of instances) result.push({ id: layout.sheet, part, title: layout.title, group, layout, instance: part })
+    }
+    for (const sheet of cat.sheets) {
+      if (!result.some((entry) => entry.id === sheet.id && entry.part === sheet.part)) result.push(sheet)
+    }
+    for (const cell of report.cells) {
+      if (!cell.cmsKey && !result.some((entry) => entry.id === cell.sheet && (entry.part === cell.part || `${entry.part}-CMS` === cell.part || `${entry.part}-LABEL` === cell.part || `${entry.part}-HEADING` === cell.part)))
+        result.push({ id: cell.sheet, part: cell.part, title: 'Imported worksheet', group: 'Retained worksheets' })
+    }
+    return result
+  }, [cat, layouts, report])
+  const selectedCell = selection.key ? stored.get(selection.key) : undefined
+  const jumpAddress = selection.nonce && selectedCell?.cmsKey ? parseKey(selectedCell.cmsKey) : selection
+  const current = entries.find((s) => s.id === jumpAddress.sheet && (s.part === jumpAddress.part || `${s.part}-CMS` === jumpAddress.part)) ?? entries[0]
+  const legacy = cat.sheets.find((s) => s.id === current.id && s.part === current.part)
+  const grid = useMemo(() => current.layout && buildCmsGrid(form, current.layout, stored, calc!.derived, current.instance),
+    [form, current, stored, calc])
   return (
-    <div className="grid h-full grid-cols-[230px_minmax(0,1fr)_310px]">
-      <Navigator current={retainedSheet ? null : sheet} retainedSheets={retainedSheets} />
+    <div className="grid h-full min-h-0 grid-cols-[230px_minmax(0,1fr)_310px]">
+      <Navigator entries={entries} current={current} />
       <div className="scroll-thin min-w-0 overflow-auto p-3">
         <SummaryStrip />
-        {retainedSheet
-          ? <RetainedCells cells={doc!.report.cells.filter((c) => c.sheet === retainedSheet)} title={`Worksheet ${retainedSheet}`} />
-          : <SheetGrid sheet={sheet} />}
+        {current.layout &&
+          <div className="mb-3 flex flex-wrap gap-2" aria-label="Worksheet view">
+            <Button aria-pressed={!engineView && !populated} onClick={() => { setEngineView(false); setPopulated(false) }}>Full CMS Grid</Button>
+            <Button aria-pressed={!engineView && populated} onClick={() => { setEngineView(false); setPopulated(true) }}>Populated only</Button>
+            {legacy && <Button aria-pressed={engineView} onClick={() => setEngineView(true)}>Engine fields</Button>}
+          </div>}
+        {grid && !(engineView && legacy)
+          ? <CmsSheetGrid key={`${form}/${current.id}/${current.part}`} entry={current} populated={populated} grid={grid} />
+          : legacy ? <SheetGrid key={`${form}/${legacy.id}/${legacy.part}`} sheet={legacy} />
+            : <RetainedCells cells={report.cells.filter((c) => c.sheet === current.id && c.part === current.part)} title={`Worksheet ${current.id}${current.part === '0' ? '' : `/${current.part}`}`} />}
       </div>
       <Inspector />
     </div>
   )
 }
 
-function Navigator({ current, retainedSheets }: { current: SheetDef | null; retainedSheets: string[] }) {
+function Navigator({ entries, current }: { entries: WorksheetEntry[]; current: WorksheetEntry }) {
   const ws = useWs()
-  const { doc, findings, pack } = ws
-  const cat = catalogFor(doc!.report.header.form)
+  const { doc, calc, findings, pack } = ws
   const open = findings.filter((f) => f.level !== 'II' || !isAcknowledged(doc!.acks, pack.id, f))
   const counts = summarizeBySheet(open)
-  const groups = [...new Set(cat.sheets.map((s) => s.group))]
+  const valueCounts = useMemo(() => {
+    const report = doc!.report
+    const stored = cellMap(report)
+    return new Map(entries.map((entry) => {
+      const grid = entry.layout && buildCmsGrid(report.header.form, entry.layout, stored, calc!.derived, entry.instance)
+      const count = grid
+        ? grid.countValues()
+        : new Set([...report.cells.filter((cell) => cell.sheet === entry.id && cell.part === entry.part && hasCmsValue(cell.value)).map(keyOf),
+          ...[...calc!.derived].filter(([key, value]) => key.startsWith(`${entry.id}/${entry.part}/`) && hasCmsValue(value)).map(([key]) => key)]).size
+      return [entry, count]
+    }))
+  }, [doc, calc, entries])
+  const groups = [...new Set(entries.map((s) => s.group))]
   return (
-    <aside className="scroll-thin overflow-auto border-r border-slate-300 bg-white">
+    <aside className="scroll-thin overflow-auto border-r border-slate-300 bg-white" aria-label="Worksheet Navigator">
       <div className="border-b border-slate-200 px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Worksheet Navigator</div>
-      {groups.map((g) => (
-        <div key={g} className="py-1">
-          <div className="px-3 pt-1.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{g}</div>
-          {cat.sheets
-            .filter((s) => s.group === g)
-            .map((s) => {
-              const c = counts.get(sheetKey({ sheet: s.id, part: s.part }))
-              const active = s.id === current?.id && s.part === current.part
-              return (
-                <button
-                  key={`${s.id}/${s.part}`}
-                  onClick={() => ws.setSelection({ sheet: s.id, part: s.part })}
-                  className={cx('flex w-full items-center gap-2 px-3 py-1 text-left text-xs', active ? 'bg-sky-100 font-semibold text-sky-900' : 'text-slate-700 hover:bg-slate-100')}
-                >
-                  <span className="mono w-16 shrink-0 truncate text-[11px]" title={`${s.id}/${s.part}`}>
-                    {s.id}
-                    {s.part !== '0' && s.part.length <= 2 && <span className="text-slate-400">/{s.part}</span>}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate">{s.title}</span>
-                  {c?.I ? <span className="rounded bg-red-600 px-1 text-[10px] font-bold text-white">{c.I}</span> : null}
-                  {c?.II ? <span className="rounded bg-amber-400 px-1 text-[10px] font-bold text-ink-900">{c.II}</span> : null}
-                </button>
-              )
-            })}
+      {groups.map((group) => (
+        <div key={group} className="py-1">
+          <div className="px-3 pt-1.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">{group}</div>
+          {entries.filter((entry) => entry.group === group).map((entry) => {
+            const c = counts.get(sheetKey({ sheet: entry.id, part: entry.part }))
+            const address = `${entry.id}${entry.part === '0' ? '' : `/${entry.part}`}`
+            return (
+              <button key={address} type="button" aria-current={entry === current ? 'true' : undefined}
+                onClick={() => ws.setSelection({ sheet: entry.id, part: entry.part })}
+                title={entry.group === 'Retained worksheets' ? `${valueCounts.get(entry)} populated cells` : undefined}
+                className={cx('flex w-full items-center gap-1.5 px-3 py-1 text-left text-xs', entry === current ? 'bg-sky-100 font-semibold text-sky-900' : 'text-slate-700 hover:bg-slate-100')}>
+                <span className="mono w-14 shrink-0 truncate text-[11px]" title={address}>{address}</span>
+                {entry.group !== 'Retained worksheets' && <>
+                  <span className="min-w-0 flex-1 truncate" title={entry.title}>{entry.navigationTitle ?? entry.title}</span>
+                  <span className="mono text-slate-600" title="Populated cells">{valueCounts.get(entry)}</span>
+                </>}
+                {!!c?.I && <span title="Level I findings" className="rounded bg-red-600 px-1 text-[10px] font-bold text-white">{c.I}</span>}
+                {!!c?.II && <span title="Level II findings" className="rounded bg-amber-400 px-1 text-[10px] font-bold text-ink-900">{c.II}</span>}
+              </button>
+            )
+          })}
         </div>
       ))}
-      {retainedSheets.length > 0 && (
-        <div className="py-1">
-          <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Retained worksheets</div>
-          {retainedSheets.map((id) => (
-            <button key={id} onClick={() => ws.setSelection({ sheet: id, part: '0' })}
-              className={cx('mono w-full px-3 py-1 text-left text-xs', !current && ws.selection.sheet === id ? 'bg-sky-100 font-semibold' : 'hover:bg-slate-100')}>
-              {id}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="m-3 rounded border border-slate-200 bg-slate-50 p-2 text-[10px] leading-relaxed text-slate-500">
-        <span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm border border-sky-400 bg-white align-middle" /> editable input
-        <br />
-        <span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm border border-slate-300 bg-slate-100 align-middle" /> derived (click for formula provenance)
-      </div>
     </aside>
   )
+}
+
+function CmsSheetGrid({ entry, grid, populated }: { entry: WorksheetEntry; grid: ReturnType<typeof buildCmsGrid>; populated: boolean }) {
+  const ws = useWs()
+  const readOnly = ws.doc!.report.header.status === 'F0'
+  const [search, setSearch] = useState('')
+  const [editing, setEditing] = useState<string>()
+  const [reason, setReason] = useState('Auditor adjustment')
+  const table = useRef<HTMLTableElement>(null)
+  const { rows, columns } = useMemo(() => filterCmsGrid(grid, populated, search), [grid, populated, search])
+  const findingByKey = useMemo(() => summarizeFindings(ws.findings), [ws.findings])
+  const worksheetFindings = ws.findings.filter((finding) => finding.address.startsWith(`${entry.id}/${entry.part}/`))
+
+  useEffect(() => {
+    if (!ws.selection.key || !ws.selection.nonce) return
+    document.getElementById(`cms-cell-${ws.selection.key}`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [ws.selection.key, ws.selection.nonce])
+
+  const select = (key: string, editable: boolean) => {
+    ws.setSelection({ sheet: entry.id, part: entry.part, key })
+    setEditing(editable ? key : undefined)
+  }
+  const move = (r: number, c: number) => {
+    setEditing(undefined)
+    table.current?.querySelector<HTMLTableCellElement>(`td[data-r="${r}"][data-c="${c}"]`)?.focus()
+  }
+  const paste = (event: ClipboardEvent<HTMLInputElement>, startRow: number, startCol: number) => {
+    const text = event.clipboardData.getData('text/plain').replace(/\r/g, '').replace(/\n$/, '')
+    if (!/[\t\n]/.test(text)) return
+    event.preventDefault()
+    const changes: [string, string | null][] = []
+    const matrix = text.split('\n').map((line) => line.split('\t'))
+    for (const [r, values] of matrix.entries()) {
+      for (const [c, raw] of values.entries()) {
+        const row = rows[startRow + r], col = columns[startCol + c]
+        const def = row && col && grid.cell(row, col).def
+        if (!def || def.role !== 'input') {
+          ws.toast('error', 'Paste extends beyond the grid or includes a calculated field.')
+          return
+        }
+        const result = validate(def, raw)
+        if (!result.ok) {
+          ws.toast('error', result.error)
+          return
+        }
+        changes.push([def.key, result.value])
+      }
+    }
+    ws.setCells(changes, `Paste ${changes.length} cells into ${entry.id}`, reason)
+    setEditing(undefined)
+  }
+
+  let section: string | undefined
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold text-ink-800">Worksheet {entry.id}{entry.part !== '0' && ` / ${entry.part}`} · {entry.title}</h2>
+        <input aria-label="Find worksheet lines" placeholder="Find line or description" className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
+          value={search} onChange={(event) => { setSearch(event.target.value); setEditing(undefined) }} />
+      </div>
+      {readOnly && <p className="text-xs text-violet-900">F0 filing snapshot. Clone to A0 in the MCRX Workbench to edit.</p>}
+      {ws.doc!.audit && <label className="flex items-center gap-2 text-xs">Audit adjustment reason
+        <input className="rounded border border-slate-300 bg-white px-2 py-1" value={reason} onChange={(event) => setReason(event.target.value)} />
+      </label>}
+      <div className="scroll-thin max-h-[65vh] overflow-auto rounded-md border border-slate-200 bg-white shadow-sm">
+        <table ref={table} className="grid-table cms-grid min-w-full text-xs" aria-label={`CMS worksheet ${entry.id}/${entry.part}`}>
+          <thead><tr>
+            <th scope="col" className="cms-line bg-slate-100 px-2 py-2 text-left">Line</th>
+            <th scope="col" className="cms-description bg-slate-100 px-2 py-2 text-left">Description</th>
+            {columns.map((col) => <th scope="col" key={col.col} className="min-w-28 bg-slate-100 px-2 py-2 text-right" data-column={col.col}>
+              <div className="mono text-slate-600">C{col.printedCol ?? (Number.isNaN(Number(col.col)) ? col.col.replace(/^0+|\.00$/g, '') : Number(col.col))}</div>
+              {col.label}
+            </th>)}
+          </tr></thead>
+          <tbody onClick={(event) => {
+            const target = event.target as HTMLElement
+            if (target.closest('input, select')) return
+            const cell = target.closest<HTMLTableCellElement>('td[data-key]')
+            if (cell?.dataset.key) select(cell.dataset.key, cell.dataset.editable === 'true')
+          }} onKeyDown={(event) => {
+            const target = event.target as HTMLElement
+            if (!target.matches('td[data-key]')) return
+            const { key, editable, r, c } = target.dataset
+            if (key && (event.key === 'Enter' || event.key === ' ')) {
+              event.preventDefault()
+              select(key, editable === 'true')
+            }
+            const delta = ({ ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] } as Record<string, number[]>)[event.key]
+            if (delta) {
+              event.preventDefault()
+              move(Number(r) + delta[0], Number(c) + delta[1])
+            }
+          }}>
+            {rows.map((row, ri) => {
+              const sectionStart = row.section && row.section !== section
+              section = row.section
+              return <WorksheetLine key={row.line} section={sectionStart ? section : undefined} line={row.line} label={row.label} code={row.costCenterCode}
+                total={row.isTotal} header={row.isHeader} columnCount={columns.length}>
+                {columns.map((col, ci) => {
+                  const { def, value } = grid.cell(row, col)
+                  const editable = !readOnly && def.role === 'input'
+                  const active = ws.selection.key === def.key
+                  const cf = findingByKey.get(def.key)
+                  const address = `${entry.id}/${entry.part} L${row.line} C${col.col}`
+                  return <td key={col.col} id={`cms-cell-${def.key}`} data-r={ri} data-c={ci} data-key={def.key} data-editable={editable}
+                    tabIndex={active || (!ws.selection.key && ri === 0 && ci === 0) ? 0 : -1}
+                    aria-label={`${address} ${def.label}${value === null ? '' : `: ${value}`}`}
+                    title={ws.calc!.prov.get(def.key)?.formula ?? def.label}
+                    className={cx('relative h-7 min-w-28 px-2 py-1 focus-visible:outline-2 focus-visible:outline-sky-600',
+                      def.kind === 'decimal' ? 'num text-right' : 'text-left', editable ? 'text-sky-900 hover:bg-sky-50' : 'text-slate-700',
+                      active && 'outline-2 -outline-offset-2 outline-sky-600', editing === def.key && 'p-0')}>
+                    {editable && editing === def.key
+                      ? <InputCell def={{ ...def, label: `${def.label} · ${address}` }} value={value} r={ri} c={ci} autoFocus
+                        onCommit={(raw) => {
+                          const result = validate(def, raw)
+                          if (!result.ok) { ws.toast('error', result.error); return false }
+                          if (result.value !== value) ws.setCell(def.key, result.value, `Edit ${address}`, reason)
+                          return true
+                        }} onMove={move} onPaste={(event) => paste(event, ri, ci)} onFocus={() => {}} onExit={() => setEditing(undefined)} />
+                      : value === null ? '' : fmtUnit(def.unit, value)}
+                    {cf && <span title={cf.map((finding) => finding.message).join('\n')} className={cx('pointer-events-none absolute top-0 left-0 border-t-[7px] border-r-[7px] border-r-transparent', cf.some((finding) => finding.level === 'I') ? 'border-t-red-600' : 'border-t-amber-500')} />}
+                  </td>
+                })}
+              </WorksheetLine>
+            })}
+            {rows.length === 0 && <tr><td className="p-3 text-center text-slate-500" colSpan={columns.length + 2}>No matching lines.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      {grid.retainedCount > 0 && <p className="text-xs text-slate-600">Retained cells ({grid.retainedCount})</p>}
+      <Panel title={`Edits on this worksheet (${worksheetFindings.length})`} dense>
+        {worksheetFindings.length ? <ul className="divide-y divide-slate-100">
+          {worksheetFindings.map((finding) => <li key={`${finding.code}/${finding.address}`} className="flex items-center gap-2 px-3 py-1.5 text-xs">
+            <LevelBadge level={finding.level} />
+            <span className="mono font-semibold">{finding.code}</span>
+            <span className="flex-1">{finding.message}</span>
+            <button className="mono text-sky-700 hover:underline" onClick={() => { setSearch(''); ws.jumpTo(finding.address) }}>{shortAddress(finding.address)}</button>
+          </li>)}
+        </ul> : <p className="px-3 py-2 text-xs text-emerald-700">No Level I/II findings on this worksheet.</p>}
+      </Panel>
+    </div>
+  )
+}
+
+function summarizeFindings(findings: EditFinding[]) {
+  const byKey = new Map<string, EditFinding[]>()
+  for (const finding of findings) {
+    const group = byKey.get(finding.address)
+    if (group) group.push(finding)
+    else byKey.set(finding.address, [finding])
+  }
+  return byKey
+}
+
+function WorksheetLine({ section, line, label, code, total, header, columnCount, children }: {
+  section?: string; line: string; label: string; code?: string; total?: boolean; header?: boolean; columnCount: number; children: React.ReactNode
+}) {
+  const background = total ? 'bg-sky-100 font-semibold' : header ? 'bg-slate-100 font-semibold' : 'bg-slate-50'
+  return <>
+    {section && <tr><th className="bg-slate-200 px-2 py-1 text-left text-slate-700" colSpan={columnCount + 2}>{section}</th></tr>}
+    <tr data-line={line} className={total ? background : undefined}>
+      <th scope="row" className={cx('cms-line mono px-2 py-1 text-left text-slate-600', background)}>{line}</th>
+      <td className={cx('cms-description px-2 py-1 text-slate-800', background)}>
+        {label}{code && <span className="mono ml-2 text-[10px] text-slate-500">{code}</span>}
+      </td>
+      {children}
+    </tr>
+  </>
 }
 
 function SummaryStrip() {
@@ -353,14 +568,15 @@ function RetainedCells({ cells, title }: { cells: import('../engine/types').Cell
   )
 }
 
-function InputCell({ def, value, r, c, onCommit, onMove, onPaste, onFocus }: {
-  def: CellDef; value: string | null; r: number; c: number
+function InputCell({ def, value, r, c, onCommit, onMove, onPaste, onFocus, autoFocus, onExit }: {
+  def: CellDef; value: string | null; r: number; c: number; autoFocus?: boolean; onExit?: () => void
   onCommit: (raw: string) => boolean; onMove: (r: number, c: number) => void; onPaste: (e: ClipboardEvent<HTMLInputElement>) => void; onFocus: () => void
 }) {
   const [draft, setDraft] = useState<string | null>(null)
+  const pendingEdit = useRef<string | null>(null)
   if (def.kind === 'boolean')
     return (
-      <select data-r={r} data-c={c} className="cell-input text" value={value ?? ''} onFocus={onFocus} onChange={(e) => onCommit(e.target.value)}>
+      <select autoFocus={autoFocus} onBlur={onExit} onKeyDown={(event) => { if (event.key === 'Escape') onExit?.() }} data-r={r} data-c={c} className="cell-input text" value={value ?? ''} onFocus={onFocus} onChange={(e) => onCommit(e.target.value)}>
         <option value="">(null)</option>
         <option value="true">true — confirmed</option>
         <option value="false">false</option>
@@ -370,13 +586,19 @@ function InputCell({ def, value, r, c, onCommit, onMove, onPaste, onFocus }: {
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
-      if (draft !== null && !onCommit(draft)) return
+      if (pendingEdit.current !== null && !onCommit(pendingEdit.current)) return
+      pendingEdit.current = null
       setDraft(null)
       onMove(e.key === 'ArrowUp' ? r - 1 : r + 1, c)
-    } else if (e.key === 'Escape') setDraft(null)
+    } else if (e.key === 'Escape') {
+      pendingEdit.current = null
+      setDraft(null)
+      onExit?.()
+    }
   }
   return (
     <input
+      autoFocus={autoFocus}
       data-r={r}
       data-c={c}
       className={cx('cell-input', def.kind !== 'decimal' && 'text')}
@@ -387,10 +609,15 @@ function InputCell({ def, value, r, c, onCommit, onMove, onPaste, onFocus }: {
         setDraft(value ?? '')
         requestAnimationFrame(() => e.target.select())
       }}
-      onChange={(e) => setDraft(e.target.value)}
+      onChange={(e) => {
+        pendingEdit.current = e.target.value
+        setDraft(e.target.value)
+      }}
       onBlur={() => {
-        if (draft !== null) onCommit(draft)
+        if (pendingEdit.current !== null) onCommit(pendingEdit.current)
+        pendingEdit.current = null
         setDraft(null)
+        onExit?.()
       }}
       onKeyDown={onKey}
       onPaste={onPaste}
@@ -437,7 +664,7 @@ function Inspector() {
   const { doc, calc, selection, findings, pack, originalCalc } = ws
   const key = selection.key
   const form = doc!.report.header.form
-  const def = key ? lookupCell(form, key) : null
+  const def = key ? lookupCell(form, key) ?? cmsCellDef(form, key) : null
   if (!key || !def)
     return (
       <aside className="scroll-thin overflow-auto border-l border-slate-300 bg-white p-3 text-xs text-slate-500">

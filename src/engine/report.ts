@@ -1,6 +1,7 @@
 // Immutable helpers over the normalized CostReport.
 import { compareAddress, keyOf, parseKey } from './address'
 import { lookupCell } from './catalog'
+import { cmsCellDef } from './cmsGrid'
 import { canonical, D } from './decimal'
 import type { Address, Cell, CostReport, Header, Kind } from './types'
 
@@ -24,9 +25,10 @@ export function setCell(report: CostReport, key: string, value: string | null | 
   } else if (idx >= 0) {
     cells[idx] = { ...cells[idx], value }
   } else {
-    const def = lookupCell(report.header.form, key)
+    const def = lookupCell(report.header.form, key) ?? cmsCellDef(report.header.form, key)
     const a = parseKey(key)
-    cells.push({ ...a, kind: def?.kind ?? 'text', role: def?.role ?? 'input', value })
+    const importedKind = a.part.includes('-CMS') ? cells.find((c) => c.sheet === a.sheet && c.part === a.part && c.col === a.col)?.kind : undefined
+    cells.push({ ...a, kind: def?.kind ?? importedKind ?? 'text', role: def?.role ?? 'input', value })
     cells.sort(compareAddress)
   }
   let header = report.header

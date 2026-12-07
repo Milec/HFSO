@@ -35,3 +35,10 @@ mark.hit { background: #fde68a; color: inherit; padding: 0; }
   .no-print { display: none !important; }
   body { background: white; }
 }
+
+.cms-grid .cms-line,
+.cms-grid .cms-description { position: sticky; z-index: 1; }
+.cms-grid .cms-line { left: 0; width: 5rem; min-width: 5rem; }
+.cms-grid .cms-description { left: 5rem; width: 15rem; min-width: 15rem; max-width: 20rem; }
+.cms-grid thead .cms-line,
+.cms-grid thead .cms-description { z-index: 3; }

@@ -13,6 +13,8 @@ export interface Address {
 }
 
 export interface Cell extends Address {
+  /** Original CMS grid address when this value is stored under a calculation key. */
+  cmsKey?: string
   kind: Kind
   role: Role
   value: string | null

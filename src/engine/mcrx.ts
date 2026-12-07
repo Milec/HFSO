@@ -1,5 +1,5 @@
 // HFSO v1 interchange (urn:hfso:cost-report:1) — parse, validate, round-trip export.
-import { compareAddress, isValidAddress, keyOf, LINECOL_RE, PART_RE, SHEET_RE } from './address'
+import { compareAddress, isValidAddress, keyOf, parseKey, COLUMN_RE, LINECOL_RE, PART_RE, SHEET_RE } from './address'
 import { lookupCell } from './catalog'
 import { canonical, D, isDecimalLexical } from './decimal'
 import { sameValue } from './report'
@@ -108,7 +108,7 @@ export function parseCostReportDom(doc: Document): ParsedReport {
         errors.push(`Cell in ${group} missing required attribute (line, col, kind, role)`)
         continue
       }
-      if (!LINECOL_RE.test(line) || !LINECOL_RE.test(col)) {
+      if (!LINECOL_RE.test(line) || !COLUMN_RE.test(col)) {
         errors.push(`Cell ${group} line "${line}" col "${col}" not canonical NNN.NN`)
         continue
       }
@@ -135,6 +135,11 @@ export function parseCostReportDom(doc: Document): ParsedReport {
         }
       }
       const cell: Cell = { sheet, part, line, col, kind: kind as Kind, role: role as Role, value }
+      const cmsKey = ce.getAttribute('cmsAddress')
+      if (cmsKey) {
+        if (cmsKey.split('/').length === 4 && isValidAddress(parseKey(cmsKey))) cell.cmsKey = cmsKey
+        else errors.push(key + ': invalid CMS address')
+      }
       if (header.form && FORMS.includes(header.form)) {
         const def = lookupCell(header.form, key)
         if (!def) unknownCells.push(key)
@@ -204,6 +209,7 @@ export function buildFreshDom(report: CostReport): Document {
       ce.setAttribute('col', c.col)
       ce.setAttribute('kind', c.kind)
       ce.setAttribute('role', c.role)
+      if (c.cmsKey) ce.setAttribute('cmsAddress', c.cmsKey)
       writeCellValue(ce, canonicalValue(c))
       ws.appendChild(doc.createTextNode('\n    '))
       ws.appendChild(ce)
@@ -273,6 +279,7 @@ export function patchDom(original: Document, report: CostReport): Document {
     ne.setAttribute('col', c.col)
     ne.setAttribute('kind', c.kind)
     ne.setAttribute('role', c.role)
+    if (c.cmsKey) ne.setAttribute('cmsAddress', c.cmsKey)
     writeCellValue(ne, canonicalValue(c))
     // insert in address order among existing known cells
     const siblings = childElements(ws).filter((e) => e.namespaceURI === NS_REPORT && e.localName === 'Cell')

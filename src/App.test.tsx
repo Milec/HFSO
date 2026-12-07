@@ -64,3 +64,48 @@ describe('HFSO workstation UI smoke test', () => {
     expect(host.textContent).toContain('+5,000.00')
   })
 })
+
+describe('Workbench clean-room imports', () => {
+  it('previews the bundled ECR, imports it, and recalculates the settlement', async () => {
+    const root = await mount()
+    try {
+      await click(button('MCRX Workbench'))
+      await click(button(/^Preview ECR$/))
+      expect(host.textContent).toContain('2025365')
+      await click(button(/Type 2 labels/))
+      expect(host.textContent).toContain('ADULTS & PEDIATRICS')
+      await click(button('Import into Worksheets'))
+      expect(host.textContent).toContain('175,168.48')
+      await click(button('MCRX Workbench'))
+      await click(button('CMS ECR Inspector'))
+      expect(host.textContent).toContain('Imported CMS ECR')
+    } finally {
+      await act(async () => root.unmount())
+    }
+  })
+
+  it('opens native XML from the file picker, explores its tree, and imports it', async () => {
+    const root = await mount()
+    try {
+      await click(button('MCRX Workbench'))
+      const xml = '<mcrx><Provider state="CA" mac="01112" providerName="Test Hospital"/><!-- preserve --><Row sheet="A" line="5" col="2" value="600000"/><Row sheet="E00A18A" line="1" col="1" value="1600000"/></mcrx>'
+      const file = new File([xml], 'A0_100001_12312025.mcrx')
+      Object.defineProperty(file, 'arrayBuffer', { value: async () => new TextEncoder().encode(xml).buffer })
+      const input = host.querySelector<HTMLInputElement>('input[accept*=".mcrx"]')!
+      Object.defineProperty(input, 'files', { value: [file], configurable: true })
+      await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })))
+      expect(host.textContent).toContain('2 mapped')
+      await click(button('XML Table & Tree Explorer'))
+      expect(host.querySelector('[aria-label="XML element tree"]')?.textContent).toContain('mcrx')
+      await click(button('Raw XML'))
+      expect(host.textContent).toContain('<!-- preserve -->')
+      await click(button('Visual Field Mapper'))
+      await click(button('Import into Worksheets'))
+      expect(host.textContent).toContain('Test Hospital')
+      await click(button('MCRX Workbench'))
+      expect(button('Export patched XML (.mcrx)')).toBeTruthy()
+    } finally {
+      await act(async () => root.unmount())
+    }
+  })
+})

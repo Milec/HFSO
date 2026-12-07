@@ -77,7 +77,7 @@ export function CommandBar() {
           </label>
           <label className="cursor-pointer rounded border border-ink-700 bg-ink-900 px-2.5 py-1 text-xs hover:bg-ink-700">
             Import…
-            <input type="file" multiple className="hidden" accept=".mcrx,.mcax,.xml,.zip" onChange={(e) => { onImport(e.target.files); e.target.value = '' }} />
+            <input type="file" multiple className="hidden" accept=".mcrx,.mcax,.xml,.zip,.ecr,.ec" onChange={(e) => { onImport(e.target.files); e.target.value = '' }} />
           </label>
           <div className="relative">
             <button disabled={!doc} onClick={() => setMenu((m) => !m)} className="rounded bg-teal-500 px-2.5 py-1 text-xs font-semibold text-ink-900 hover:bg-teal-400 disabled:opacity-40">

@@ -3,6 +3,7 @@ import { editsToCsv, type EditFinding } from '../engine/edits'
 import { exportPortableCsv } from '../engine/fallback'
 import { serializeOverlay } from '../engine/mcax'
 import { exportReportBytes, suggestFileName } from '../engine/mcrx'
+import { patchSourceXml } from '../engine/xmlMapper'
 import type { DocState } from '../state/workspace'
 import { download } from './ui'
 
@@ -14,7 +15,19 @@ export function exportMcrx(doc: DocState, calc: CalcResult, zip = false) {
 }
 
 export function exportOriginal(doc: DocState) {
-  download(doc.fileName, doc.original.bytes)
+  const source = doc.source
+  download(source?.kind === 'xml-mapper' ? source.sidecar.fileName : doc.fileName, doc.original.bytes)
+}
+
+export function exportPatchedXml(doc: DocState): string[] {
+  if (doc.source?.kind !== 'xml-mapper') return []
+  const { sidecar } = doc.source
+  const result = patchSourceXml(sidecar, doc.report)
+  if (result.xml !== null) {
+    const base = sidecar.fileName.replace(/\.(?:mcrx|xml|zip)$/i, '')
+    download(`${base}_patched.mcrx`, result.xml, 'application/xml;charset=utf-8')
+  }
+  return result.errors
 }
 
 export function exportMcax(doc: DocState) {

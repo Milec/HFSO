@@ -310,7 +310,7 @@ export function exportReportBytes(report: CostReport, originalDom: Document | nu
 export type Loaded =
   | { type: 'cost-report'; name: string; bytes: Uint8Array; text: string; dom: Document; parsed: ParsedReport; zipped: boolean; notices: string[]; nameInfo: NameInfo | null }
   | { type: 'audit'; name: string; bytes: Uint8Array; text: string; dom: Document; zipped: boolean; notices: string[] }
-  | { type: 'unsupported'; name: string; bytes: Uint8Array; text: string; reason: string; zipped: boolean; notices: string[]; root?: string }
+  | { type: 'unsupported'; name: string; bytes: Uint8Array; text: string; reason: string; zipped: boolean; notices: string[]; root: string; dom: Document }
 
 /** Load bytes: ZIP detection by signature, safe decoding, adapter selection by root namespace/local name/version. */
 export function loadBytes(name: string, bytes: Uint8Array): Loaded {
@@ -345,8 +345,8 @@ export function loadBytes(name: string, bytes: Uint8Array): Loaded {
   if (root.namespaceURI === NS_AUDIT && root.localName === 'AuditOverlay' && root.getAttribute('version') === '1')
     return { type: 'audit', name, bytes, text, dom: doc, zipped, notices }
   return {
-    type: 'unsupported', name, bytes, text, zipped, notices, root: rootId,
-    reason: `Unsupported format ${rootId}. The file is shown for escaped inspection and original-byte download only; structured editing needs a verified adapter for this wire version.`,
+    type: 'unsupported', name, bytes, text, zipped, notices, root: rootId, dom: doc,
+    reason: `Unsupported format ${rootId}. No verified adapter exists for this wire version: inspect it as escaped XML, download the original bytes, or map it with the adaptive field mapper (preview before import).`,
   }
 }
 

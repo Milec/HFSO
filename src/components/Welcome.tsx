@@ -33,7 +33,7 @@ export function Welcome() {
             for (const f of files) ws.openBytes(f.name, await readFile(f))
           }}
         >
-          <div className="text-sm font-semibold text-slate-700">Drop a .mcrx, .mcax, .xml or ZIP-wrapped report here</div>
+          <div className="text-sm font-semibold text-slate-700">Drop a .mcrx, .mcax, .xml, ECR / EC or ZIP-wrapped report here</div>
           <div className="mt-1 text-xs text-slate-500">Or use Import… in the command bar. Portable CSV, HCRIS and ECR fallbacks live in the MCRX Workbench.</div>
         </DropZone>
         <div className="mt-6 grid gap-3 text-xs text-slate-600 md:grid-cols-3">

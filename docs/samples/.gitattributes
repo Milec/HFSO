@@ -1,0 +1,2 @@
+# The ECR wire format requires CRLF and fixed-width space padding.
+sample_hospital_2552_10.ecr -text whitespace=cr-at-eol,-blank-at-eol

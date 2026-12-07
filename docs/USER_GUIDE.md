@@ -12,6 +12,18 @@ Start with either bundled cost report. Use a separate working copy for each scen
 
 Use **Metadata & Export** to confirm the CCN, form, period and pinned rule pack. **Raw XML Inspector** lets you search the original XML and preview workspace XML. **Export workspace .mcrx**, **Export as ZIP**, and **Portable CSV** include the current calculation. **Original bytes** preserves the input file exactly when available. An **F0 filing snapshot** opens as a read-only workspace copy. Use **Clone to A0 for editing** to resume worksheet changes from a snapshot. [File formats](MCRX_FORMAT_SPEC.md)
 
+### Adaptive XML mapping (planned)
+
+The current Workbench opens unknown XML in the Raw XML Inspector. The planned mapper will let you choose a repeating record path and bind worksheet, line, column and value fields. For nested files, you can select a worksheet or row identifier on a parent element. Review the suggested mapping, address preview and editable report header, then resolve duplicates or invalid values before opening the report. You can save a reusable mapping profile in this browser. Report data stays in session memory.
+
+After editing, use source-shaped export for changes to mapped values in the original XML structure. Use workspace export to include new cells or metadata changes, and **Original bytes** to download the original upload. [XML mapping and export specification](MCRX_FORMAT_SPEC.md#adaptive-clean-room-xml--mcrx-explorer--field-mapper)
+
+### CMS ECR / EC import (planned)
+
+The current fixed-width ECR option displays raw records. Download the [synthetic Hospital ECR sample](samples/sample_hospital_2552_10.ecr) to inspect it there. The planned structured import will select a layout from the file's form digit and specification date, then show the provider and reporting period, matched CMS fields, records outside the HFSO grid and any validation findings. Confirm the metadata and mapping before replacing an active report.
+
+The sample uses CMS-2552-10 and the December 31, 2025 specification date. With the documented crosswalk and rule pack `v2025.1`, its working copy should show a Medicare settlement of **$175,168.48**. For historical CMS-2540-10, use the Chapter 41 layout and review the form-period gate. The sample has no CMS integrity trailer and is for analytical import testing. [ECR layout and fixture crosswalk](MCRX_FORMAT_SPEC.md#public-cms-ecr--ec-fixed-width-specification-prm-part-2-ch-40-4095--ch-41)
+
 ## 2. Review and edit Worksheets
 
 1. Use the worksheet tree to move from **S** and **S-2** through **A**, **A-6**, **A-8**, **B**, **C**, **D**, **E**, **G**, and **Medicaid**. The sheets and available inputs follow the active report's form profile.

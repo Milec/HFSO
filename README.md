@@ -1,0 +1,49 @@
+# HFSO Cost Report Workstation
+
+HFSO is a client-side single-page prototype that mirrors selected Health Financial Systems (HFS) Medicare and Medicaid cost-report workflows for healthcare tax and reimbursement professionals. React, TypeScript, Vite, and Tailwind CSS power the workstation. Report files and imported data stay in the browser. GitHub Pages serves only the static application assets.
+
+Gemini designed the project orchestration, Codex researched the workflows and wrote the documentation, and Claude engineered the prototype. See the [orchestration plan](ORCHESTRATION.md).
+
+## Workstation views
+
+| View | What you can do |
+| --- | --- |
+| **Worksheets** | Edit inputs from Worksheet S through Medicaid, inspect formula provenance and drift, and undo or redo changes. |
+| **MCRX Workbench** | Open Hospital or SNF samples, inspect XML and metadata, import portable CSV or HCRIS extracts, and export workspace files or edit reports. |
+| **Dynamic Updates** | Compare bundled or custom rule packs, preview settlement and Medicaid impact, and apply or roll back a pack. |
+| **Regulations & Edits** | Browse regulatory references, resolve fatal edits, acknowledge warnings with reasons, and review SaFE / MCReF readiness. |
+| **AAI · PS&R · Auditor** | Map trial balance data, reconcile PS&R variances, and compare original and adjusted reports with HFSO audit overlays. |
+
+## Quick start
+
+Use Node.js 22, as in CI. Run these commands from the repository root.
+
+```sh
+npm ci             # Install locked dependencies
+npm run dev        # Start the Vite development server
+npm test           # Run the Vitest suite
+npm run build      # Type-check and build dist/
+npm run preview    # Serve the production build locally
+```
+
+Open the URL Vite prints. Stop the development server with Ctrl+C before running the remaining commands in the same terminal. Open a bundled report in **MCRX Workbench** to try the workstation.
+
+## Live demo on GitHub Pages
+
+1. Open the repository's **Settings → Pages**. Under **Build and deployment**, set **Source** to **GitHub Actions**. [GitHub Pages configuration](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+2. A push to `main` triggers **Deploy HFSO to GitHub Pages**. You can also run it manually from the **Actions** tab. The workflow installs dependencies, runs tests, builds `dist/`, and publishes that artifact. [Deployment workflow](.github/workflows/deploy-pages.yml)
+3. After the deployment succeeds, open the live URL shown in **Settings → Pages** or the workflow's deployment environment.
+
+## Prototype boundaries
+
+The CMS-2540-10 sample demonstrates historical Chapter 41 calculations. HFSO flags fiscal years ending on or after September 30, 2025 with the Chapter 49 gate, which calls for CMS-2540-24. The prototype provides neither the newer form nor a native filing package.
+
+Structured editing and export use HFSO's own versioned XML formats. Native vendor MCRX or MCAX requires a verified adapter. Unsupported, parseable XML can be inspected and downloaded in its original bytes. Rule packs and edits cover a demonstration subset, and filing takes place outside HFSO.
+
+## Documentation
+
+- [User guide](docs/USER_GUIDE.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Feature specification](docs/FEATURES_SPEC.md)
+- [MCRX format specification](docs/MCRX_FORMAT_SPEC.md)
+- [Regulations and updates specification](docs/REGULATIONS_AND_UPDATES.md)

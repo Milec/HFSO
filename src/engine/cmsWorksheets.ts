@@ -101,6 +101,57 @@ export const WKSHT_2540_10: Table = {
   G300000: g('G-3', '0', 'Worksheet G-3'),
 }
 
+/** Standard sub-worksheets outside the HFSO grid, shared by both forms (kept for inspection; retained by the XML mapper). */
+const SUB_WORKSHEETS: Table = {
+  S100000: g('S-1', '0', 'S-1 (outside HFSO grid)', false),
+  A700000: g('A-7', '0', 'A-7 capital (outside HFSO grid)', false),
+  A700001: g('A-7', 'I', 'A-7 Part I capital (outside HFSO grid)', false),
+  A700002: g('A-7', 'II', 'A-7 Part II capital (outside HFSO grid)', false),
+  A700003: g('A-7', 'III', 'A-7 Part III capital (outside HFSO grid)', false),
+  A810000: g('A-8-1', '0', 'A-8-1 related organizations (outside HFSO grid)', false),
+  A820000: g('A-8-2', '0', 'A-8-2 provider-based physicians (outside HFSO grid)', false),
+  B000000: g('B', 'I', 'B (part implied: Part I)'),
+  B200000: g('B-2', '0', 'B-2 post step-down adjustments (outside HFSO grid)', false),
+}
+
+const HOSP_SUB: Table = {
+  S100000: g('S-10', '0', 'S-10 uncompensated care (outside HFSO grid)', false),
+  D100000: g('D-1', '0', 'D-1 (outside HFSO grid)', false),
+  D300000: g('D-3', '0', 'D-3 (outside HFSO grid)', false),
+  D400000: g('D-4', '0', 'D-4 (outside HFSO grid)', false),
+  D10A181: g('D-1', 'I', 'D-1 Part I hospital Title XVIII (outside HFSO grid)', false),
+  D10A182: g('D-1', 'II', 'D-1 Part II hospital Title XVIII (outside HFSO grid)', false),
+  D10A183: g('D-1', 'III', 'D-1 Part III hospital Title XVIII (outside HFSO grid)', false),
+  D10A184: g('D-1', 'IV', 'D-1 Part IV hospital Title XVIII (outside HFSO grid)', false),
+  D30A180: g('D-3', '0', 'D-3 inpatient ancillary Title XVIII (outside HFSO grid)', false),
+  D40A180: g('D-4', '0', 'D-4 organ acquisition (outside HFSO grid)', false),
+  D00A181: g('D', 'I', 'D Part I capital apportionment (source coordinates differ from HFSO D/I)', false),
+  D00A182: g('D', 'II', 'D Part II capital apportionment (outside HFSO grid)', false),
+  E100000: g('E-1', 'I', 'E-1 interim payments'),
+  E200000: g('E-2', '0', 'E-2 (outside HFSO grid)', false),
+  E300000: g('E-3', '0', 'E-3 (outside HFSO grid)', false),
+  E400000: g('E-4', '0', 'E-4 (outside HFSO grid)', false),
+  E10A182: g('E-1', 'II', 'E-1 Part II HIT incentive (outside HFSO grid)', false),
+  E20A180: g('E-2', '0', 'E-2 swing beds (outside HFSO grid)', false),
+  E30A181: g('E-3', 'I', 'E-3 Part I (outside HFSO grid)', false),
+  E30A182: g('E-3', 'II', 'E-3 Part II (outside HFSO grid)', false),
+  E30A183: g('E-3', 'III', 'E-3 Part III (outside HFSO grid)', false),
+  E30A184: g('E-3', 'IV', 'E-3 Part IV (outside HFSO grid)', false),
+  E30A185: g('E-3', 'V', 'E-3 Part V (outside HFSO grid)', false),
+  E40A180: g('E-4', '0', 'E-4 direct GME (outside HFSO grid)', false),
+  G200001: g('G-2', '0', 'G-2 Part I patient revenues'),
+  G200002: g('G-2', '0', 'G-2 Part II operating expenses'),
+}
+
+const SNF_SUB: Table = {
+  E10A181: g('E-1', 'I', 'E-1 Part I interim payments (outside HFSO grid)', false),
+  E20A180: g('E-2', '0', 'E-2 (outside HFSO grid)', false),
+  E30A180: g('E-3', '0', 'E-3 (outside HFSO grid)', false),
+}
+
+for (const [code, t] of Object.entries({ ...SUB_WORKSHEETS, ...HOSP_SUB })) if (!(code in WKSHT_2552_10)) WKSHT_2552_10[code] = t
+for (const [code, t] of Object.entries({ ...SUB_WORKSHEETS, ...SNF_SUB })) if (!(code in WKSHT_2540_10)) WKSHT_2540_10[code] = t
+
 export const WKSHT_TABLES: Record<Form, Table> = { 'CMS-2552-10': WKSHT_2552_10, 'CMS-2540-10': WKSHT_2540_10 }
 
 /** A-6 reclassification pattern A600?A0 with a two-character code at indicator positions 5–6 (e.g. 0A, AA, ZZ). */
@@ -116,4 +167,71 @@ export function lookupWkshtCd(form: Form, raw: string): WkshtTarget | null {
   if (a6) return { sheet: 'A-6', part: '0', inGrid: true, meaning: `A-6 reclassification code ${a6[1]}`, reclassCode: a6[1] }
   const hit = WKSHT_TABLES[form][code]
   return hit ? { ...hit } : null
+}
+
+// ------------------------------------------------------------------ seven-character pattern decoding
+
+const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX']
+
+/** CMS source worksheet identity encoded in a WKSHT_CD: sheet (A-8-1), part (0/I..IX/A/B) and component/program (000, A18…). */
+export interface WkshtSource {
+  sheet: string
+  part: string
+  program: string
+}
+
+/**
+ * Pattern decoding of a seven-character indicator: position 1 worksheet letter, 2–3 worksheet number/sub-number
+ * (`00` none, `20` → -2, `81` → -8-1), 4–6 component/program, 7 part (`0` none, `1`–`9` → I–IX, letters as-is).
+ */
+export function decodeWkshtCd(form: Form, raw: string): WkshtSource | null {
+  const code = raw.trim().toUpperCase()
+  if (A6_RE.test(code)) return { sheet: 'A-6', part: '0', program: code.slice(4, 6) }
+  const m = /^([A-Z])([0-9])([0-9])([0-9A-Z]{3})([0-9A-Z*])$/.exec(code)
+  if (!m) return null
+  const [, letter, d1, d2, program, p] = m
+  let sheet = letter + (d1 === '0' && d2 === '0' ? '' : d2 === '0' ? `-${d1}` : d1 === '0' ? `-${d2}` : `-${d1}-${d2}`)
+  if (form === 'CMS-2552-10' && sheet === 'S-1') sheet = 'S-10'
+  const part = p === '*' ? '0' : /[0-9]/.test(p) ? ROMAN[Number(p)] : p
+  return { sheet, part, program }
+}
+
+/** Primary component/program codes (whole worksheet, or hospital/SNF Title XVIII). Others are kept separate. */
+export const isPrimaryProgram = (program: string) => program === '000' || program === 'A18' || /^[0-9A-Z]{2}$/.test(program)
+
+/** Encode a CMS source identity back to its canonical seven-character indicator (used to share ECR projection rules). */
+export function encodeWkshtCd(src: { sheet: string; part: string; program?: string }): string | null {
+  const m = /^([A-Z])(?:-([0-9]+))?(?:-([0-9]))?$/.exec(src.sheet)
+  if (!m) return null
+  if (src.sheet === 'A-6' && src.program && /^[0-9A-Z][A-Z]$/.test(src.program)) {
+    return `A600${src.program}0`
+  }
+  const [, letter, n1 = '', n2 = ''] = m
+  let digits: string
+  if (!n1) digits = '00'
+  else if (n1.length === 2 && !n2) digits = n1
+  else if (n1.length === 1) digits = `${n1}${n2 || '0'}`
+  else return null
+  const ri = ROMAN.indexOf(src.part)
+  const partChar = src.part === '0' ? '0' : ri > 0 ? String(ri) : /^[A-Z]$/.test(src.part) ? src.part : null
+  if (partChar === null) return null
+  const program = src.program ?? (letter === 'D' || letter === 'E' ? 'A18' : '000')
+  return `${letter}${digits}${program}${partChar}`
+}
+
+/**
+ * Table lookup with a pattern fallback for standard sub-worksheets (A-7, A-8-1, B-2, D-1, E-3…). Pattern hits are
+ * in the HFSO grid only when they decode to a catalog sheet/part on the primary program; otherwise they stay
+ * outside the grid (the XML mapper retains them under their source identity).
+ */
+export function resolveWkshtCd(form: Form, raw: string, catalogParts: (sheet: string) => string[]): (WkshtTarget & { src: WkshtSource }) | null {
+  const code = raw.trim().toUpperCase()
+  if (code.length !== 7) return null
+  const src = decodeWkshtCd(form, code)
+  const hit = lookupWkshtCd(form, code)
+  if (hit && src) return { ...hit, src }
+  if (!src || code.includes('*')) return null
+  const parts = catalogParts(src.sheet)
+  const inGrid = parts.includes(src.part) && isPrimaryProgram(src.program)
+  return { sheet: src.sheet, part: src.part, inGrid, meaning: `${src.sheet}${src.part !== '0' ? ` Part ${src.part}` : ''}${src.program !== '000' ? ` (component ${src.program})` : ''} — decoded from pattern`, src }
 }

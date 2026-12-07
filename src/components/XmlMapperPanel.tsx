@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { FORMS, type Form, type Header, type Kind } from '../engine/types'
 import {
-  autoDetect, buildMappedReport, discover, elementRow, inferHeader, loadProfiles, makeSidecar, mappingFromProfile, missingRequired,
-  profileFromMapping, ROLES, SAMPLE_LIMIT, saveProfile, selectorId, stageMapping,
-  type CoordMode, type Discovery, type Mapping, type MapRole, type MappingProfile,
+  autoDetect, buildMappedReport, detectReportForm, discover, elementRow, inferHeader, loadProfiles, makeSidecar, mappingFromProfile, missingRequired,
+  profileFromMapping, ROLES, saveProfile, selectorId, stageMapping,
+  type CoordMode, type Discovery, type Mapping, type MapRole, type MappingProfile, type PreviewRow,
 } from '../engine/xmlMapper'
+import type { ProjectionMode } from '../engine/cmsProjection'
 import { useWs, type Inspection } from '../state/workspace'
 import { ImportHeader, inputClass, PreviewTable } from './ImportPreview'
 import { Badge, Button, Tabs } from './ui'
@@ -45,20 +46,34 @@ function Mapper({ source, d }: { source: XmlInput; d: Discovery }) {
   const ws = useWs()
   const [profiles, setProfiles] = useState(loadProfiles)
   const [config, setConfig] = useState(() => {
-    for (const profile of profiles.filter((p) => p.fingerprint === d.fingerprint)) {
+    const detectedForm = detectReportForm(source.dom, source.name)
+    for (const profile of profiles.filter((p) => p.fingerprint === d.fingerprint && (!detectedForm || p.form === detectedForm))) {
       const { mapping } = mappingFromProfile(profile, d)
       if (mapping) return { mapping, ambiguous: [], profile: profileKey(profile) }
     }
-    return { ...suggest(d, ws.doc?.report.header.form ?? 'CMS-2552-10'), profile: '' }
+    return { ...suggest(d, detectedForm ?? ws.doc?.report.header.form ?? 'CMS-2552-10'), profile: '' }
   })
   const { mapping, ambiguous } = config
   const [profileName, setProfileName] = useState(profiles.find((p) => profileKey(p) === config.profile)?.name ?? '')
   const [overrides, setOverrides] = useState<Partial<Header>>({})
-  const [reviewAll, setReviewAll] = useState(false)
-  const [unknownKind, setUnknownKind] = useState<Kind | ''>('')
+  const [unknownKind, setUnknownKind] = useState<Kind | 'auto' | 'skip'>('auto')
+  const [worksheetFilter, setWorksheetFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState<PreviewRow['status'] | 'retained' | ''>('')
   const group = d.groups.find((g) => g.id === mapping.group)
-  const staged = useMemo(() => stageMapping(d, mapping, { limit: reviewAll ? undefined : SAMPLE_LIMIT, unknownKind: unknownKind || null }), [d, mapping, reviewAll, unknownKind])
-  const guess = useMemo(() => inferHeader(source.dom, source.name, mapping.form, staged.cells), [source, mapping.form, staged])
+  const staged = useMemo(() => stageMapping(d, mapping, {
+    unknownKind: unknownKind === 'auto' ? undefined : unknownKind === 'skip' ? null : unknownKind,
+  }), [d, mapping, unknownKind])
+  const countsBySheet = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const row of staged.rows) {
+      if (row.sheet) counts.set(row.sheet, (counts.get(row.sheet) ?? 0) + Number(row.status === 'mapped'))
+    }
+    return [...counts.entries()].sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+  }, [staged])
+  const retained = staged.rows.filter((r) => r.status === 'mapped' && !r.known).length
+  const previewRows = staged.rows.filter((r) => (!worksheetFilter || r.sheet === worksheetFilter) &&
+    (!statusFilter || (statusFilter === 'retained' ? r.status === 'mapped' && !r.known : r.status === statusFilter)))
+  const guess = useMemo(() => inferHeader(source.dom, source.name, mapping.form, staged.cells, mapping.form), [source, mapping.form, staged])
   const header = useMemo(() => ({ ...guess.header, ...overrides }), [guess.header, overrides])
   const headerSources = { ...guess.sources }
   for (const field of Object.keys(overrides) as (keyof Header)[]) delete headerSources[field]
@@ -67,19 +82,19 @@ function Mapper({ source, d }: { source: XmlInput; d: Discovery }) {
   const complete = staged.counts.total === group?.count
   const mapped = ROLES.slice(0, 4).every((role) => mapping[role])
   const update = (patch: Partial<Mapping>, resolved: MapRole[] = []) => {
+    setWorksheetFilter('')
+    setStatusFilter('')
     setConfig((current) => ({ mapping: { ...current.mapping, ...patch }, ambiguous: current.ambiguous.filter((r) => !resolved.includes(r)), profile: '' }))
-    setReviewAll(false)
   }
   const applyProfile = (p: MappingProfile) => {
     const next = mappingFromProfile(p, d)
     if (!next.mapping) return ws.toast('warn', next.errors.join(' · '))
     setConfig({ mapping: next.mapping, ambiguous: [], profile: profileKey(p) })
     setProfileName(p.name)
-    setReviewAll(false)
   }
   return (
     <div className="space-y-3">
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-4">
         <label className="grid gap-1">Target form
           <select className={inputClass} value={mapping.form} onChange={(e) => update({ form: e.target.value as Form })}>
             {FORMS.map((form) => <option key={form}>{form}</option>)}
@@ -95,6 +110,11 @@ function Mapper({ source, d }: { source: XmlInput; d: Discovery }) {
             <option value="auto">Auto</option><option value="decimal">Decimal</option><option value="implied">Implied hundredths</option>
           </select>
         </label>
+        <label className="grid gap-1">Coordinate projection
+          <select className={inputClass} value={mapping.projectionMode ?? 'auto'} onChange={(e) => update({ projectionMode: e.target.value as ProjectionMode })}>
+            <option value="auto">Auto</option><option value="cms">CMS PRM</option><option value="direct">Direct HFSO</option>
+          </select>
+        </label>
       </div>
       <div className="grid gap-2 sm:grid-cols-5">
         {ROLES.map((role) => (
@@ -108,8 +128,8 @@ function Mapper({ source, d }: { source: XmlInput; d: Discovery }) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button onClick={() => {
-          setConfig({ ...suggest(d, mapping.form, mapping.coordMode), profile: '' })
-          setReviewAll(false)
+          const next = suggest(d, mapping.form, mapping.coordMode)
+          setConfig({ ...next, mapping: { ...next.mapping, projectionMode: mapping.projectionMode }, profile: '' })
         }}>Suggest mapping</Button>
         {profiles.length > 0 && (
           <select aria-label="Saved mapping profiles" className={inputClass} value={config.profile} onChange={(e) => {
@@ -140,11 +160,12 @@ function Mapper({ source, d }: { source: XmlInput; d: Discovery }) {
       <div className="flex flex-wrap items-center gap-2">
         <Badge>{staged.counts.mapped} mapped</Badge>
         <Badge>{staged.counts.total - staged.counts.mapped} unmapped</Badge>
-        {(staged.counts.unknown > 0 || unknownKind) && (
+        {(retained > 0 || staged.counts.skipped > 0 || unknownKind !== 'auto') && (
           <label className="flex items-center gap-1">
             Unrecognized cell addresses
-            <select className={inputClass} value={unknownKind} onChange={(e) => setUnknownKind(e.target.value as Kind | '')}>
-              <option value="">Skip</option>
+            <select className={inputClass} value={unknownKind} onChange={(e) => setUnknownKind(e.target.value as typeof unknownKind)}>
+              <option value="auto">Infer and keep</option>
+              <option value="skip">Skip</option>
               <option value="decimal">Keep as decimal</option>
               <option value="text">Keep as text</option>
               <option value="boolean">Keep as Boolean</option>
@@ -152,7 +173,6 @@ function Mapper({ source, d }: { source: XmlInput; d: Discovery }) {
             </select>
           </label>
         )}
-        {mapped && !complete && <Button onClick={() => setReviewAll(true)}>Validate all {group?.count} records</Button>}
         <Button variant="primary" disabled={!complete || !result.report || ambiguous.length > 0} onClick={() => {
           if (!result.report) return
           const sidecar = makeSidecar(source.name, source.bytes, source.text, source.dom, d, staged, header.form)
@@ -163,8 +183,24 @@ function Mapper({ source, d }: { source: XmlInput; d: Discovery }) {
       {mapped && complete && missing.length > 0 && (
         <details className="text-amber-800"><summary>{missing.length} required inputs absent</summary><p>{missing.join(', ')}</p></details>
       )}
-      <PreviewTable key={mapping.group} columns={['Record', 'Worksheet', 'Part', 'Line', 'Column', 'Source value', 'Address', 'Workspace value', 'Result']} rows={staged.rows}
+      {countsBySheet.length > 0 && (
+        <div aria-label="Mapped cells by worksheet" className="flex flex-wrap gap-1">
+          {countsBySheet.map(([sheet, count]) => <Badge key={sheet}>{sheet} · {count} mapped</Badge>)}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <select aria-label="Filter by worksheet" className={inputClass} value={worksheetFilter} onChange={(e) => setWorksheetFilter(e.target.value)}>
+          <option value="">All worksheets</option>
+          {countsBySheet.map(([sheet]) => <option key={sheet}>{sheet}</option>)}
+        </select>
+        <select aria-label="Filter by status" className={inputClass} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}>
+          <option value="">All statuses</option><option value="mapped">Mapped</option><option value="retained">Retained</option>
+          <option value="error">Error</option><option value="duplicate">Duplicate</option><option value="skipped">Skipped</option>
+        </select>
+      </div>
+      <PreviewTable key={JSON.stringify([mapping, worksheetFilter, statusFilter, unknownKind])} columns={['Record', 'Worksheet', 'Part', 'Line', 'Column', 'Source value', 'Address', 'Workspace value', 'Result']} rows={previewRows}
         render={(r) => [r.index + 1, r.raw.worksheet, r.raw.part, r.raw.line, r.raw.col, r.raw.value, r.key, r.value, r.message ?? r.status]} />
+
     </div>
   )
 }

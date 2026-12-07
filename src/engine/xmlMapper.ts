@@ -4,7 +4,8 @@
 // worksheet/coordinate normalization, saved profiles and non-destructive source-shaped export.
 import { compareAddress, keyOf, PART_RE } from './address'
 import { catalogFor, lookupCell } from './catalog'
-import { lookupWkshtCd } from './cmsWorksheets'
+import { resolveWkshtCd, type WkshtSource } from './cmsWorksheets'
+import { cmsSignal, defaultCmsPart, projectCms, PROJECTION_MODES, type Projected, type ProjectionMode } from './cmsProjection'
 import { canonical, D, isDecimalLexical } from './decimal'
 import { sha256Hex } from './mcax'
 import { parseFileName, validateHeader } from './mcrx'
@@ -30,7 +31,6 @@ export interface Selector {
 const XMLNS = 'http://www.w3.org/2000/xmlns/'
 const expanded = (n: NameRef) => (n.ns ? `{${n.ns}}${n.local}` : n.local)
 const nameOf = (el: Element | Attr): NameRef => ({ ns: el.namespaceURI || null, local: el.localName })
-const same = (a: NameRef, b: NameRef) => a.local === b.local && (a.ns ?? null) === (b.ns ?? null)
 
 /** Display form: `@line`, `Value/#text`, `../@id`, `../../@code`, `#text`. */
 export function selectorLabel(s: Selector): string {
@@ -68,8 +68,10 @@ function directTextNodes(el: Element): Text[] {
 }
 const hasElementChild = (el: Element) => Array.from(el.childNodes).some((n) => n.nodeType === 1)
 
+type SelectorCache = WeakMap<Element, Map<string, Element[]>>
+
 /** Evaluate a selector against one record node. Missing and ambiguous are distinct outcomes; mixed content is never flattened. */
-export function evalSelector(record: Element, s: Selector): Outcome {
+export function evalSelector(record: Element, s: Selector, cache?: SelectorCache): Outcome {
   let el: Element | null = record
   for (let i = 0; i < s.up; i++) {
     const p: Node | null = el.parentNode
@@ -77,7 +79,18 @@ export function evalSelector(record: Element, s: Selector): Outcome {
     el = p as Element
   }
   for (const step of s.path) {
-    const hits: Element[] = Array.from(el!.childNodes).filter((n): n is Element => n.nodeType === 1 && same(nameOf(n as Element), step))
+    let children: Map<string, Element[]> | undefined = cache?.get(el!)
+    if (!children) {
+      children = new Map<string, Element[]>()
+      for (const child of Array.from(el!.children)) {
+        const name = expanded(nameOf(child))
+        const siblings = children.get(name)
+        if (siblings) siblings.push(child)
+        else children.set(name, [child])
+      }
+      cache?.set(el!, children)
+    }
+    const hits: Element[] = children.get(expanded(step)) ?? []
     if (!hits.length) return { status: 'missing' }
     if (hits.length > 1) return { status: 'ambiguous', count: hits.length }
     el = hits[0]
@@ -130,6 +143,49 @@ export interface Discovery {
 }
 
 export const SAMPLE_LIMIT = 200
+
+const recordSamples = new WeakMap<Element[], Element[]>()
+
+function stratifiedSample(records: Element[]): Element[] {
+  if (records.length <= SAMPLE_LIMIT) return records
+  const cached = recordSamples.get(records)
+  if (cached) return cached
+  const strata = new Map<string, Element[]>()
+  const contexts = new WeakMap<Element, string>()
+  const worksheetField = /^(?:worksheet|sheet|wksht|wkst|ws|schedule)(?:code|cd|id|name)?$/
+
+  const contextOf = (el: Element): string => {
+    const existing = contexts.get(el)
+    if (existing !== undefined) return existing
+    const attr = Array.from(el.attributes).find((a) => worksheetField.test(fieldName(a.localName)))
+    const tag = fieldName(el.localName)
+    const label = attr?.value
+      || (worksheetField.test(tag) && (el.getAttribute('id') || el.getAttribute('name') || (!hasElementChild(el) && el.textContent)))
+      || Array.from(el.children).find((c) => worksheetField.test(fieldName(c.localName)) && !hasElementChild(c))?.textContent
+      || (el.parentElement ? contextOf(el.parentElement) : '')
+    const key = label.trim().toUpperCase()
+    contexts.set(el, key)
+    return key
+  }
+  for (const record of records) {
+    const key = contextOf(record)
+    const stratum = strata.get(key)
+    if (stratum) stratum.push(record)
+    else strata.set(key, [record])
+  }
+  const even = <T>(elements: T[], count: number) => Array.from({ length: Math.min(elements.length, count) }, (_, i) =>
+    elements[Math.round(i * (elements.length - 1) / Math.max(1, Math.min(elements.length, count) - 1))])
+  const buckets = [...strata.values()]
+  const quota = Math.max(1, Math.floor(SAMPLE_LIMIT / buckets.length))
+  const selected = new Set(even(buckets, SAMPLE_LIMIT).flatMap((bucket) => even(bucket, quota)))
+  for (const record of even(records, SAMPLE_LIMIT)) {
+    if (selected.size === SAMPLE_LIMIT) break
+    selected.add(record)
+  }
+  const sample = records.filter((record) => selected.has(record))
+  recordSamples.set(records, sample)
+  return sample
+}
 
 /** Single traversal: group by absolute expanded path, enumerate fields, compute the structural fingerprint. */
 export function discover(doc: Document): Discovery {
@@ -184,7 +240,7 @@ export function discover(doc: Document): Discovery {
 }
 
 function enumerateFields(g: RecordGroup): FieldInfo[] {
-  const sample = g.elements.slice(0, SAMPLE_LIMIT)
+  const sample = stratifiedSample(g.elements)
   const seen = new Map<string, FieldInfo>()
   const add = (selector: Selector, owner: string, value: string | null) => {
     const id = selectorId(selector)
@@ -192,6 +248,7 @@ function enumerateFields(g: RecordGroup): FieldInfo[] {
     if (!f) seen.set(id, (f = { selector, label: selectorLabel(selector), owner, samples: [] }))
     if (value !== null && value !== '' && f.samples.length < 5 && !f.samples.includes(value)) f.samples.push(value)
   }
+  const ancestorChildren = new WeakMap<Element, Element[]>()
   for (const el of sample) {
     for (const a of Array.from(el.attributes)) {
       if (a.namespaceURI === XMLNS || a.name === 'xmlns' || a.name.startsWith('xmlns:')) continue
@@ -213,6 +270,20 @@ function enumerateFields(g: RecordGroup): FieldInfo[] {
       for (const a of Array.from(ae.attributes)) {
         if (a.namespaceURI === XMLNS || a.name === 'xmlns' || a.name.startsWith('xmlns:')) continue
         add({ up, path: [], target: { attr: nameOf(a) } }, ae.localName, a.value.trim())
+      }
+      let leaves = ancestorChildren.get(ae)
+      if (!leaves) {
+        const children = Array.from(ae.children)
+        const counts = new Map<string, number>()
+        for (const c of children) {
+          const name = expanded(nameOf(c))
+          counts.set(name, (counts.get(name) ?? 0) + 1)
+        }
+        leaves = children.filter((c) => counts.get(expanded(nameOf(c))) === 1 && !hasElementChild(c))
+        ancestorChildren.set(ae, leaves)
+      }
+      for (const c of leaves) {
+        if (c !== el) add({ up, path: [nameOf(c)], target: { text: true } }, c.localName, (c.textContent ?? '').trim())
       }
     }
   }
@@ -261,28 +332,43 @@ export interface SheetRef {
   part: string | null
   source: 'short' | 'cms'
   code?: string
+  cms?: WkshtSource
+  explicitPart?: boolean
   inGrid: boolean
   meaning?: string
 }
 
-/** Short names (`A`, `S-2`, `b1`) and seven-character CMS indicators (`A000000`, `S200001`, `E00A18A`). */
+const ROMAN_PARTS = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX']
+
+function normalizePart(raw: string): string {
+  const part = raw.trim().toUpperCase().replace(/^(?:PART|PT)[\s.:_-]*(?=[0-9IVXAB])/, '')
+  return /^0*[0-9]$/.test(part) ? ROMAN_PARTS[Number(part)] : part
+}
+
+const SUPPLEMENTAL_SHEETS = ['A-7', 'A-8-1', 'A-8-2', 'B-2', 'D-1', 'D-3', 'D-4', 'E-1', 'E-2', 'E-3', 'E-4', 'S-1', 'S-10']
+
+/** Short worksheet labels, combined sheet and part labels, and CMS worksheet indicators. */
 export function normalizeWorksheet(raw: string, form: Form): SheetRef | null {
-  const s = raw.trim().toUpperCase()
-  if (!s) return null
+  const label = raw.trim().toUpperCase().replace(/^(?:WORKSHEET|WKSHT|WKST|SCHEDULE|WS)[\s.:_-]*/, '')
   const sheets = catalogFor(form).sheets
-  const partsOf = (id: string) => [...new Set(sheets.filter((x) => x.id === id).map((x) => x.part))]
-  const short = (id: string): SheetRef => {
+  const partsOf = (id: string) => sheets.filter((s) => s.id === id).map((s) => s.part)
+  const find = (name: string) => {
+    const compact = name.replaceAll('-', '')
+    return sheets.find((s) => s.id.replaceAll('-', '') === compact)?.id
+      ?? SUPPLEMENTAL_SHEETS.find((id) => id.replaceAll('-', '') === compact)
+  }
+  const short = (id: string, part?: string): SheetRef => {
     const parts = partsOf(id)
-    return { sheet: id, part: parts.length === 1 ? parts[0] : null, source: 'short', inGrid: true }
+    const resolved = part ?? (parts.length === 1 ? parts[0] : defaultCmsPart(form, id))
+    return { sheet: id, part: resolved, explicitPart: part !== undefined, source: 'short', inGrid: parts.includes(resolved) }
   }
-  if (sheets.some((x) => x.id === s)) return short(s)
-  const dehyphen = sheets.filter((x) => x.id.replace(/-/g, '') === s.replace(/-/g, ''))
-  if (dehyphen.length && new Set(dehyphen.map((x) => x.id)).size === 1) return short(dehyphen[0].id)
-  if (s.length === 7) {
-    const t = lookupWkshtCd(form, s)
-    if (t) return { sheet: t.sheet, part: t.part, source: 'cms', code: s, inGrid: t.inGrid && !t.labelOnly, meaning: t.meaning }
-  }
-  return null
+  const exact = /^A-?0$/.test(label) ? 'A' : find(label)
+  if (exact) return short(exact)
+  const cms = resolveWkshtCd(form, label, partsOf)
+  if (cms) return { sheet: cms.sheet, part: cms.part, source: 'cms', code: label, cms: cms.src, inGrid: cms.inGrid && !cms.labelOnly, meaning: cms.meaning }
+  const combined = /^([A-Z][0-9-]*?)(?:[ ,/_-]*(?:PART|PT|P)[ .:_-]*|[ ,/_-]+)([IVX]+|[AB]|[0-9]+)$/.exec(label)
+  const id = combined && find(combined[1])
+  return id && combined ? short(id, normalizePart(combined[2])) : null
 }
 
 export function formParts(form: Form): Set<string> {
@@ -295,7 +381,7 @@ export type MapRole = 'worksheet' | 'line' | 'col' | 'value' | 'part'
 export const ROLES: MapRole[] = ['worksheet', 'line', 'col', 'value', 'part']
 
 const ROLE_TOKENS: Record<MapRole, string[]> = {
-  worksheet: ['worksheet', 'sheet', 'wksht', 'wkst', 'schedule'],
+  worksheet: ['worksheet', 'sheet', 'wksht', 'wkst', 'ws', 'schedule'],
   line: ['line', 'row', 'ln'],
   col: ['col', 'column', 'clmn', 'cl'],
   value: ['value', 'amount', 'data', 'amt', 'val'],
@@ -323,7 +409,7 @@ export function nameEvidence(role: MapRole, f: Pick<FieldInfo, 'selector' | 'own
 }
 
 const NUMERIC_RE = /^[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)$/
-const looksValue = (v: string) => NUMERIC_RE.test(v) || /^(true|false|y|n)$/i.test(v) || isIsoDate(v) || /^[0-9]{2}\/[0-9]{2}\/[0-9]{4}$/.test(v)
+const looksValue = (v: string) => decimalLexeme(v) !== null || /^(true|false|y|n)$/i.test(v) || isIsoDate(v) || /^[0-9]{2}\/[0-9]{2}\/[0-9]{4}$/.test(v)
 
 export interface Candidate {
   role: MapRole
@@ -335,11 +421,11 @@ export interface Candidate {
   score: number
 }
 
-export function scoreField(role: MapRole, f: FieldInfo, records: Element[], form: Form, mode: CoordMode): Candidate {
+export function scoreField(role: MapRole, f: FieldInfo, records: Element[], form: Form, mode: CoordMode, cache?: SelectorCache): Candidate {
   let nonempty = 0, match = 0
   const parts = formParts(form)
   for (const r of records) {
-    const o = evalSelector(r, f.selector)
+    const o = evalSelector(r, f.selector, cache)
     if (o.status !== 'ok' || o.value === '') continue
     nonempty++
     const v = o.value
@@ -360,6 +446,7 @@ export interface Mapping {
   group: string
   form: Form
   coordMode: CoordMode
+  projectionMode?: ProjectionMode
   worksheet: Selector | null
   line: Selector | null
   col: Selector | null
@@ -380,9 +467,10 @@ export interface Detection {
 const emptyCands = (): Record<MapRole, Candidate[]> => ({ worksheet: [], line: [], col: [], value: [], part: [] })
 
 export function candidatesFor(group: RecordGroup, form: Form, mode: CoordMode): Record<MapRole, Candidate[]> {
-  const records = group.elements.slice(0, SAMPLE_LIMIT)
+  const records = stratifiedSample(group.elements)
   const out = emptyCands()
-  for (const role of ROLES) out[role] = group.fields.map((f) => scoreField(role, f, records, form, mode)).filter((c) => c.score > 0).sort((a, b) => b.score - a.score)
+  const cache: SelectorCache = new WeakMap()
+  for (const role of ROLES) out[role] = group.fields.map((f) => scoreField(role, f, records, form, mode, cache)).filter((c) => c.score > 0).sort((a, b) => b.score - a.score)
   return out
 }
 
@@ -394,20 +482,23 @@ export function autoDetect(d: Discovery, form: Form, mode: CoordMode = 'auto'): 
   const groupScores: Detection['groupScores'] = []
   for (const g of consider) {
     const cands = candidatesFor(g, form, mode)
-    const top = (r: MapRole) => cands[r].filter((c) => c.coverage > 0).slice(0, 3)
+    const top = (r: MapRole) => cands[r].filter((c) => c.coverage > 0 && (r === 'value' || c.lexical > 0)).slice(0, 3)
     let bestCombo: { total: number; sel: Candidate[] } | null = null
-    const records = g.elements.slice(0, SAMPLE_LIMIT)
+    const records = stratifiedSample(g.elements)
+    const values = top('value')
+    const cache: SelectorCache = new WeakMap()
     for (const w of top('worksheet'))
       for (const l of top('line'))
-        for (const c of top('col'))
-          for (const v of top('value')) {
-            const ids = new Set([w, l, c, v].map((x) => selectorId(x.selector)))
-            if (ids.size < 4) continue
-            const m: Mapping = { group: g.id, form, coordMode: mode, worksheet: w.selector, line: l.selector, col: c.selector, value: v.selector, part: null }
-            const q = quickQuality(records, m)
-            const total = w.score + l.score + c.score + v.score + 2 * q.unique + 2 * q.catalog
-            if (!bestCombo || total > bestCombo.total + 1e-9) bestCombo = { total, sel: [w, l, c, v] }
-          }
+        for (const c of top('col')) {
+          const ids = new Set([w, l, c].map((x) => selectorId(x.selector)))
+          if (ids.size < 3) continue
+          const v = values.find((candidate) => !ids.has(selectorId(candidate.selector)))
+          if (!v) continue
+          const m: Mapping = { group: g.id, form, coordMode: mode, worksheet: w.selector, line: l.selector, col: c.selector, value: v.selector, part: null }
+          const q = quickQuality(records, m, cache)
+          const total = w.score + l.score + c.score + v.score + 2 * q.unique + 2 * q.catalog
+          if (!bestCombo || total > bestCombo.total + 1e-9) bestCombo = { total, sel: [w, l, c, v] }
+        }
     groupScores.push({ group: g.id, path: g.path, count: g.count, score: bestCombo?.total ?? 0 })
     if (!bestCombo) continue
     const [w, l, c, v] = bestCombo.sel
@@ -427,11 +518,11 @@ export function autoDetect(d: Discovery, form: Form, mode: CoordMode = 'auto'): 
   return { mapping: best.mapping, group: best.group, candidates: best.cands, ambiguous: best.ambiguous, groupScores }
 }
 
-function quickQuality(records: Element[], m: Mapping): { unique: number; catalog: number } {
+function quickQuality(records: Element[], m: Mapping, cache: SelectorCache): { unique: number; catalog: number } {
   const keys = new Set<string>()
   let ok = 0, cat = 0
   for (const r of records) {
-    const a = resolveAddress(r, m)
+    const a = resolveAddress(r, m, cache)
     if (!a.key) continue
     ok++
     keys.add(a.key)
@@ -445,14 +536,15 @@ interface Resolved {
   error?: string
   raw: Partial<Record<MapRole, string | null>>
   sheetRef?: SheetRef
+  cmsSource?: { sheet: string; part: string | null; program?: string }
 }
 
-function resolveAddress(r: Element, m: Mapping): Resolved {
+function resolveAddress(r: Element, m: Mapping, cache?: SelectorCache): Resolved {
   const raw: Resolved['raw'] = {}
   const get = (role: MapRole): string | null => {
     const s = m[role as Exclude<MapRole, never>] as Selector | null
     if (!s) return null
-    const o = evalSelector(r, s)
+    const o = evalSelector(r, s, cache)
     raw[role] = o.status === 'ok' ? o.value : null
     if (o.status === 'ambiguous') throw new Error(`${role} selector ${selectorLabel(s)} matched ${o.count} nodes`)
     if (o.status === 'mixed') throw new Error(`${role} selector ${selectorLabel(s)} hits mixed content`)
@@ -463,20 +555,28 @@ function resolveAddress(r: Element, m: Mapping): Resolved {
     if (!ws) return { key: null, raw, error: 'Missing worksheet' }
     const ref = normalizeWorksheet(ws, m.form)
     if (!ref) return { key: null, raw, error: `Unknown worksheet "${ws}" (explicit mapping required)` }
-    if (!ref.inGrid) return { key: null, raw, sheetRef: ref, error: `${ref.code}: ${ref.meaning}` }
     if (!ln || !cl) return { key: null, raw, sheetRef: ref, error: 'Missing line or column' }
     const line = normalizeCoord(ln, m.coordMode), col = normalizeCoord(cl, m.coordMode)
     if (!line) return { key: null, raw, sheetRef: ref, error: `Invalid line "${ln}"` }
     if (!col) return { key: null, raw, sheetRef: ref, error: `Invalid column "${cl}"` }
     let part = ref.part
-    if (pt !== null && pt !== '') {
-      const explicit = (m.partMap?.[pt] ?? pt).toUpperCase()
-      if (part && part !== explicit) return { key: null, raw, sheetRef: ref, error: `Part "${pt}" disagrees with decoded part ${part}` }
-      part = explicit
+    let sourcePart = ref.cms?.part ?? (ref.explicitPart ? part : null)
+    if (pt) {
+      const explicit = normalizePart(m.partMap?.[pt] ?? pt)
+      const implied = !m.partMap?.[pt] && (explicit === '0' || explicit === 'I') &&
+        (ref.source === 'cms' || ref.explicitPart || part === '0' || part === 'I' || ref.sheet === 'E')
+      if (!implied && (ref.source === 'cms' || ref.explicitPart) && part !== explicit && sourcePart !== explicit) {
+        return { key: null, raw, sheetRef: ref, error: `Part "${pt}" disagrees with decoded part ${part}` }
+      }
+      if (!implied && ref.source === 'short') part = sourcePart = explicit
     }
-    if (!part) return { key: null, raw, sheetRef: ref, error: `Part required for ${ref.sheet} (no unique catalog part)` }
-    if (!PART_RE.test(part)) return { key: null, raw, sheetRef: ref, error: `Invalid part "${part}"` }
-    return { key: `${ref.sheet}/${part}/${line}/${col}`, raw, sheetRef: ref }
+    if (!part || !PART_RE.test(part)) return { key: null, raw, sheetRef: ref, error: `Invalid part "${part}"` }
+    const sourceSheet = ref.cms?.sheet ?? ref.sheet
+    if (sourcePart === '0' && defaultCmsPart(m.form, sourceSheet) !== '0') sourcePart = null
+    return {
+      key: `${ref.sheet}/${part}/${line}/${col}`, raw, sheetRef: ref,
+      cmsSource: { sheet: sourceSheet, part: sourcePart, program: ref.cms?.program },
+    }
   } catch (e) {
     return { key: null, raw, error: (e as Error).message }
   }
@@ -484,11 +584,23 @@ function resolveAddress(r: Element, m: Mapping): Resolved {
 
 // ------------------------------------------------------------------ lexical converters
 
+function decimalLexeme(raw: string): string | null {
+  let value = raw.trim()
+  const negative = /^\(.*\)$/.test(value) || value.endsWith('-')
+  if (negative) value = value.startsWith('(') ? value.slice(1, -1) : value.slice(0, -1)
+  value = value.trim().replace(/^(?:\$\s*([+-]?)|([+-])\s*\$)\s*/, (_, a, b) => a || b || '')
+  if (negative && /^[+-]/.test(value)) return null
+  if (value.includes(',') && !/^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d*)?$/.test(value)) return null
+  value = (negative ? '-' : '') + value.replaceAll(',', '')
+  return NUMERIC_RE.test(value) ? value : null
+}
+
 export type Converter =
   | { type: 'decimal'; fraction: number; plus: boolean }
   | { type: 'text' }
   | { type: 'date-iso' }
   | { type: 'date-mdy' }
+  | { type: 'linecode'; implied: boolean }
   | { type: 'bool'; t: string; f: string }
 
 export function detectConverter(kind: Kind, raw: string): { conv: Converter; value: string } | { error: string } {
@@ -497,11 +609,12 @@ export function detectConverter(kind: Kind, raw: string): { conv: Converter; val
     case 'text':
       return { conv: { type: 'text' }, value: raw.trim() }
     case 'decimal': {
-      if (!NUMERIC_RE.test(v)) return { error: `"${v}" is not a plain decimal` }
-      const frac = v.includes('.') ? v.split('.')[1].length : 0
-      const c = canonical(new D(v.replace(/^\+/, '').replace(/^(-?)\./, '$10.')))
+      const lexical = decimalLexeme(v)
+      if (lexical === null) return { error: `"${v}" is not a decimal` }
+      const frac = lexical.includes('.') ? lexical.split('.')[1].length : 0
+      const c = canonical(new D(lexical.replace(/^\+/, '').replace(/^(-?)\./, '$10.')))
       if (!isDecimalLexical(c)) return { error: `"${v}" exceeds 18 integer / 8 fraction digits` }
-      return { conv: { type: 'decimal', fraction: frac, plus: v.startsWith('+') }, value: c }
+      return { conv: { type: 'decimal', fraction: frac, plus: lexical.startsWith('+') }, value: c }
     }
     case 'date':
       if (isIsoDate(v)) return { conv: { type: 'date-iso' }, value: v }
@@ -509,7 +622,8 @@ export function detectConverter(kind: Kind, raw: string): { conv: Converter; val
         const m = /^([0-9]{2})\/([0-9]{2})\/([0-9]{4})$/.exec(v)
         if (m && isIsoDate(`${m[3]}-${m[1]}-${m[2]}`)) return { conv: { type: 'date-mdy' }, value: `${m[3]}-${m[1]}-${m[2]}` }
       }
-      return { error: `"${v}" is not a real date` }
+      const iso = toIsoLoose(v)
+      return iso ? { conv: { type: 'date-iso' }, value: iso } : { error: `"${v}" is not a real date` }
     case 'boolean': {
       const pairs: [string, string][] = [['true', 'false'], ['TRUE', 'FALSE'], ['True', 'False'], ['Y', 'N'], ['y', 'n'], ['YES', 'NO'], ['Yes', 'No'], ['1', '0']]
       for (const [t, f] of pairs) if (v === t || v === f) return { conv: { type: 'bool', t, f }, value: v === t ? 'true' : 'false' }
@@ -527,6 +641,8 @@ export function toLexical(conv: Converter, value: string): string {
       const [y, m, d] = value.split('-')
       return `${m}/${d}/${y}`
     }
+    case 'linecode':
+      return conv.implied ? value.replace('.', '') : String(Number(value))
     case 'bool':
       return value === 'true' ? conv.t : conv.f
     case 'decimal': {
@@ -546,11 +662,14 @@ export interface Locator {
   attr?: NameRef
 }
 
-export function locatorOf(owner: Element, attr?: Attr): Locator {
+export function locatorOf(owner: Element, attr?: Attr, indices?: WeakMap<Node, number>): Locator {
   const path: number[] = []
   let n: Node = owner
   while (n.parentNode) {
-    path.unshift(Array.prototype.indexOf.call(n.parentNode.childNodes, n))
+    if (indices && !indices.has(n)) {
+      Array.from(n.parentNode.childNodes).forEach((child, index) => indices.set(child, index))
+    }
+    path.unshift(indices?.get(n) ?? Array.prototype.indexOf.call(n.parentNode.childNodes, n))
     n = n.parentNode
   }
   return attr ? { path, attr: nameOf(attr) } : { path }
@@ -583,6 +702,7 @@ export interface PreviewRow {
   key: string | null
   value: string | null
   kind?: Kind
+  sheet?: string
   status: 'mapped' | 'unknown' | 'skipped' | 'error' | 'duplicate'
   message?: string
   known: boolean
@@ -599,8 +719,15 @@ export interface Staged {
 export interface StageOptions {
   /** Preview bound (first N records); undefined = every record (confirmation). */
   limit?: number
-  /** Explicit kind for retained unknown addresses; null skips them. */
+  /** Omit to infer the kind per cell. Null skips non-catalog cells. */
   unknownKind?: Kind | null
+}
+
+function inferKind(value: string): Kind {
+  if (/^(?:\d{4}-|\d{1,2}[/-]|[A-Za-z]{3})/.test(value) && toIsoLoose(value)) return 'date'
+  if (!('error' in detectConverter('decimal', value))) return 'decimal'
+  if (!('error' in detectConverter('boolean', value))) return 'boolean'
+  return 'text'
 }
 
 /** Stage the entire import: resolved addresses, converted values, duplicates, shared targets and missing required inputs. */
@@ -614,30 +741,66 @@ export function stageMapping(d: Discovery, m: Mapping, opts: StageOptions = {}):
   const cells = new Map<string, Cell>()
   const binding: BindingEntry[] = []
   const targets = new Map<Node, string>()
+  const indices = new WeakMap<Node, number>()
   const errors: string[] = []
-  records.forEach((r, index) => {
-    const a = resolveAddress(r, m)
-    const vo = evalSelector(r, m.value!)
+  const cache: SelectorCache = new WeakMap()
+  const inputs = records.map((record) => ({
+    address: resolveAddress(record, m, cache),
+    value: evalSelector(record, m.value!, cache),
+  }))
+  const detected = new Set<string>()
+  if (!m.projectionMode || m.projectionMode === 'auto') {
+    const direct = new Set<string>()
+    for (const { address, value } of inputs) {
+      if (!address.key || !address.cmsSource) continue
+      const [, , line, col] = address.key.split('/')
+      const { sheet } = address.cmsSource
+      const signal = cmsSignal(m.form, address.cmsSource, line, col, value.status === 'ok' ? value.value : null)
+      if (address.sheetRef?.source === 'cms' || signal === 'cms') detected.add(sheet)
+      if (signal === 'direct') direct.add(sheet)
+    }
+    if (detected.has('E-1')) detected.add('E')
+    for (const sheet of direct) detected.delete(sheet)
+  }
+  const projections = inputs.map(({ address }): Projected | undefined => {
+    if (!address.key || !address.cmsSource || m.projectionMode === 'direct') return
+    if (m.projectionMode !== 'cms' && address.sheetRef?.source !== 'cms' && !detected.has(address.cmsSource.sheet)) return
+    const [, , line, col] = address.key.split('/')
+    return projectCms(m.form, address.cmsSource, line, col)
+  })
+  const primaryKeys = new Set(projections.flatMap((p, index) =>
+    p && !p.fallback && inputs[index].value.status === 'ok' ? [p.key] : []))
+  inputs.forEach(({ address: a, value: vo }, index) => {
+    const projection = projections[index]
+    const preserveFallback = a.key && projection?.fallback && primaryKeys.has(projection.key)
+    const key = preserveFallback ? a.key!.replace(/^([^/]+)\/([^/]+)/, '$1/$2-CMS') : projection?.key ?? a.key
     const raw = { ...a.raw, value: vo.status === 'ok' ? vo.value : null }
-    if (!a.key) return rows.push({ index, raw, key: null, value: null, status: a.sheetRef && !a.sheetRef.inGrid ? 'skipped' : 'error', message: a.error, known: false })
-    if (vo.status !== 'ok') return rows.push({ index, raw, key: a.key, value: null, status: 'error', message: vo.status === 'missing' ? 'Value missing' : `Value ${vo.status}`, known: false })
-    const def = lookupCell(m.form, a.key)
-    const kind: Kind | null = def?.kind ?? opts.unknownKind ?? null
-    if (!kind) return rows.push({ index, raw, key: a.key, value: vo.value, status: 'unknown', message: 'Unknown address — choose an explicit kind to retain', known: false })
-    if (vo.value === '' && kind !== 'text') return rows.push({ index, raw, key: a.key, value: null, kind, status: 'error', message: 'Empty value', known: !!def })
-    const cv = detectConverter(kind, vo.raw)
-    if ('error' in cv) return rows.push({ index, raw, key: a.key, value: vo.value, kind, status: 'error', message: cv.error, known: !!def })
-    if (cells.has(a.key)) return rows.push({ index, raw, key: a.key, value: cv.value, kind, status: 'duplicate', message: `Duplicate canonical key ${a.key}`, known: !!def })
+    const sheet = key?.split('/')[0] ?? a.sheetRef?.sheet
+    if (!key) return rows.push({ index, raw, sheet, key: null, value: null, status: 'error', message: a.error, known: false })
+    if (vo.status !== 'ok') return rows.push({ index, raw, sheet, key, value: null, status: 'error', message: vo.status === 'missing' ? 'Value missing' : `Value ${vo.status}`, known: false })
+    const def = lookupCell(m.form, key)
+    const headerIdentifier = /^(?:S\/I(?:-CMS)?\/007\.00|S-2\/I\/002\.00)\/002\.00$/.test(key)
+    const kind: Kind | null = def?.kind ?? (opts.unknownKind === undefined
+      ? headerIdentifier ? 'text' : inferKind(vo.value)
+      : opts.unknownKind)
+    if (!kind) return rows.push({ index, raw, sheet, key, value: vo.value, status: 'skipped', message: 'Non-catalog cell skipped', known: false })
+    if (vo.value === '' && kind !== 'text') return rows.push({ index, raw, sheet, key, value: null, kind, status: 'error', message: 'Empty value', known: !!def })
+    const coord = projection?.conv === 'linecode' ? normalizeCoord(vo.value) : null
+    const cv = coord
+      ? { conv: { type: 'linecode' as const, implied: /^\d{5}$/.test(vo.value) }, value: coord }
+      : detectConverter(kind, vo.raw)
+    if ('error' in cv) return rows.push({ index, raw, sheet, key, value: vo.value, kind, status: 'error', message: cv.error, known: !!def })
+    if (cells.has(key)) return rows.push({ index, raw, sheet, key, value: cv.value, kind, status: 'duplicate', message: `Duplicate canonical key ${key}`, known: !!def })
     const writable = def?.role !== 'derived' && vo.node
     if (writable) {
       const other = targets.get(writable)
-      if (other) errors.push(`Shared writable target for ${other} and ${a.key}`)
-      targets.set(writable, a.key)
+      if (other) errors.push(`Shared writable target for ${other} and ${key}`)
+      targets.set(writable, key)
     }
-    const [sheet, part, line, col] = a.key.split('/')
-    cells.set(a.key, { sheet, part, line, col, kind, role: def?.role ?? 'input', value: cv.value })
-    if (writable) binding.push({ key: a.key, kind, locator: locatorOf(vo.owner, writable.nodeType === 2 ? (writable as Attr) : undefined), original: vo.raw, value: cv.value, conv: cv.conv })
-    rows.push({ index, raw, key: a.key, value: cv.value, kind, status: 'mapped', message: def?.role === 'derived' ? 'Source snapshot · recalculated in worksheets' : undefined, known: !!def })
+    const [targetSheet, part, line, col] = key.split('/')
+    cells.set(key, { sheet: targetSheet, part, line, col, kind, role: def?.role ?? 'input', value: cv.value })
+    if (writable) binding.push({ key, kind, locator: locatorOf(vo.owner, writable.nodeType === 2 ? (writable as Attr) : undefined, indices), original: vo.raw, value: cv.value, conv: cv.conv })
+    rows.push({ index, raw, sheet, key, value: cv.value, kind, status: 'mapped', message: def?.role === 'derived' ? 'Source snapshot · recalculated in worksheets' : def ? projection?.note : 'Retained outside the catalog', known: !!def })
   })
   const dups = rows.filter((r) => r.status === 'duplicate').map((r) => r.key!)
   if (dups.length) errors.push(`${dups.length} duplicate canonical key(s): ${[...new Set(dups)].slice(0, 5).join(', ')}`)
@@ -662,20 +825,98 @@ export interface HeaderGuess {
 }
 
 const HEADER_HINTS: [keyof Header, RegExp][] = [
-  ['ccn', /^(ccn|prvdr_?num|provider_?(number|num|ccn)|provnum)$/i],
-  ['providerName', /^(provider_?name|prvdr_?name|facility_?name|hospital_?name)$/i],
-  ['fyb', /^(fyb|fy_?(begin|bgn|start)(_?dt|_?date)?|period_?(begin|start))$/i],
-  ['fye', /^(fye|fy_?(end)(_?dt|_?date)?|period_?end)$/i],
-  ['state', /^(state|state_?cd|state_?code)$/i],
-  ['mac', /^(mac|mac_?(number|num|id)|contractor_?(number|num))$/i],
+  ['ccn', /^(ccn|prvdrnum|provider(?:number|num|ccn|id)|provnum)$/],
+  ['providerName', /^(?:provider|prvdr|facility|hospital|report|rpt|entity|org|legal)name$|^dba$/],
+  ['fyb', /^(?:fyb|(?:fy|fiscalyear|period|costreport|rpt|year)?(?:begin|bgn|start|from)(?:dt|date)?)$/],
+  ['fye', /^(?:fye|(?:fy|fiscalyear|period|costreport|rpt|year)?(?:end|to)(?:dt|date)?)$/],
+  ['state', /^(?:provider|facility)?state(?:cd|code|name)?$/],
+  ['mac', /^(?:mac|medicareintermediary|intermediary|fi|contractor)(?:number|num|id|code)?$/],
 ]
+
+const fieldName = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '')
+const HEADER_NODE = /(?:header|report|provider|facility|hospital|metadata|identification)/
+
+function* metadata(doc: Document): Generator<{ name: string; value: string; context: string }> {
+  const walker = doc.createTreeWalker(doc.documentElement, 1)
+  for (let node: Node | null = walker.currentNode; node; node = walker.nextNode()) {
+    const el = node as Element
+    const tag = fieldName(el.localName)
+    const context = tag + fieldName(el.parentElement?.localName ?? '')
+    const attrs = new Map(Array.from(el.attributes, (a) => [fieldName(a.localName), a.value]))
+    const leaf = !hasElementChild(el)
+    if (['field', 'item', 'property'].includes(tag)) {
+      const children = new Map(Array.from(el.children).filter((c) => !hasElementChild(c)).map((c) => [fieldName(c.localName), c.textContent ?? '']))
+      const name = attrs.get('name') ?? attrs.get('key') ?? attrs.get('id') ?? children.get('name') ?? children.get('key') ?? children.get('id')
+      const value = attrs.get('value') ?? children.get('value') ?? (leaf ? el.textContent : null)
+      if (name && value) {
+        yield { name: fieldName(name), value, context: 'metadata' }
+        continue
+      }
+    }
+    for (const [name, value] of attrs) yield { name, value, context }
+    if (leaf && el.textContent) yield { name: tag, value: el.textContent, context }
+  }
+}
 
 function toIsoLoose(v: string): string | null {
   const s = v.trim()
-  if (isIsoDate(s)) return s
-  const m = /^([0-9]{2})\/([0-9]{2})\/([0-9]{4})$/.exec(s) ?? /^([0-9]{2})([0-9]{2})([0-9]{4})$/.exec(s)
-  return m && isIsoDate(`${m[3]}-${m[1]}-${m[2]}`) ? `${m[3]}-${m[1]}-${m[2]}` : null
+  const iso = /^(\d{4}-\d{2}-\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(s)?.[1]
+  if (iso) return isIsoDate(iso) ? iso : null
+  const date = (year: string, month: string, day: string) => {
+    const y = year.length === 2 ? String(Number(year) + (Number(year) >= 70 ? 1900 : 2000)) : year
+    const result = `${y}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
+    return isIsoDate(result) ? result : null
+  }
+  const mdy = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4}|\d{2})$/.exec(s)
+    ?? /^(\d{2})(\d{2})(\d{4})$/.exec(s)
+  const ymd = /^([12]\d{3})(\d{2})(\d{2})$/.exec(s)
+  const compact = (ymd && date(ymd[1], ymd[2], ymd[3])) || (mdy && date(mdy[3], mdy[1], mdy[2]))
+  if (compact) return compact
+  const julian = /^([12]\d{3})(\d{3})$/.exec(s)
+  if (julian && Number(julian[2]) > 0) {
+    const day = new Date(Date.UTC(Number(julian[1]), 0, Number(julian[2])))
+    return day.getUTCFullYear() === Number(julian[1]) ? day.toISOString().slice(0, 10) : null
+  }
+  const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.toLowerCase().split(' ')
+  const written = /^([a-z]{3})[a-z]*\.? +([0-9]{1,2}),? +([0-9]{4})$/i.exec(s)
+  return written ? date(written[3], String(months.indexOf(written[1].toLowerCase()) + 1), written[2]) : null
 }
+
+const FORM_FIELD = /^(?:cms|medicare|report|costreport)?form(?:number|num|id|code|type)?$|^reporttype$/
+const formIn = (value: string): Form | null => {
+  const code = /(?:^|[^0-9])(2552|2540)[ _-]*10(?:[^0-9]|$)/.exec(value)?.[1]
+  return code === '2552' ? 'CMS-2552-10' : code === '2540' ? 'CMS-2540-10' : null
+}
+
+export function detectReportForm(doc: Document, fileName: string): Form | null {
+  const worksheetForms = new Set<Form>()
+  for (const { name, value, context } of metadata(doc)) {
+    if (FORM_FIELD.test(name) || (context.startsWith('form') && /^(number|code|id)$/.test(name))) {
+      const form = formIn(value)
+      if (form) return form
+    }
+    if (/^(?:wkshtcd|worksheetcode|sheet|worksheet)$/.test(name)) {
+      const code = value.trim().toUpperCase()
+      if (/^(?:E00A18A|D00A185)$/.test(code)) worksheetForms.add('CMS-2552-10')
+      if (code === 'E00A181') worksheetForms.add('CMS-2540-10')
+    }
+  }
+  return formIn(doc.documentElement.localName) ?? formIn(fileName)
+    ?? (worksheetForms.size === 1 ? [...worksheetForms][0] : null)
+}
+
+const STATES = new Map(Object.entries({
+  AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado',
+  CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii',
+  ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana',
+  ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi',
+  MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey',
+  NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma',
+  OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota',
+  TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington',
+  WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming', AS: 'American Samoa', GU: 'Guam',
+  MP: 'Northern Mariana Islands', PR: 'Puerto Rico', VI: 'Virgin Islands',
+}).map(([code, name]) => [fieldName(name), code]))
 
 export function dayAfterPriorYearEnd(fye: string): string | null {
   if (!isIsoDate(fye)) return null
@@ -687,7 +928,7 @@ export function dayAfterPriorYearEnd(fye: string): string | null {
 }
 
 /** Editable metadata: document fields first, then the filename convention, then labelled assumptions. */
-export function inferHeader(doc: Document, fileName: string, form: Form, cells: Cell[] = []): HeaderGuess {
+export function inferHeader(doc: Document, fileName: string, form: Form, cells: Cell[] = [], formOverride?: Form): HeaderGuess {
   const sources: HeaderGuess['sources'] = {}
   const conflicts: string[] = []
   const h: Partial<Header> = {}
@@ -696,34 +937,57 @@ export function inferHeader(doc: Document, fileName: string, form: Form, cells: 
     ;(h as Record<string, string>)[k] = v
     sources[k] = src
   }
-  // Document scan: attributes and leaf text with header-like names (outside the record grid).
-  const walker = doc.createTreeWalker(doc.documentElement, 1)
-  for (let n: Node | null = walker.currentNode; n; n = walker.nextNode()) {
-    const el = n as Element
-    for (const a of Array.from(el.attributes)) for (const [k, re] of HEADER_HINTS) if (re.test(a.localName)) setIf(k, normalizeHeaderValue(k, a.value), 'document')
-    if (!hasElementChild(el)) for (const [k, re] of HEADER_HINTS) if (re.test(el.localName)) setIf(k, normalizeHeaderValue(k, el.textContent ?? ''), 'document')
+  let genericName: string | undefined
+  let fiscalYear: string | undefined
+  for (const { name, value, context } of metadata(doc)) {
+    for (const [key, pattern] of HEADER_HINTS) {
+      if (pattern.test(name)) setIf(key, normalizeHeaderValue(key, value), 'document')
+    }
+    if (HEADER_NODE.test(context) && /^(name|title|description)$/.test(name) && value.trim()) genericName ??= value.trim()
+    if (/^(?:fy|fiscalyear)$/.test(name)) {
+      setIf('fye', toIsoLoose(value), 'document')
+      fiscalYear ??= /^(?:FY\s*)?([12]\d{3})$/i.exec(value.trim())?.[1]
+    }
   }
-  const cell = (key: string) => cells.find((c) => keyOf(c) === key)?.value ?? null
-  setIf('providerName', cell('S-2/I/003.00/001.00'), 'document')
-  setIf('ccn', cell('S-2/I/003.00/002.00'), 'document')
-  setIf('fyb', cell('S-2/I/020.00/001.00'), 'document')
-  setIf('fye', cell('S-2/I/020.00/002.00'), 'document')
-  const ni = parseFileName(fileName)
-  if (ni) {
-    if (h.ccn && h.ccn !== ni.ccn) conflicts.push(`File name CCN ${ni.ccn} ≠ document ${h.ccn}`)
-    if (h.fye && h.fye !== ni.fye) conflicts.push(`File name FYE ${ni.fye} ≠ document ${h.fye}`)
-    setIf('ccn', ni.ccn, 'filename')
-    setIf('fye', isIsoDate(ni.fye) ? ni.fye : null, 'filename')
-    setIf('status', ni.status, 'filename')
+  const keyed = new Map(cells.map((c) => [keyOf(c), c.value]))
+  const fromCell = (key: keyof Header, ...addresses: string[]) => {
+    for (const address of addresses) setIf(key, normalizeHeaderValue(key, keyed.get(address) ?? ''), 'document')
   }
+  fromCell('providerName', 'S-2/I/003.00/001.00', 'S-2/I/001.00/001.00', 'S-2/I/002.00/001.00')
+  setIf('providerName', genericName, 'document')
+  fromCell('ccn', 'S-2/I/003.00/002.00')
+  fromCell('fyb', 'S-2/I/020.00/001.00')
+  fromCell('fye', 'S-2/I/020.00/002.00')
+  fromCell('mac', 'S/I/007.00/002.00', 'S/I-CMS/007.00/002.00')
+  fromCell('state', 'S-2/I/002.00/002.00')
+
+  const stem = fileName.split(/[\\/]/).pop()!.replace(/\.(?:mcrx|xml|zip)$/i, '')
+  const convention = parseFileName(fileName)
+  const ccnPattern = /(?<!\d)(?:\d{2}-\d{4}|\d{6})(?!\d)/g
+  const datePattern = /(?<!\d)(?:\d{4}-\d{2}-\d{2}|\d{1,2}-\d{1,2}-\d{4}|\d{7,8})(?!\d)/g
+  const fileDates = [...stem.matchAll(datePattern)].map(([value]) => toIsoLoose(value)).filter((v): v is string => !!v)
+  const fileCcn = convention?.ccn ?? [...stem.matchAll(ccnPattern)].map(([value]) => normalizeHeaderValue('ccn', value))[0]
+  const fileFye = (convention ? toIsoLoose(convention.fye) : null) ?? fileDates.at(-1)
+  if (fileCcn && h.ccn && h.ccn !== fileCcn) conflicts.push(`File name CCN ${fileCcn} ≠ document ${h.ccn}`)
+  if (fileFye && h.fye && h.fye !== fileFye) conflicts.push(`File name FYE ${fileFye} ≠ document ${h.fye}`)
+  setIf('ccn', fileCcn, 'filename')
+  setIf('fyb', fileDates.length > 1 ? fileDates[0] : null, 'filename')
+  setIf('fye', fileFye, 'filename')
+  setIf('status', convention?.status ?? /(?:^|[^a-z0-9])([AF]0)(?:[^a-z0-9]|$)/i.exec(stem)?.[1].toUpperCase(), 'filename')
+  fiscalYear ??= /(?:^|[^a-z0-9])FY[ _-]*([12]\d{3})(?!\d)/i.exec(stem)?.[1]
+  if (fiscalYear) setIf('fye', `${fiscalYear}-12-31`, 'assumption')
   if (!h.fyb && h.fye) setIf('fyb', dayAfterPriorYearEnd(h.fye), 'assumption')
+  const cleanName = stem.replace(datePattern, ' ').replace(ccnPattern, ' ')
+    .replace(/(?:CMS[ _-]*)?(?:2552|2540)[ _-]*10|\bFY[ _-]*[12]\d{3}|(?:^|[_. -])[AF]0(?=$|[_. -])/gi, ' ')
+    .replace(/[_.-]+/g, ' ').replace(/\s+/g, ' ').trim()
+  if (/[a-z]/i.test(cleanName)) setIf('providerName', cleanName, 'filename')
   const root = doc.documentElement
   setIf('status', 'A0', 'default')
   setIf('vendor', `Adaptive XML import (${root.localName})`, 'default')
   setIf('vendorVersion', root.getAttribute('version') ?? '1', 'default')
   setIf('rulePack', 'v2025.1', 'default')
   const header: Header = {
-    ccn: h.ccn ?? '', form, fyb: h.fyb ?? '', fye: h.fye ?? '', mac: h.mac ?? '', vendor: h.vendor!, vendorVersion: h.vendorVersion!,
+    ccn: h.ccn ?? '', form: formOverride ?? detectReportForm(doc, fileName) ?? form, fyb: h.fyb ?? '', fye: h.fye ?? '', mac: h.mac ?? '', vendor: h.vendor!, vendorVersion: h.vendorVersion!,
     status: h.status as 'A0' | 'F0', providerName: h.providerName ?? '', state: h.state ?? '', rulePack: h.rulePack!,
   }
   return { header, sources, conflicts }
@@ -733,9 +997,9 @@ function normalizeHeaderValue(k: keyof Header, v: string): string | null {
   const s = v.trim()
   if (!s) return null
   if (k === 'fyb' || k === 'fye') return toIsoLoose(s)
-  if (k === 'ccn') return /^[0-9]{6}$/.test(s) ? s : null
+  if (k === 'ccn') return /^\d{2}-?\d{4}$/.test(s) ? s.replace('-', '') : null
   if (k === 'mac') return /^[0-9]{5}$/.test(s) ? s : null
-  if (k === 'state') return /^[A-Za-z]{2}$/.test(s) ? s.toUpperCase() : null
+  if (k === 'state') return /^[A-Za-z]{2}$/.test(s) ? s.toUpperCase() : STATES.get(fieldName(s)) ?? null
   return s
 }
 
@@ -852,6 +1116,7 @@ export interface MappingProfile {
   form: Form
   group: string
   coordMode: CoordMode
+  projectionMode?: ProjectionMode
   selectors: Record<MapRole, Selector | null>
   partMap?: Record<string, string>
   savedAt: string
@@ -871,6 +1136,7 @@ export function validateProfile(x: unknown): x is MappingProfile {
   if (p.version !== PROFILE_VERSION || typeof p.name !== 'string' || !/^xfp1:[0-9a-f]{64}$/.test(p.fingerprint)) return false
   if (p.form !== 'CMS-2552-10' && p.form !== 'CMS-2540-10') return false
   if (typeof p.group !== 'string' || !['auto', 'decimal', 'implied'].includes(p.coordMode)) return false
+  if (p.projectionMode !== undefined && !PROJECTION_MODES.includes(p.projectionMode)) return false
   if (!p.selectors || typeof p.selectors !== 'object') return false
   for (const r of ROLES) {
     const s = p.selectors[r]
@@ -900,6 +1166,7 @@ export function profilesFor(fingerprint: string): MappingProfile[] {
 export function profileFromMapping(name: string, fingerprint: string, m: Mapping): MappingProfile {
   return {
     version: 1, name, fingerprint, form: m.form, group: m.group, coordMode: m.coordMode,
+    ...(m.projectionMode ? { projectionMode: m.projectionMode } : {}),
     selectors: { worksheet: m.worksheet, line: m.line, col: m.col, value: m.value, part: m.part },
     ...(m.partMap && Object.keys(m.partMap).length ? { partMap: m.partMap } : {}),
     savedAt: new Date().toISOString(),
@@ -940,7 +1207,7 @@ export function mappingFromProfile(p: MappingProfile, d: Discovery): { mapping: 
     if (s && !g.fields.some((f) => selectorId(f.selector) === selectorId(s))) errors.push(`${r} selector ${selectorLabel(s)} not present in ${g.path}`)
   }
   if (errors.length) return { mapping: null, errors }
-  return { mapping: { group: p.group, form: p.form, coordMode: p.coordMode, ...p.selectors, ...(p.partMap ? { partMap: p.partMap } : {}) }, errors }
+  return { mapping: { group: p.group, form: p.form, coordMode: p.coordMode, projectionMode: p.projectionMode, ...p.selectors, ...(p.partMap ? { partMap: p.partMap } : {}) }, errors }
 }
 
 // ------------------------------------------------------------------ explorer helpers

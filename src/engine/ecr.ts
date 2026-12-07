@@ -342,8 +342,17 @@ export const PROJECTION_2552_10_2025365: ProjectionRule[] = [
   r3('G300000', 24, 1, k('G-3', '0', 3, 1), 'decimal', 'other net income'),
 ]
 
+export const ECR_PROJECTIONS: Record<Form, ProjectionRule[]> = {
+  'CMS-2552-10': PROJECTION_2552_10_2025365,
+  'CMS-2540-10': [h3('S000001', 4, 1, 'sourceStatus', 'text')],
+}
+
+export function matchesProjection(rule: ProjectionRule, code: string, line: string, col: string): boolean {
+  return rule.line === line && rule.col === col && (typeof rule.code === 'string' ? rule.code === code : rule.code.test(code))
+}
+
 export function findRule(rules: ProjectionRule[], rec: EcrRecord): ProjectionRule | undefined {
-  return rules.find((r) => r.type === rec.type && r.line === rec.line && r.col === rec.colKey && (typeof r.code === 'string' ? r.code === rec.wkshtCd : r.code.test(rec.wkshtCd)))
+  return rules.find((r) => r.type === rec.type && matchesProjection(r, rec.wkshtCd, rec.line, rec.colKey))
 }
 
 export interface MappedRecord {
@@ -426,9 +435,7 @@ export function ecrToReport(file: EcrFile, opts: EcrImportOptions = {}): EcrImpo
     for (const record of [...file.labels, ...file.data]) unmapped.push({ record, reason: 'Unsupported specification revision' })
     return base
   }
-  const rules = form === 'CMS-2552-10' ? PROJECTION_2552_10_2025365 : [
-    h3('S000001', 4, 1, 'sourceStatus', 'text'),
-  ]
+  const rules = ECR_PROJECTIONS[form]
   const identity = opts.identity ?? form !== 'CMS-2552-10'
   base.projection = form === 'CMS-2552-10' ? `CMS-2552-10 field projection (spec 2025365)${identity ? ' + identity fallback' : ''}` : 'CMS-2540-10 catalog coordinate projection · review mapped cells'
   const hdr: Partial<Record<keyof Header | 'sourceStatus', string>> = {}

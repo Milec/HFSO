@@ -1,0 +1,139 @@
+<?xml version='1.0' encoding='utf-8'?>
+<CostReport xmlns="urn:hfso:cost-report:1" version="1">
+  <Header ccn="100001" providerName="Cypress Valley Medical Center" form="CMS-2552-10" fyb="2025-01-01" fye="2025-12-31" state="CA" mac="01112" status="A0" vendor="HFSO fixture" vendorVersion="1.0" rulePack="v2025.1" />
+  <Worksheet id="A" part="0">
+    <Cell line="005.00" col="001.00" kind="text" role="input">Administrative and general</Cell>
+    <Cell line="005.00" col="002.00" kind="decimal" role="input">600000</Cell>
+    <Cell line="005.00" col="003.00" kind="decimal" role="input">400000</Cell>
+    <Cell line="005.00" col="004.00" kind="decimal" role="derived">1000000</Cell>
+    <Cell line="005.00" col="005.00" kind="decimal" role="derived">0</Cell>
+    <Cell line="005.00" col="006.00" kind="decimal" role="derived">1000000</Cell>
+    <Cell line="005.00" col="007.00" kind="decimal" role="derived">-50000</Cell>
+    <Cell line="005.00" col="008.00" kind="decimal" role="derived">950000</Cell>
+    <Cell line="030.00" col="001.00" kind="text" role="input">Routine inpatient</Cell>
+    <Cell line="030.00" col="002.00" kind="decimal" role="input">1450000</Cell>
+    <Cell line="030.00" col="003.00" kind="decimal" role="input">550000</Cell>
+    <Cell line="030.00" col="004.00" kind="decimal" role="derived">2000000</Cell>
+    <Cell line="030.00" col="005.00" kind="decimal" role="derived">-100000</Cell>
+    <Cell line="030.00" col="006.00" kind="decimal" role="derived">1900000</Cell>
+    <Cell line="030.00" col="007.00" kind="decimal" role="derived">0</Cell>
+    <Cell line="030.00" col="008.00" kind="decimal" role="derived">1900000</Cell>
+    <Cell line="060.00" col="001.00" kind="text" role="input">Ancillary services</Cell>
+    <Cell line="060.00" col="002.00" kind="decimal" role="input">680000</Cell>
+    <Cell line="060.00" col="003.00" kind="decimal" role="input">320000</Cell>
+    <Cell line="060.00" col="004.00" kind="decimal" role="derived">1000000</Cell>
+    <Cell line="060.00" col="005.00" kind="decimal" role="derived">100000</Cell>
+    <Cell line="060.00" col="006.00" kind="decimal" role="derived">1100000</Cell>
+    <Cell line="060.00" col="007.00" kind="decimal" role="derived">0</Cell>
+    <Cell line="060.00" col="008.00" kind="decimal" role="derived">1100000</Cell>
+  </Worksheet>
+  <Worksheet id="A-6" part="0">
+    <Cell line="001.00" col="001.00" kind="text" role="input">030.00</Cell>
+    <Cell line="001.00" col="002.00" kind="text" role="input">060.00</Cell>
+    <Cell line="001.00" col="003.00" kind="decimal" role="input">100000</Cell>
+    <Cell line="001.00" col="004.00" kind="text" role="input">Move ancillary salaries recorded in routine care</Cell>
+  </Worksheet>
+  <Worksheet id="A-8" part="0">
+    <Cell line="001.00" col="001.00" kind="text" role="input">005.00</Cell>
+    <Cell line="001.00" col="002.00" kind="decimal" role="input">-50000</Cell>
+    <Cell line="001.00" col="003.00" kind="text" role="input">GL workpaper ADJ-01 removes nonallowable administrative costs</Cell>
+  </Worksheet>
+  <Worksheet id="B" part="I">
+    <Cell line="005.00" col="001.00" kind="decimal" role="derived">950000</Cell>
+    <Cell line="005.00" col="002.00" kind="decimal" role="derived">-950000</Cell>
+    <Cell line="005.00" col="003.00" kind="decimal" role="derived">0</Cell>
+    <Cell line="030.00" col="001.00" kind="decimal" role="derived">1900000</Cell>
+    <Cell line="030.00" col="002.00" kind="decimal" role="derived">570000</Cell>
+    <Cell line="030.00" col="003.00" kind="decimal" role="derived">2470000</Cell>
+    <Cell line="060.00" col="001.00" kind="decimal" role="derived">1100000</Cell>
+    <Cell line="060.00" col="002.00" kind="decimal" role="derived">380000</Cell>
+    <Cell line="060.00" col="003.00" kind="decimal" role="derived">1480000</Cell>
+  </Worksheet>
+  <Worksheet id="B-1" part="0">
+    <Cell line="030.00" col="001.00" kind="decimal" role="input">60</Cell>
+    <Cell line="060.00" col="001.00" kind="decimal" role="input">40</Cell>
+  </Worksheet>
+  <Worksheet id="C" part="I">
+    <Cell line="060.00" col="001.00" kind="decimal" role="derived">1480000</Cell>
+    <Cell line="060.00" col="002.00" kind="decimal" role="input">3000000</Cell>
+    <Cell line="060.00" col="003.00" kind="decimal" role="derived">0.493333</Cell>
+  </Worksheet>
+  <Worksheet id="D" part="I">
+    <Cell line="060.00" col="001.00" kind="decimal" role="input">600000</Cell>
+    <Cell line="060.00" col="002.00" kind="decimal" role="derived">295999.80</Cell>
+    <Cell line="060.00" col="003.00" kind="decimal" role="derived">295999.80</Cell>
+  </Worksheet>
+  <Worksheet id="E" part="A">
+    <Cell line="001.00" col="001.00" kind="decimal" role="input">1600000</Cell>
+    <Cell line="002.00" col="001.00" kind="decimal" role="input">40000</Cell>
+    <Cell line="003.00" col="001.00" kind="decimal" role="derived">26000.00</Cell>
+    <Cell line="004.00" col="001.00" kind="decimal" role="input">0.08</Cell>
+    <Cell line="005.00" col="001.00" kind="decimal" role="input">5500</Cell>
+    <Cell line="006.00" col="001.00" kind="decimal" role="derived">0.251875</Cell>
+    <Cell line="007.00" col="001.00" kind="decimal" role="input">0.03</Cell>
+    <Cell line="008.00" col="001.00" kind="decimal" role="derived">12000</Cell>
+    <Cell line="009.00" col="001.00" kind="decimal" role="derived">60000</Cell>
+    <Cell line="010.00" col="001.00" kind="decimal" role="input">10</Cell>
+    <Cell line="011.00" col="001.00" kind="decimal" role="input">120</Cell>
+    <Cell line="012.00" col="001.00" kind="decimal" role="derived">71168.68</Cell>
+    <Cell line="013.00" col="001.00" kind="decimal" role="input">1890000</Cell>
+    <Cell line="014.00" col="001.00" kind="decimal" role="derived">2065168.48</Cell>
+    <Cell line="015.00" col="001.00" kind="decimal" role="derived">175168.48</Cell>
+    <Cell line="016.00" col="001.00" kind="decimal" role="derived">295999.80</Cell>
+    <Cell line="017.00" col="001.00" kind="decimal" role="input">0.00001</Cell>
+  </Worksheet>
+  <Worksheet id="G" part="0">
+    <Cell line="001.00" col="001.00" kind="decimal" role="input">22000000</Cell>
+    <Cell line="002.00" col="001.00" kind="decimal" role="input">9000000</Cell>
+    <Cell line="003.00" col="001.00" kind="decimal" role="input">12950000</Cell>
+    <Cell line="004.00" col="001.00" kind="decimal" role="derived">50000</Cell>
+  </Worksheet>
+  <Worksheet id="G-2" part="0">
+    <Cell line="001.00" col="001.00" kind="decimal" role="input">8100000</Cell>
+    <Cell line="001.00" col="002.00" kind="decimal" role="input">3600000</Cell>
+  </Worksheet>
+  <Worksheet id="G-3" part="0">
+    <Cell line="001.00" col="001.00" kind="decimal" role="derived">4500000</Cell>
+    <Cell line="002.00" col="001.00" kind="decimal" role="derived">4000000</Cell>
+    <Cell line="003.00" col="001.00" kind="decimal" role="input">80000</Cell>
+    <Cell line="004.00" col="001.00" kind="decimal" role="derived">580000</Cell>
+  </Worksheet>
+  <Worksheet id="MEDICAID" part="STATE">
+    <Cell line="001.00" col="001.00" kind="text" role="input">CA-DEMO</Cell>
+    <Cell line="002.00" col="001.00" kind="decimal" role="input">8000</Cell>
+    <Cell line="003.00" col="001.00" kind="decimal" role="input">700000</Cell>
+    <Cell line="004.00" col="001.00" kind="decimal" role="input">700000</Cell>
+    <Cell line="005.00" col="001.00" kind="decimal" role="input">160000</Cell>
+    <Cell line="006.00" col="001.00" kind="decimal" role="input">32000000</Cell>
+    <Cell line="007.00" col="001.00" kind="decimal" role="input">31000000</Cell>
+    <Cell line="008.00" col="001.00" kind="decimal" role="input">200000</Cell>
+    <Cell line="009.00" col="001.00" kind="decimal" role="derived">605333.10</Cell>
+    <Cell line="010.00" col="001.00" kind="decimal" role="derived">1000000</Cell>
+    <Cell line="011.00" col="001.00" kind="decimal" role="derived">100000</Cell>
+    <Cell line="012.00" col="001.00" kind="decimal" role="derived">345333.10</Cell>
+    <Cell line="013.00" col="001.00" kind="text" role="input">CA-DEMO workpaper 01</Cell>
+    <Cell line="014.00" col="001.00" kind="decimal" role="input">800000</Cell>
+    <Cell line="015.00" col="001.00" kind="decimal" role="input">0</Cell>
+  </Worksheet>
+  <Worksheet id="S" part="I">
+    <Cell line="001.00" col="001.00" kind="boolean" role="input">false</Cell>
+    <Cell line="001.00" col="002.00" kind="decimal" role="derived">175168.48</Cell>
+  </Worksheet>
+  <Worksheet id="S-2" part="I">
+    <Cell line="003.00" col="001.00" kind="text" role="input">Cypress Valley Medical Center</Cell>
+    <Cell line="003.00" col="002.00" kind="text" role="input">100001</Cell>
+    <Cell line="003.00" col="003.00" kind="text" role="input">41740</Cell>
+    <Cell line="003.00" col="004.00" kind="text" role="input">1</Cell>
+    <Cell line="003.00" col="005.00" kind="date" role="input">2007-10-01</Cell>
+    <Cell line="003.00" col="007.00" kind="text" role="input">P</Cell>
+    <Cell line="020.00" col="001.00" kind="date" role="input">2025-01-01</Cell>
+    <Cell line="020.00" col="002.00" kind="date" role="input">2025-12-31</Cell>
+  </Worksheet>
+  <Worksheet id="S-3" part="I">
+    <Cell line="001.00" col="001.00" kind="decimal" role="input">120</Cell>
+    <Cell line="001.00" col="002.00" kind="decimal" role="input">32000</Cell>
+    <Cell line="001.00" col="003.00" kind="decimal" role="input">9800</Cell>
+    <Cell line="001.00" col="004.00" kind="decimal" role="input">8000</Cell>
+    <Cell line="001.00" col="005.00" kind="decimal" role="input">5400</Cell>
+  </Worksheet>
+</CostReport>

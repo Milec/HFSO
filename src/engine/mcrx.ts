@@ -310,7 +310,7 @@ export function exportReportBytes(report: CostReport, originalDom: Document | nu
 export type Loaded =
   | { type: 'cost-report'; name: string; bytes: Uint8Array; text: string; dom: Document; parsed: ParsedReport; zipped: boolean; notices: string[]; nameInfo: NameInfo | null }
   | { type: 'audit'; name: string; bytes: Uint8Array; text: string; dom: Document; zipped: boolean; notices: string[] }
-  | { type: 'unsupported'; name: string; bytes: Uint8Array; text: string; reason: string; zipped: boolean; notices: string[]; root?: string; dom?: Document }
+  | { type: 'unsupported'; name: string; bytes: Uint8Array; text: string; reason: string; zipped: boolean; notices: string[]; root: string; dom: Document }
 
 /** Load bytes: ZIP detection by signature, safe decoding, adapter selection by root namespace/local name/version. */
 export function loadBytes(name: string, bytes: Uint8Array): Loaded {

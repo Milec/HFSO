@@ -1,4 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { looksLikeEcr, parseEcr, type EcrFile } from '../engine/ecr'
+import type { SourceSidecar } from '../engine/xmlMapper'
+import { isZip, LIMITS } from '../engine/zip'
 import { keyOf, parseKey } from '../engine/address'
 import { calculate, type CalcResult, type SnfSensitivityInput } from '../engine/calc'
 import { type Ack, type EditFinding, pruneAcks, runEdits } from '../engine/edits'
@@ -12,7 +15,16 @@ import { SAMPLES } from '../data/samples'
 
 export type ViewId = 'worksheets' | 'workbench' | 'updates' | 'compliance' | 'auditor'
 
+export type Inspection = { id: string } & (Extract<Loaded, { type: 'unsupported' }> | {
+  type: 'ecr'; name: string; bytes: Uint8Array; text: string; file: EcrFile
+})
+
+type ReportSource =
+  | { kind: 'xml-mapper'; sidecar: SourceSidecar; zipped: boolean }
+  | { kind: 'ecr'; inspection: Extract<Inspection, { type: 'ecr' }> }
+
 export interface DocState {
+  source?: ReportSource
   id: string
   fileName: string
   report: CostReport
@@ -46,7 +58,7 @@ let seq = 0
 const uid = () => `d${Date.now().toString(36)}${(seq++).toString(36)}`
 const now = () => new Date().toISOString().replace('T', ' ').slice(0, 19)
 
-function makeDoc(l: Extract<Loaded, { type: 'cost-report' }>): DocState {
+function makeDoc(l: Omit<Extract<Loaded, { type: 'cost-report' }>, 'dom'> & { dom: Document | null }): DocState {
   const r = l.parsed.report
   return {
     id: uid(), fileName: l.name, report: r,
@@ -63,7 +75,7 @@ function useWorkspaceState() {
   const [view, setView] = useState<ViewId>('worksheets')
   const [selection, setSelection] = useState<Selection>({ sheet: 'S', part: 'I' })
   const [customPacks, setCustomPacks] = useState<RulePack[]>([])
-  const [inspection, setInspection] = useState<Extract<Loaded, { type: 'unsupported' }> | null>(null)
+  const [inspection, setInspection] = useState<Inspection | null>(null)
   const [pendingOverlay, setPendingOverlay] = useState<{ name: string; text: string; dom: Document } | null>(null)
   const [toasts, setToasts] = useState<Toast[]>([])
   const [dismissedUpdate, setDismissedUpdate] = useState<string | null>(null)
@@ -137,6 +149,18 @@ function useWorkspaceState() {
     (name: string, bytes: Uint8Array): boolean => {
       let l: Loaded
       try {
+        if (bytes.length > LIMITS.uploadBytes) throw new Error('Upload exceeds the 20 MiB limit')
+        if (!isZip(bytes)) {
+          const decoder = new TextDecoder('windows-1252')
+          const prefix = decoder.decode(bytes.subarray(0, 60))
+          const ecrName = /(?:\.ecr?|^EC[0-9]{6}\.[0-9]{2}[A-Z][0-9A-Z])$/i.test(name)
+          if (looksLikeEcr(prefix) || (ecrName || /\.txt$/i.test(name)) && !/^\s*</.test(prefix)) {
+            const text = decoder.decode(bytes)
+            setInspection({ id: uid(), type: 'ecr', name, bytes, text, file: parseEcr(text, name) })
+            setView('workbench')
+            return true
+          }
+        }
         l = loadBytes(name, bytes)
       } catch (e) {
         const err = e as Error & { details?: string[] }
@@ -157,26 +181,31 @@ function useWorkspaceState() {
         toast('ok', `Loaded audit overlay ${name}; review it in the Auditor tab.`)
         return true
       }
-      setInspection(l)
+      setInspection({ ...l, id: uid() })
       setView('workbench')
-      toast('warn', `${name}: unsupported format — opened for inspection only.`)
+      toast('ok', `Opened ${name} in the XML mapper.`)
       return true
     },
     [toast],
   )
 
-  const openReport = useCallback((name: string, report: CostReport, notices: string[]) => {
-    const d: DocState = {
-      ...makeDoc({ type: 'cost-report', name, bytes: new Uint8Array(), text: '', dom: null as unknown as Document, parsed: { report, issues: [], unknownCells: [] }, zipped: false, notices, nameInfo: null }),
+  const openReport = useCallback((name: string, report: CostReport, notices: string[], source?: ReportSource) => {
+    const d = makeDoc({ type: 'cost-report', name, bytes: new Uint8Array(), text: '', dom: null, parsed: { report, issues: [], unknownCells: [] }, zipped: false, notices, nameInfo: null })
+    if (source) {
+      const input = source.kind === 'xml-mapper' ? source.sidecar : source.inspection
+      d.source = source
+      d.original = { ...d.original, bytes: input.bytes, text: input.text, zipped: source.kind === 'xml-mapper' && source.zipped }
+      setInspection(null)
+      setSelection({ sheet: 'S', part: 'I' })
+      setView('worksheets')
     }
-    d.original = { ...d.original, dom: null }
     setDocs((ds) => [...ds, d])
     setActiveId(d.id)
   }, [])
 
   const openSample = useCallback((id: string) => {
     const s = SAMPLES.find((x) => x.id === id)!
-    const existing = docs.find((d) => d.fileName === s.name)
+    const existing = s.kind === 'mcrx' ? docs.find((d) => d.fileName === s.name) : undefined
     if (existing) {
       setActiveId(existing.id)
       return true

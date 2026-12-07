@@ -131,6 +131,14 @@ describe('ECR primitives and wire-format diagnostics', () => {
     expect(bad.diagnostics.some((d) => /lowercase/.test(d.message))).toBe(true)
   })
 
+  it('keeps unsupported revisions inspectable without applying a coordinate crosswalk', () => {
+    const file = parseEcr(ECR.replace('2025365\r\n', '2024366\r\n'))
+    const imp = ecrToReport(file)
+    expect(imp.report).toBeNull()
+    expect(imp.unmapped).toHaveLength(file.labels.length + file.data.length)
+    expect(imp.headerErrors).toEqual(['No verified projection for CMS-2552-10 specification 2024366'])
+  })
+
   it('reports invalid widths and coordinates with row and byte positions', () => {
     const lines = ECR.split('\r\n').filter(Boolean)
     const f = parseEcr([lines[0], rec('3', 'A000000', 'X5', '', '1', '', num('5')), lines[2] + ' '.repeat(40)].join('\r\n'))
@@ -163,6 +171,8 @@ describe('CMS-2540-10 SNF crosswalk', () => {
     const t7 = '1' + ' '.repeat(10) + ' 7' + ' '.repeat(7) + '09:15'
     const lines = [
       hdr, t7,
+      rec('2', 'A000000', '5', '', '0', '', '05001ST LABEL'),
+      rec('3', 'S000001', '4', '', '1', '', alpha('2')),
       rec('3', 'S200001', '3', '', '1', '', alpha('CYPRESS VALLEY SKILLED NURSING')),
       rec('3', 'S200001', '20', '', '1', '', alpha('01/01/2025')),
       rec('3', 'S200001', '20', '', '2', '', alpha('12/31/2025')),
@@ -176,6 +186,7 @@ describe('CMS-2540-10 SNF crosswalk', () => {
     const f = parseEcr(lines.join('\r\n') + '\r\n')
     expect(f.header!.form).toBe('CMS-2540-10')
     expect(f.header!.creationTime).toBe('09:15')
+    expect(f.labels[0]).toMatchObject({ costCenterCode: '0500', value: '1ST LABEL' })
     expect(f.diagnostics.filter((d) => d.level === 'error')).toEqual([])
     const imp = ecrToReport(f)
     const r = imp.report!
@@ -189,7 +200,8 @@ describe('CMS-2540-10 SNF crosswalk', () => {
     expect(why.D00A191).toMatch(/program kept separate/)
     expect(why.E00A192).toMatch(/program kept separate/)
     expect(why.Z999999).toMatch(/Unknown WKSHT_CD/)
-    expect(imp.mapped.every((m) => m.provenance === 'identity')).toBe(true)
+    expect(imp.sourceStatus).toBe('2')
+    expect(imp.mapped.filter((m) => m.key).every((m) => m.provenance === 'identity')).toBe(true)
     expect(imp.headerErrors).toContain('Header mac "" must be five digits')
   })
 })

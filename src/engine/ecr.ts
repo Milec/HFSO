@@ -146,19 +146,20 @@ export function parseEcr(text: string, name = 'upload.ecr'): EcrFile {
   let inTrailer = false
   physical.forEach((raw, i) => {
     const row = i + 1
+    const t = raw[0]
+    if (t === '4') {
+      if (!out.header) diagnostics.push({ level: 'error', row, message: 'Type 4 integrity record precedes the Type 1 header' })
+      out.counts.type4++
+      inTrailer = true
+      out.trailer.push({ row, raw })
+      return
+    }
     if (raw.length > 60) diagnostics.push({ level: 'error', row, byte: 61, message: `Record is ${raw.length} bytes; the maximum is 60` })
     const bad = /[^\x20-\x7e]/.exec(raw)
     if (bad) diagnostics.push({ level: 'error', row, byte: bad.index + 1, message: 'Unexpected non-printable or non-ASCII byte' })
     if (/[a-z]/.test(raw)) lowercaseRows++
-    const t = raw[0]
     if (raw.trim() === '') {
       diagnostics.push({ level: 'warning', row, message: 'Blank record skipped' })
-      return
-    }
-    if (t === '4') {
-      out.counts.type4++
-      inTrailer = true
-      out.trailer.push({ row, raw })
       return
     }
     if (inTrailer) diagnostics.push({ level: 'error', row, message: `Type ${t} record after the Type 4 integrity trailer (out of order)` })
@@ -169,15 +170,9 @@ export function parseEcr(text: string, name = 'upload.ecr'): EcrFile {
     }
     if (t === '2' || t === '3') {
       if (!out.header) diagnostics.push({ level: 'error', row, message: 'Data record precedes the Type 1 header record 1' })
-      const rec = parseType23(raw, row, t, diagnostics)
-      if (!rec) return
-      if (t === '2') {
-        out.counts.type2++
-        out.labels.push(rec)
-      } else {
-        out.counts.type3++
-        out.data.push(rec)
-      }
+      out.counts[t === '2' ? 'type2' : 'type3']++
+      const rec = parseType23(raw, row, t, diagnostics, out.header?.form)
+      if (rec) (t === '2' ? out.labels : out.data).push(rec)
       return
     }
     out.counts.other++
@@ -218,7 +213,7 @@ function parseType1(raw: string, row: number, out: EcrFile) {
     const specDate = f(52, 58)
     if (!julianToIso(specDate)) d.push({ level: 'error', row, byte: 52, message: `Specification date "${specDate}" is not a valid YYYYDDD date` })
     else if (form && !SUPPORTED_SPEC_DATES[form].includes(specDate))
-      d.push({ level: 'warning', row, byte: 52, message: `Specification date ${specDate} is not a verified ${form} revision (${SUPPORTED_SPEC_DATES[form].join(', ')}); records are parsed with the nearest verified layout` })
+      d.push({ level: 'warning', row, byte: 52, message: `Specification date ${specDate} is not a verified ${form} revision (${SUPPORTED_SPEC_DATES[form].join(', ')}); parsed for inspection using the available layout` })
     out.header = {
       row, raw, reserved: f(2, 11), ccn, fybJulian, fyeJulian, fyb, fye, formDigit, form, vendorCode: f(38, 40), equipment,
       softwareVersion: f(42, 44), createdJulian, created, specDate, creationTime: null, continuation: [],
@@ -241,7 +236,7 @@ function parseType1(raw: string, row: number, out: EcrFile) {
   }
 }
 
-function parseType23(raw: string, row: number, t: '2' | '3', d: EcrDiagnostic[]): EcrRecord | null {
+function parseType23(raw: string, row: number, t: '2' | '3', d: EcrDiagnostic[], form?: Form | null): EcrRecord | null {
   if (raw.length < 21) {
     d.push({ level: 'error', row, byte: raw.length + 1, message: `Type ${t} record is ${raw.length} bytes; coordinates and payload need at least 21` })
     return null
@@ -263,8 +258,8 @@ function parseType23(raw: string, row: number, t: '2' | '3', d: EcrDiagnostic[])
   if (t === '2') {
     // Worksheet A labels: Hospital code 21–25 + label 26–60 (SNF code 21–24 + label 25–60); other headings left-aligned at 21.
     const isACenter = base.wkshtCd === 'A000000' && col === '000.00'
-    const codeWidth = isACenter && /^[0-9]{5}/.test(payload) ? 5 : isACenter && /^[0-9]{4}/.test(payload) ? 4 : 0
-    return { ...base, valueType: 'label', value: payload.slice(codeWidth).trim(), ...(codeWidth ? { costCenterCode: payload.slice(0, codeWidth) } : {}) }
+    const codeWidth = isACenter && form ? (form === 'CMS-2540-10' ? 4 : 5) : 0
+    return { ...base, valueType: 'label', value: payload.slice(codeWidth).trim(), ...(codeWidth ? { costCenterCode: payload.slice(0, codeWidth).trim() } : {}) }
   }
   const field = raw.slice(20, 36), rest = raw.slice(36)
   if (field.length === 16 && field[15] !== ' ' && NUMERIC_FIELD_RE.test(field) && rest.trim() === '') {
@@ -426,9 +421,16 @@ export function ecrToReport(file: EcrFile, opts: EcrImportOptions = {}): EcrImpo
     for (const r of [...file.labels, ...file.data]) unmapped.push({ record: r, reason: 'No supported header' })
     return base
   }
-  const rules = form === 'CMS-2552-10' ? PROJECTION_2552_10_2025365 : []
+  if (!SUPPORTED_SPEC_DATES[form].includes(h.specDate)) {
+    base.headerErrors.push(`No verified projection for ${form} specification ${h.specDate}`)
+    for (const record of [...file.labels, ...file.data]) unmapped.push({ record, reason: 'Unsupported specification revision' })
+    return base
+  }
+  const rules = form === 'CMS-2552-10' ? PROJECTION_2552_10_2025365 : [
+    h3('S000001', 4, 1, 'sourceStatus', 'text'),
+  ]
   const identity = opts.identity ?? form !== 'CMS-2552-10'
-  base.projection = form === 'CMS-2552-10' ? `CMS-2552-10 field projection (spec 2025365)${identity ? ' + identity fallback' : ''}` : 'CMS-2540-10 identity projection (unverified; review every mapped cell)'
+  base.projection = form === 'CMS-2552-10' ? `CMS-2552-10 field projection (spec 2025365)${identity ? ' + identity fallback' : ''}` : 'CMS-2540-10 catalog coordinate projection · review mapped cells'
   const hdr: Partial<Record<keyof Header | 'sourceStatus', string>> = {}
   const cells = new Map<string, Cell>()
   const take = (rec: EcrRecord) => {
@@ -485,8 +487,9 @@ export function ecrToReport(file: EcrFile, opts: EcrImportOptions = {}): EcrImpo
   if (s2ccn !== null && s2ccn !== h.ccn) diagnostics.push({ level: 'warning', message: `S-2 CCN ${s2ccn} ≠ Type 1 CCN ${h.ccn}` })
   if (s2fyb !== null && h.fyb && s2fyb !== h.fyb) diagnostics.push({ level: 'warning', message: `S-2 FYB ${s2fyb} ≠ Type 1 FYB ${h.fyb}` })
   if (s2fye !== null && h.fye && s2fye !== h.fye) diagnostics.push({ level: 'warning', message: `S-2 FYE ${s2fye} ≠ Type 1 FYE ${h.fye}` })
+  const decreases = new Map(file.data.filter((r) => r.col === '008.00').map((r) => [`${r.wkshtCd}/${r.line}`, r]))
   for (const inc of file.data.filter((r) => /^A600[0-9A-Z][A-Z]0$/.test(r.wkshtCd) && r.col === '004.00')) {
-    const dec = file.data.find((r) => r.wkshtCd === inc.wkshtCd && r.line === inc.line && r.col === '008.00')
+    const dec = decreases.get(`${inc.wkshtCd}/${inc.line}`)
     if (dec && wireNumeric(dec.value) !== null && wireNumeric(inc.value) !== null && !new D(wireNumeric(dec.value)!).eq(new D(wireNumeric(inc.value)!)))
       diagnostics.push({ level: 'error', row: dec.row, message: `A-6 ${inc.wkshtCd} L${inc.line}: decrease salary ${dec.value} ≠ increase salary ${inc.value}` })
   }

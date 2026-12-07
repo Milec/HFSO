@@ -624,20 +624,20 @@ export function stageMapping(d: Discovery, m: Mapping, opts: StageOptions = {}):
     const def = lookupCell(m.form, a.key)
     const kind: Kind | null = def?.kind ?? opts.unknownKind ?? null
     if (!kind) return rows.push({ index, raw, key: a.key, value: vo.value, status: 'unknown', message: 'Unknown address — choose an explicit kind to retain', known: false })
-    if (def?.role === 'derived') return rows.push({ index, raw, key: a.key, value: vo.value, kind, status: 'skipped', message: 'Derived cell — source value kept as snapshot only; recalculated', known: true })
     if (vo.value === '' && kind !== 'text') return rows.push({ index, raw, key: a.key, value: null, kind, status: 'error', message: 'Empty value', known: !!def })
     const cv = detectConverter(kind, vo.raw)
     if ('error' in cv) return rows.push({ index, raw, key: a.key, value: vo.value, kind, status: 'error', message: cv.error, known: !!def })
     if (cells.has(a.key)) return rows.push({ index, raw, key: a.key, value: cv.value, kind, status: 'duplicate', message: `Duplicate canonical key ${a.key}`, known: !!def })
-    if (vo.node) {
-      const other = targets.get(vo.node)
+    const writable = def?.role !== 'derived' && vo.node
+    if (writable) {
+      const other = targets.get(writable)
       if (other) errors.push(`Shared writable target for ${other} and ${a.key}`)
-      targets.set(vo.node, a.key)
+      targets.set(writable, a.key)
     }
     const [sheet, part, line, col] = a.key.split('/')
     cells.set(a.key, { sheet, part, line, col, kind, role: def?.role ?? 'input', value: cv.value })
-    if (vo.node) binding.push({ key: a.key, kind, locator: locatorOf(vo.owner, vo.node.nodeType === 2 ? (vo.node as Attr) : undefined), original: vo.raw, value: cv.value, conv: cv.conv })
-    rows.push({ index, raw, key: a.key, value: cv.value, kind, status: 'mapped', known: !!def })
+    if (writable) binding.push({ key: a.key, kind, locator: locatorOf(vo.owner, writable.nodeType === 2 ? (writable as Attr) : undefined), original: vo.raw, value: cv.value, conv: cv.conv })
+    rows.push({ index, raw, key: a.key, value: cv.value, kind, status: 'mapped', message: def?.role === 'derived' ? 'Source snapshot · recalculated in worksheets' : undefined, known: !!def })
   })
   const dups = rows.filter((r) => r.status === 'duplicate').map((r) => r.key!)
   if (dups.length) errors.push(`${dups.length} duplicate canonical key(s): ${[...new Set(dups)].slice(0, 5).join(', ')}`)
@@ -760,7 +760,7 @@ export function buildMappedReport(staged: Staged, header: Header): { report: Cos
   if (!staged.cells.length) errors.push('No mapped cells to import')
   if (errors.length) return { report: null, errors }
   const base: CostReport = { version: 1, header, cells: staged.cells.map((c) => ({ ...c })) }
-  return { report: setHeader(base, {}), errors: [] }
+  return { report: setHeader(base, header), errors: [] }
 }
 
 export function makeSidecar(fileName: string, bytes: Uint8Array, text: string, dom: Document, d: Discovery, staged: Staged, form: Form): SourceSidecar {
@@ -877,7 +877,7 @@ export function validateProfile(x: unknown): x is MappingProfile {
     if (s !== null && !isSelector(s)) return false
     if (r !== 'part' && s === null) return false
   }
-  if (p.partMap !== undefined && (typeof p.partMap !== 'object' || !Object.values(p.partMap).every((v) => typeof v === 'string' && PART_RE.test(v)))) return false
+  if (p.partMap !== undefined && (p.partMap === null || typeof p.partMap !== 'object' || !Object.values(p.partMap).every((v) => typeof v === 'string' && PART_RE.test(v)))) return false
   return true
 }
 

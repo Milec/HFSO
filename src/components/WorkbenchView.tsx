@@ -1,14 +1,16 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { detectDrift, withDerived } from '../engine/calc'
-import { importHcris, inspectEcr, parsePortableCsv, hcrisReports } from '../engine/fallback'
+import { importHcris, parsePortableCsv, hcrisReports } from '../engine/fallback'
 import { baseDigest } from '../engine/mcax'
 import { serializeReport, suggestFileName } from '../engine/mcrx'
 import { cloneReport, setHeader } from '../engine/report'
 import { FORMS, type Form, type Header } from '../engine/types'
 import { SAMPLES } from '../data/samples'
 import { useWs } from '../state/workspace'
-import { exportEdits, exportMcrx, exportOriginal, exportPortable } from './exports'
-import { Badge, Button, cx, download, DropZone, Empty, FilePick, Panel, Tabs, Td, Th, readFile } from './ui'
+import { exportEdits, exportMcrx, exportOriginal, exportPatchedXml, exportPortable } from './exports'
+import { EcrPanel } from './EcrPanel'
+import { XmlMapperPanel } from './XmlMapperPanel'
+import { Button, cx, download, DropZone, Empty, FilePick, Panel, Tabs, Td, Th, readFile } from './ui'
 
 export function WorkbenchView() {
   const ws = useWs()
@@ -24,9 +26,9 @@ export function WorkbenchView() {
       <div className="mx-auto max-w-[1400px] space-y-3">
         <div className="grid gap-3 lg:grid-cols-[1fr_1fr]">
           <DropZone onFiles={onFiles} className="flex flex-col items-center justify-center gap-2 p-5 text-center">
-            <div className="text-sm font-semibold text-slate-700">Drag &amp; drop .mcrx · .mcax · .xml · .zip</div>
+            <div className="text-sm font-semibold text-slate-700">Drag &amp; drop .mcrx · .mcax · .xml · .zip · ECR / EC</div>
             <div className="text-[11px] text-slate-500">ZIP detected by signature (one XML entry, CRC-verified, 20 MiB / 40 MiB / 64 entries / depth 64 limits). UTF-8 or BOM-marked UTF-16. DTDs rejected.</div>
-            <FilePick accept=".mcrx,.mcax,.xml,.zip" onFile={(f) => onFiles([f])} variant="primary">
+            <FilePick accept=".mcrx,.mcax,.xml,.zip,.ecr,.ec" onFile={(f) => onFiles([f])} variant="primary">
               Choose file…
             </FilePick>
           </DropZone>
@@ -37,9 +39,9 @@ export function WorkbenchView() {
                   <div className="text-xs font-semibold text-ink-800">{s.label}</div>
                   <div className="mono truncate text-[10px] text-slate-500">{s.name}</div>
                   <div className="mt-1.5 flex gap-1">
-                    {s.kind === 'mcrx' ? (
+                    {s.kind !== 'csv' ? (
                       <Button variant="primary" onClick={() => ws.openSample(s.id)}>
-                        Open
+                        {s.kind === 'ecr' ? 'Preview ECR' : 'Open'}
                       </Button>
                     ) : (
                       <Button onClick={() => ws.setView('auditor')} disabled={!doc}>
@@ -57,9 +59,10 @@ export function WorkbenchView() {
         </div>
 
         {inspection && (
-          <Panel title={`Unsupported format inspection — ${inspection.name}`} actions={<><Button onClick={() => download(inspection.name, inspection.bytes)}>Download original bytes</Button><Button variant="ghost" onClick={() => ws.setInspection(null)}>Close</Button></>}>
-            <div className="mb-2 rounded border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs text-amber-900">{inspection.reason}</div>
-            <XmlViewer text={inspection.text} />
+          <Panel title={`${inspection.type === 'ecr' ? 'CMS ECR preview' : 'Adaptive XML import'} — ${inspection.name}`} actions={<><Button onClick={() => download(inspection.name, inspection.bytes)}>Download original bytes</Button><Button variant="ghost" onClick={() => ws.setInspection(null)}>Close</Button></>}>
+            {inspection.type === 'ecr'
+              ? <EcrPanel key={inspection.id} source={inspection} raw={<XmlViewer text={inspection.text} />} />
+              : <XmlMapperPanel key={inspection.id} source={inspection} raw={<XmlViewer text={inspection.text} />} />}
           </Panel>
         )}
 
@@ -72,13 +75,15 @@ export function WorkbenchView() {
               onChange={setTab}
               tabs={[
                 { id: 'meta', label: 'Metadata & Export' },
-                { id: 'xml', label: 'Raw XML Inspector' },
+                { id: 'xml', label: doc.source?.kind === 'ecr' ? 'CMS ECR Inspector' : 'Raw XML Inspector' },
                 { id: 'drift', label: `Drift detection (${detectDrift(doc.report, calc!).length})` },
                 { id: 'fallback', label: 'CSV · HCRIS · ECR fallback' },
               ]}
             />
-            {tab === 'meta' && <MetaPanel />}
-            {tab === 'xml' && <XmlPanel />}
+            {tab === 'meta' && <MetaPanel key={doc.id} />}
+            {tab === 'xml' && (doc.source?.kind === 'ecr'
+              ? <Panel title="Imported CMS ECR"><EcrPanel key={doc.id} source={doc.source.inspection} readOnly raw={<XmlViewer text={doc.original.text} />} /></Panel>
+              : <XmlPanel key={doc.id} />)}
             {tab === 'drift' && <DriftPanel />}
             {tab === 'fallback' && <FallbackPanel />}
           </>
@@ -93,6 +98,7 @@ function MetaPanel() {
   const ws = useWs()
   const doc = ws.doc!
   const h = doc.report.header
+  const [patchErrors, setPatchErrors] = useState<string[]>([])
   const digest = useMemo(() => baseDigest(doc.report), [doc.report])
   const fields: [keyof Header, string][] = [
     ['providerName', 'Provider name'], ['ccn', 'CCN'], ['form', 'Form'], ['fyb', 'FYB'], ['fye', 'FYE'], ['mac', 'MAC'], ['state', 'State'],
@@ -131,7 +137,7 @@ function MetaPanel() {
             </tr>
             <tr>
               <td className="py-0.5 text-slate-500">Container</td>
-              <td className="py-0.5">{doc.original.zipped ? 'ZIP-wrapped XML' : doc.original.dom ? 'Plain XML' : 'Generated in workspace'} · {doc.report.cells.length} cells · {doc.original.unknownCells.length} uninterpreted</td>
+              <td className="py-0.5">{doc.source?.kind === 'ecr' ? 'CMS fixed-width ECR' : doc.original.zipped ? 'ZIP-wrapped XML' : doc.original.dom || doc.source?.kind === 'xml-mapper' ? 'Plain XML' : 'Generated in workspace'} · {doc.report.cells.length} cells · {doc.original.unknownCells.length} uninterpreted</td>
             </tr>
           </tbody>
         </table>
@@ -153,6 +159,7 @@ function MetaPanel() {
           <div className="flex flex-wrap gap-1.5">
             <Button variant="primary" onClick={() => exportMcrx(doc, ws.calc!)}>Export workspace .mcrx</Button>
             <Button onClick={() => exportMcrx(doc, ws.calc!, true)}>Export as ZIP</Button>
+            {doc.source?.kind === 'xml-mapper' && <Button onClick={() => setPatchErrors(exportPatchedXml(doc))}>Export patched XML (.mcrx)</Button>}
             <Button onClick={() => exportOriginal(doc)} disabled={!doc.original.bytes.length}>Original bytes</Button>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -161,8 +168,11 @@ function MetaPanel() {
             <Button onClick={() => exportEdits(doc, ws.findings, 'json')}>Edit report JSON</Button>
           </div>
           <p className="text-[11px] text-slate-500">
-            Workspace export clones the imported DOM, patches header and cells by address, refreshes known derived cells from recalculation and retains unknown nodes, comments and extensions. Status is retained.
+            {doc.source?.kind === 'xml-mapper'
+              ? 'Patched XML writes edits to mapped values in the original structure. Workspace export includes the current worksheet calculation and header.'
+              : 'Workspace export includes the current calculation and report status.'}
           </p>
+          {patchErrors.length > 0 && <ul role="alert" className="text-red-800">{patchErrors.map((error) => <li key={error}>{error}</li>)}</ul>}
           <div className="border-t border-slate-200 pt-2">
             {h.status === 'A0' ? (
               <Button variant="accent" onClick={snapshot}>Create F0 filing snapshot…</Button>
@@ -288,7 +298,6 @@ function FallbackPanel() {
   const doc = ws.doc
   const [form, setForm] = useState<Form>(doc?.report.header.form ?? 'CMS-2552-10')
   const [errors, setErrors] = useState<string[]>([])
-  const [ecr, setEcr] = useState<ReturnType<typeof inspectEcr> | null>(null)
   const [hcris, setHcris] = useState<{ rpt: string; nmrc: string; alpha: string }>({ rpt: '', nmrc: '', alpha: '' })
   const [rec, setRec] = useState('')
   const meta: Header = doc
@@ -357,25 +366,10 @@ function FallbackPanel() {
           <p className="text-[11px] text-slate-500">Implied two decimals on line/column codes; versioned CMS-2552-10 demo dictionary. Public releases are analytical imports.</p>
         </div>
       </Panel>
-      <Panel title="CMS ECR (fixed-width) — raw inspection">
-        <div className="space-y-2 text-xs">
-          <FilePick accept=".ecr,.txt,.ECR" onFile={async (f) => setEcr(inspectEcr(new TextDecoder().decode(await readFile(f))))}>
-            Inspect ECR file…
-          </FilePick>
-          {ecr && (
-            <>
-              <div className="rounded border border-amber-300 bg-amber-50 p-2 text-[11px] text-amber-900">{ecr.message}</div>
-              <div className="flex flex-wrap gap-1">
-                {Object.entries(ecr.recordTypes).map(([t, n]) => (
-                  <Badge key={t}>
-                    {t || '∅'}: {n}
-                  </Badge>
-                ))}
-              </div>
-              <pre className="mono max-h-40 overflow-auto rounded bg-slate-950 p-2 text-[10px] text-slate-200">{ecr.lines.slice(0, 200).map((l) => `${String(l.no).padStart(4)}  ${l.text}`).join('\n')}</pre>
-            </>
-          )}
-        </div>
+      <Panel title="CMS ECR / EC (fixed-width)">
+        <FilePick onFile={async (f) => ws.openBytes(f.name, await readFile(f))}>
+          Preview ECR file…
+        </FilePick>
       </Panel>
     </div>
   )

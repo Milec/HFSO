@@ -1,0 +1,14 @@
+ccn,account,department,description,expense_type,debit,credit
+100001,5100,ADM,Administration and finance payroll,salary,600000.00,0.00
+100001,6110,ADM,Administrative expense before vendor refund,other,410000.00,0.00
+100001,6111,ADM,Administrative vendor refund,other,0.00,10000.00
+100001,5100,ROUT,Inpatient nursing and support payroll,salary,1450000.00,0.00
+100001,6130,ROUT,Inpatient unit supplies and contracts,other,550000.00,0.00
+100001,5100,ANC,Ancillary department payroll,salary,680000.00,0.00
+100001,6160,ANC,Ancillary supplies and contracted services,other,320000.00,0.00
+105001,5100,ADM,SNF administrative payroll,salary,180000.00,0.00
+105001,6110,ADM,SNF administration and insurance,other,120000.00,0.00
+105001,5100,ROUT,SNF routine nursing payroll,salary,850000.00,0.00
+105001,6130,ROUT,SNF routine resident care supplies,other,350000.00,0.00
+105001,5100,ANC,SNF therapy and ancillary payroll,salary,130000.00,0.00
+105001,6160,ANC,SNF ancillary supplies and services,other,70000.00,0.00

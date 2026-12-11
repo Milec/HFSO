@@ -442,9 +442,12 @@ export function ecrToReport(file: EcrFile, opts: EcrImportOptions = {}): EcrImpo
       const layout = cmsWorksheetForCode(form, rec.wkshtCd, rec.line)
       if (!layout) return
       const col = pad(rec.colKey)
-      const heading = rec.type === '2' && rec.wkshtCd === layout.headingCode
+      // Type 2 column headings (B10000*, H11002*, O61002*) label the matching component instance's columns.
+      const heading = rec.type === '2' && !!layout.headingCode && rec.wkshtCd.endsWith('*')
       const label = rec.type === '2' && col === '000.00'
-      const part = heading ? `${layout.part}-HEADING` : label ? `${layout.part}-LABEL` : cmsSourcePart(form, layout, rec.wkshtCd)
+      const source = cmsSourcePart(form, layout, rec.wkshtCd)
+      const instance = source === `${layout.part}-CMS` ? layout.part : source
+      const part = heading ? `${instance}-HEADING` : label ? `${instance}-LABEL` : source
       const key = k(layout.sheet, part, rec.line, col)
       if (cells.has(key)) return
       const field = layout.columns.find((column) => cmsColumn(layout.sheet, column) === col)

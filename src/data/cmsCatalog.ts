@@ -1,5 +1,5 @@
 import { pad } from '../engine/address'
-import { A6_RE, decodeWkshtCd } from '../engine/cmsWorksheets'
+import { A6_RE, decodeWkshtCd, headingDataCode } from '../engine/cmsWorksheets'
 import type { Form, Kind } from '../engine/types'
 
 interface Field {
@@ -68,21 +68,33 @@ export function cmsColumn(sheet: string, col: CmsColumn): string {
   return col.col
 }
 
+/**
+ * Catalog layout for a seven-character indicator: the worksheet's own code, a listed variant, its Type 2 heading code,
+ * or any component/program instance that decodes (Chapter 40 Table 2) to the same sheet and part.
+ */
 export function cmsWorksheetForCode(form: Form, code: string, line: string): CmsWorksheet | undefined {
   const sheets = cmsCatalogFor(form).worksheets
   if (form === 'CMS-2552-10' && code === 'G200000')
     return sheets.find((s) => s.sheet === 'G-2' && s.part === (line < '029.00' ? 'I' : 'II'))
   if (A6_RE.test(code)) return sheets.find((s) => s.sheet === 'A-6')
+  const decoded = decodeWkshtCd(form, code)
   return sheets.find((s) => s.cmsCode === code || s.headingCode === code || s.cmsCodeVariants?.includes(code))
-    ?? sheets.find((s) => {
-      const decoded = decodeWkshtCd(form, code)
-      return decoded?.sheet === s.sheet && decoded.part === s.part
-    })
+    ?? sheets.find((s) => s.cmsCode === headingDataCode(code))
+    ?? sheets.find((s) => decoded?.sheet === s.sheet && decoded.part === s.part)
 }
 
-export function cmsSourcePart(form: Form, sheet: CmsWorksheet, code?: string): string {
-  const primary = code === sheet.cmsCode || code === sheet.headingCode
+/** True when the indicator is the layout's own primary code (its records live in `<part>-CMS`). */
+export function isPrimaryCmsCode(form: Form, sheet: CmsWorksheet, code?: string): boolean {
+  return code === sheet.cmsCode || code === sheet.headingCode
     || (code === 'A6000A0' && sheet.sheet === 'A-6')
     || (form === 'CMS-2552-10' && code === 'G200000' && sheet.sheet === 'G-2')
-  return `${sheet.part}-CMS${code && !primary ? `-${code}` : ''}`
+}
+
+/**
+ * Storage part for a source indicator: `<part>-CMS` for the primary code, `<part>-CMS-<code>` for every other
+ * component, program, page or organ instance. Type 2 headings of an instance use the instance's data indicator.
+ */
+export function cmsSourcePart(form: Form, sheet: CmsWorksheet, code?: string): string {
+  const data = code && !isPrimaryCmsCode(form, sheet, code) ? headingDataCode(code) : code
+  return `${sheet.part}-CMS${data && !isPrimaryCmsCode(form, sheet, data) ? `-${data}` : ''}`
 }

@@ -455,7 +455,7 @@ export function ecrToReport(file: EcrFile, opts: EcrImportOptions = {}): EcrImpo
       const conv = kind && convert(KIND_CONV[kind], rec)
       const value = conv && 'value' in conv ? conv.value : rec.value
       const cell: Cell = { sheet: layout.sheet, part, line: rec.line, col, value,
-        kind: conv && 'value' in conv ? kind! : rec.valueType === 'numeric' ? 'decimal' : 'text', role: 'input' }
+        kind: conv && 'value' in conv ? kind! : rec.valueType === 'numeric' && isDecimalLexical(value) ? 'decimal' : 'text', role: 'input' }
       cells.set(key, cell)
       return cell
     }
@@ -471,12 +471,21 @@ export function ecrToReport(file: EcrFile, opts: EcrImportOptions = {}): EcrImpo
       const part = cmsSourcePart(form, layout, rec.wkshtCd)
       cell.cmsKey = k(layout.sheet, part === layout.part + '-CMS' ? layout.part : part, rec.line, rec.colKey)
     }
+    const retainedRows = new Set<number>()
     for (let i = unmapped.length - 1; i >= 0; i--) {
       const { record } = unmapped[i]
       const cell = keepSource(record)
       if (!cell) continue
+      retainedRows.add(record.row)
       unmapped.splice(i, 1)
       mapped.push({ record, key: k(cell.sheet, cell.part, cell.line, cell.col), value: cell.value!, provenance: 'identity', note: 'CMS worksheet coordinate' })
+    }
+    // An analytical projection can collide or require a narrower format than CMS uses. The source cell
+    // remains available in the grid. Parser diagnostics, including duplicate source records, are separate.
+    for (const diagnostic of diagnostics) {
+      if (diagnostic.level !== 'error' || diagnostic.row === undefined || !retainedRows.has(diagnostic.row)) continue
+      diagnostic.level = 'warning'
+      diagnostic.message += '; CMS source coordinate retained'
     }
     mapped.sort((a, b) => a.record.row - b.record.row)
   }

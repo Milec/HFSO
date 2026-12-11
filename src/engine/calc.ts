@@ -132,7 +132,7 @@ export function calculate(report: CostReport, pack: RulePack, opts: CalcOptions 
     const c = normLine(inputText(cKey)), amt = inputDec(amtKey)
     // Filed A-8 lines without a Worksheet A reference (A-7 capital, A-8-1/A-8-2/A-8-3 transfers) or with an
     // out-of-model reference are validated by the CMS rules in edits.ts.
-    if ((projected(amtKey) || projected(cKey)) && (!c || outOfScope(c))) continue
+    if ((projected(amtKey) || projected(cKey)) && (!c || !centerLines.includes(c))) continue
     if (!c || !centerLines.includes(c)) {
       structural.push({ code: 'A8_ORPHAN', address: cKey, message: `A-8 line ${Number(ln)} references absent center "${c ?? ''}"`, values: { center: c } })
       continue

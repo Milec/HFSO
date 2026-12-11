@@ -55,7 +55,7 @@ export function cmsView(report: CostReport): CmsView {
     get: (sheet, part, line, col, instance = '') => groups.get(key(sheet, part, instance))?.get(`${line}/${col}`) ?? null,
     cells: (sheet, part, instance = '') => [...(groups.get(key(sheet, part, instance)) ?? new Map<string, string>())].map(([lc, v]) => [lc.slice(0, 6), lc.slice(7), v] as [string, string, string]),
     where: (sheet, part, line, col, instance = '') =>
-      homes.get(`${key(sheet, part, instance)}|${line}/${col}`) ?? `${sheet}/${instance ? `${part}-CMS-${instance}` : part}/${line}/${col}`,
+      homes.get(`${key(sheet, part, instance)}|${line}/${col}`) ?? `${sheet}/${part}-CMS${instance ? `-${instance}` : ''}/${line}/${col}`,
     instances: (sheet, part) => [...groups.keys()].filter((g) => g.startsWith(`${sheet}|${part}|`)).map((g) => g.split('|')[2]).sort(),
   }
 }

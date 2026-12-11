@@ -99,6 +99,20 @@ describe('HCRIS → ECR conversion', () => {
     expect(ecrToReport(file, { fullGrid: true }).diagnostics.filter((d) => d.level === 'error')).toEqual([])
   })
 
+  it('opens filed values that collide in the analytical projection or exceed its precision', () => {
+    const [rpt] = parseHcrisRpt(RPT)
+    const { text } = hcrisToEcr({ rpt, alpha: [], nmrc: [
+      { wkshtCd: 'A800000', line: '00100', col: '00200', value: '-36401' },
+      { wkshtCd: 'A800000', line: '03300', col: '00200', value: '-45080' },
+      { wkshtCd: 'E00A18A', line: '03501', col: '00100', value: '0.000000278' },
+    ] })
+    const imported = ecrToReport(parseEcr(text), { fullGrid: true })
+    expect(imported.diagnostics.map((d) => d.level)).toEqual(['warning', 'warning'])
+    expect(imported.unmapped).toEqual([])
+    expect(imported.mapped.map((m) => m.value)).toEqual(['-36401', '-45080', '0.000000278'])
+    expect(imported.report!.cells.find((c) => c.value === '0.000000278')?.kind).toBe('text')
+  })
+
   it.each([true, false])('reports an archive that is not an HCRIS release (native=%s)', async (native) => {
     const src: HcrisSource = { kind: 'zip', name: 'other.zip', zip: blob(zipSync({ 'readme.txt': strToU8('x') })) }
     await expect(readHcrisCatalog(src, { native })).rejects.toThrow(/no RPT\/ALPHA table/)

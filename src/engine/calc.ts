@@ -5,7 +5,8 @@ import { catalogFor, lookupCell, profileOf } from './catalog'
 import { canonical, D, dec, type Dec, round2, round6, sum, ZERO } from './decimal'
 import { rowLines } from './report'
 import type { RulePack, RateKey } from './rulepack'
-import type { CostReport } from './types'
+import { cmsView } from './cmsView'
+import type { Cell, CostReport } from './types'
 
 export interface Provenance {
   formula: string
@@ -58,7 +59,12 @@ export function calculate(report: CostReport, pack: RulePack, opts: CalcOptions 
 
   // Raw values for every cell (catalog role decides editability; derived snapshots are ignored as inputs).
   const raw = new Map<string, string | null>()
-  for (const c of report.cells) raw.set(k(c.sheet, c.part, c.line, c.col), c.value)
+  const cellAt = new Map<string, Cell>()
+  for (const c of report.cells) {
+    const key = k(c.sheet, c.part, c.line, c.col)
+    raw.set(key, c.value)
+    cellAt.set(key, c)
+  }
   const inputDec = (key: string): Dec | null => {
     const def = lookupCell(form, key)
     if (def && def.role !== 'input') return null
@@ -90,9 +96,18 @@ export function calculate(report: CostReport, pack: RulePack, opts: CalcOptions 
   }
   const incoming = new Map<string, Dec[]>(), outgoing = new Map<string, Dec[]>()
   const a6Deps = new Map<string, string[]>()
+  // Rows projected from a CMS filing may reference any Worksheet A line the filing reports. Those outside the
+  // engine's cost center model are out of scope for this calculation, not defects; CMS rules validate them.
+  const filedALines = cmsView(report).aLines
+  const projected = (key: string) => !!cellAt.get(key)?.cmsKey
+  const outOfScope = (line: string | null) => !!line && !centerLines.includes(line) && filedALines.has(line)
   for (const ln of rowLines(report, 'A-6', '0')) {
     const fromKey = k('A-6', '0', ln, 1), toKey = k('A-6', '0', ln, 2), amtKey = k('A-6', '0', ln, 3)
     const from = normLine(inputText(fromKey)), to = normLine(inputText(toKey)), amt = inputDec(amtKey)
+    if (projected(fromKey) || projected(toKey) || projected(amtKey)) {
+      // A filed reclassification line may carry only "other" cost (no salary amount) or out-of-model centers.
+      if (amt === null || amt.lte(0) || outOfScope(from) || outOfScope(to)) continue
+    }
     const problems: string[] = []
     if (amt === null || amt.lte(0)) problems.push('amount must be positive')
     if (from !== null && from === to) problems.push('self-transfer')
@@ -115,6 +130,9 @@ export function calculate(report: CostReport, pack: RulePack, opts: CalcOptions 
   for (const ln of rowLines(report, 'A-8', '0')) {
     const cKey = k('A-8', '0', ln, 1), amtKey = k('A-8', '0', ln, 2)
     const c = normLine(inputText(cKey)), amt = inputDec(amtKey)
+    // Filed A-8 lines without a Worksheet A reference (A-7 capital, A-8-1/A-8-2/A-8-3 transfers) or with an
+    // out-of-model reference are validated by the CMS rules in edits.ts.
+    if ((projected(amtKey) || projected(cKey)) && (!c || outOfScope(c))) continue
     if (!c || !centerLines.includes(c)) {
       structural.push({ code: 'A8_ORPHAN', address: cKey, message: `A-8 line ${Number(ln)} references absent center "${c ?? ''}"`, values: { center: c } })
       continue

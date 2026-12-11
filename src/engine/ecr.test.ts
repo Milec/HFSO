@@ -36,7 +36,7 @@ describe('CMS ECR fixed-width parser — sample_hospital_2552_10.ecr', () => {
   })
 
   it('counts Type 1–4 records and parses exact coordinates', () => {
-    expect(file.counts).toEqual({ type1: 2, type2: 8, type3: 56, type4: 0, other: 0 })
+    expect(file.counts).toEqual({ type1: 2, type2: 8, type3: 65, type4: 0, other: 0 })
     expect(file.diagnostics.filter((d) => d.level === 'error')).toEqual([])
     expect(file.diagnostics.some((d) => /No Type 4 integrity trailer/.test(d.message))).toBe(true)
     const sub = file.data.find((r) => r.wkshtCd === 'E00A18A' && r.lineBase === '035')!
@@ -95,7 +95,7 @@ describe('CMS ECR fixed-width parser — sample_hospital_2552_10.ecr', () => {
     expect(reasons.some((s) => s.startsWith('S000001 L001.00 C001.00'))).toBe(true)
     expect(reasons.some((s) => s.startsWith('A6000A0 L001.00 C001.00'))).toBe(true)
     expect(imp.labels).toHaveLength(8)
-    expect(imp.mapped.length + imp.unmapped.length).toBe(64)
+    expect(imp.mapped.length + imp.unmapped.length).toBe(73)
   })
 
   it('is bundled for one-click loading and detected by content', () => {

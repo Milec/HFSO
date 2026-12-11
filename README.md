@@ -4,6 +4,15 @@ HFSO is a client-side single-page prototype that mirrors selected Health Financi
 
 Gemini designed the project orchestration, Codex researched the workflows and wrote the documentation, and Claude engineered the prototype. See the [orchestration plan](ORCHESTRATION.md).
 
+## Try HFSO
+
+Open the [live HFSO workstation on GitHub Pages](https://milec.github.io/HFSO/).
+
+- **Load a real hospital report.** On the Welcome page, select **Real hospital (CMS-2552-10, public HCRIS)** and then **Import into Worksheets**. The sample reconstructs CentraState Medical Center's FY2025 report (CCN 310111) from public CMS data. All 5,508 worksheet records map into the Full CMS Grid.
+- **Convert another hospital report.** In **MCRX Workbench**, open the **HCRIS → ECR converter** and drop in the CMS hospital release ZIP or its RPT, NMRC, and ALPHA CSV files. Select **Read report list**, choose a report, then select **Convert & preview ECR** to open it or **Download .ecr** to save it. The converter runs in your browser. [CMS hospital cost report downloads](https://www.cms.gov/data-research/statistics-trends-and-reports/cost-reports/hospital-2010-form)
+
+The Full CMS Grid covers all 753 worksheet indicators observed in FY2025 HCRIS, including component and payer variants. Imported hospital reports use a subset of CMS acceptance edits on the original worksheet coordinates. Reconstructed ECR files are for analysis.
+
 ## Workstation views
 
 | View | What you can do |
@@ -26,9 +35,9 @@ npm run build      # Type-check and build dist/
 npm run preview    # Serve the production build locally
 ```
 
-Open the URL Vite prints. Stop the development server with Ctrl+C before running the remaining commands in the same terminal. Open a bundled report in **MCRX Workbench** to try the workstation. **Real hospital (CMS-2552-10, public HCRIS)** is a complete filed report: CentraState Medical Center, FY 2025, rebuilt from CMS HCRIS.
+Open the URL Vite prints. Stop the development server with Ctrl+C before running the remaining commands in the same terminal.
 
-## Live demo on GitHub Pages
+## GitHub Pages deployment
 
 1. Open the repository's **Settings → Pages**. Under **Build and deployment**, set **Source** to **GitHub Actions**. [GitHub Pages configuration](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 2. A push to `main` triggers **Deploy HFSO to GitHub Pages**. You can also run it manually from the **Actions** tab. The workflow installs dependencies, runs tests, builds `dist/`, and publishes that artifact. [Deployment workflow](.github/workflows/deploy-pages.yml)

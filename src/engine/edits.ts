@@ -92,8 +92,9 @@ export function runEdits(report: CostReport, calc: CalcResult, pack: RulePack): 
     if (!cbsa || !/^[A-Za-z0-9]{5}$/.test(cbsa)) emit('10250S', S2(3, 3), 'CBSA missing or not five alphanumeric characters', { cbsa })
     const type = (raw.get(S2(3, 4)) ?? '').trim()
     const rehOk = pack.flags.allowReh && !!pack.contexts.rehFybFrom && !!fyb && fyb >= pack.contexts.rehFybFrom
-    if (type !== '1' && !(type === '12' && rehOk))
-      emit('10250S', S2(3, 4), type === '12' ? `Provider type 12 (REH) not allowed by pack ${pack.id} for FYB ${fyb ?? '—'}` : `Provider type "${type}" absent or unsupported (1 acute; 12 REH with matching pack)`, { type, pack: pack.id })
+    const validType = cms.present ? /^(?:[1-7]|9|1[0-2])$/.test(type) : type === '1' || (type === '12' && rehOk)
+    if (!validType)
+      emit('10250S', S2(3, 4), cms.present ? `Provider type "${type}" is missing or outside CMS Table 3B` : type === '12' ? `Provider type 12 (REH) not allowed by pack ${pack.id} for FYB ${fyb ?? '—'}` : `Provider type "${type}" absent or unsupported (1 acute; 12 REH with matching pack)`, { type, pack: pack.id })
     const cert = raw.get(S2(3, 5)) ?? null
     if (!cert || !isIsoDate(cert)) emit('10250S', S2(3, 5), 'Certification date invalid', { certificationDate: cert })
     const pay = (raw.get(S2(3, 7)) ?? '').trim()
@@ -286,7 +287,7 @@ function cmsWorksheetAEdits(cms: CmsView, emit: Emit) {
 
 /** CMS Chapter 40 §4095 Table 6 hospital acceptance edits evaluated on the filed CMS coordinates. */
 function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, string | null>, abbreviated: boolean, emit: Emit) {
-  for (let l = 4; l <= 19; l++) {
+  for (let l = 3; l <= 19; l++) {
     const v = cms.get('S-2', 'I', ln(l), '003.00')
     if (v !== null && !/^[A-Za-z0-9]{5}$/.test(v.trim()))
       emit('10025S', cms.where('S-2', 'I', ln(l), '003.00'), `S-2/I line ${l} CBSA "${v}" is not five alphanumeric characters`, { cbsa: v })
@@ -295,11 +296,11 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
   const control = cms.get('S-2', 'I', '021.00', '001.00'), c = num(control)
   if (!c || !c.isInteger() || c.lt(1) || c.gt(13))
     emit('10100S', cms.where('S-2', 'I', '021.00', '001.00'), control === null ? 'S-2/I line 21 type of control is blank' : `S-2/I line 21 type of control "${control}" is outside 1–13`, { control })
-  // Short-term PPS hospitals (CCN sequence 0001–0879) must report wage data; REH (provider type 12) has no IPPS wage index.
+  // Table 6 limits the wage check to short-term acute PPS hospitals.
   const pay = (raw.get(k('S-2', 'I', 3, 7)) ?? cms.get('S-2', 'I', '003.00', '007.00') ?? '').trim()
   const type = (raw.get(k('S-2', 'I', 3, 4)) ?? cms.get('S-2', 'I', '003.00', '004.00') ?? '').trim()
   const seq = Number(report.header.ccn.slice(2))
-  if (pay === 'P' && seq >= 1 && seq <= 879 && type !== '12') {
+  if (pay === 'P' && type === '1' && seq >= 1 && seq <= 899) {
     let wages = new D(0)
     for (const [line, col, v] of cms.cells('S-3', 'II')) if (col === '002.00' && line >= '002.00' && line < '044.00' && num(v)) wages = wages.plus(num(v)!)
     if (wages.lte(0)) emit('10300S', cms.where('S-3', 'II', '002.00', '002.00'), `PPS hospital reports S-3/II lines 2–43 column 2 wages of ${canonical(wages)}`, { wages: canonical(wages) })

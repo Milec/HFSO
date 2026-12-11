@@ -102,7 +102,7 @@ Check Updates reads bundled releases and a user-selected JSON file. Validate bef
 
 ## Acceptance and readiness edits
 
-CMS Chapter 40 §4095 Table 6 is authoritative for its code set and effective conditions. Two executable references below use its codes for the supported hospital S-2 subset. This is a partial implementation of the published acceptance suite. The `HFSO-` codes are modeled readiness checks informed by the cited authorities. Report Level I as locally blocking and Level II as review required. Do not call these a predicted MAC rejection. Each emitted occurrence includes code, severity, address, measured values, source, message and remediation. Skip downstream checks when a required antecedent is unresolved, keeping the upstream edit visible.
+CMS Chapter 40 §4095 Table 6 is authoritative for its code set and effective conditions. Imported hospital filings use the supported CMS-coordinate edits listed below. This is a partial implementation of the published acceptance suite. The `HFSO-` codes are modeled readiness checks informed by the cited authorities. Report Level I as locally blocking and Level II as review required. Do not call these a predicted MAC rejection. Each emitted occurrence includes code, severity, address, measured values, source, message and remediation. Skip downstream checks when a required antecedent is unresolved, keeping the upstream edit visible.
 
 | Code | Level | Trigger (demo catalog) | Authority / remediation |
 | --- | --- | --- | --- |
@@ -125,17 +125,17 @@ Always surface unsupported form applicability, missing exhibits and unverified e
 
 ### Additional CMS acceptance checks for a native hospital adapter
 
-Apply these Level I checks to the CMS coordinates after the installed adapter has supplied the corresponding Table 3 fields. If the adapter cannot establish the applicable fields, mark the official check as unevaluated. The portable sample catalog uses the local readiness checks above. Codes, conditions and original applicability markers are from [Chapter 40 §4095, Table 6, pp. 40-815 and 40-825 through 40-827](https://www.cms.gov/files/document/r20p240i.pdf).
+Apply these Level I checks to the CMS coordinates after the installed adapter has supplied the corresponding Table 3 fields. Apply the financial edits when the filing includes full financial worksheets. Abbreviated low- or no-utilization filings without Worksheet A financial data bypass these checks. The portable sample catalog uses the local readiness checks above. Codes, conditions and original applicability markers are from [Chapter 40 §4095, Table 6, pp. 40-815 and 40-825 through 40-827](https://www.cms.gov/files/document/r20p240i.pdf).
 
 | CMS code | Failure condition on the native report | Remediation |
 | --- | --- | --- |
 | 10025S | CBSA on a reported S-2/I L3–19 C3 fails the five-character alphanumeric constraint. | Use the correct CBSA entry from the applicable geographic tables. |
 | 10050S | S-2/I L20 C1 predates May 1, 2010. | Correct FYB or use the appropriate earlier form. |
 | 10100S | S-2/I L21 C1 is blank or outside control codes 1–13. | Select the documented legal ownership and control class. |
-| 10300S | Eligible short-term PPS hospital has S-2/I L3 C7 = P and S-3/II L2–43 C2 sums to zero or less. Exclude the LTCH, IRF and psychiatric CCN ranges in Table 6. | Reconcile wage schedule totals and confirm PPS classification. |
+| 10300S | Eligible short-term PPS hospital has S-2/I L3 C7 = P and S-3/II L2–43 C2 sums to zero or less. HFSO applies this check to General Short Term hospitals with CCN sequences 0001–0899. | Reconcile wage schedule totals and confirm PPS classification. |
 | 10000A | Neither A L200 C1 nor C2 is positive. | Verify GL expense mapping and A totals. |
-| 10200A | C4 + C5 total across all A-6 lines differs from the C8 + C9 total. | Pair transfers and reconcile both sides to the signed workpaper. |
+| 10200A | C4 + C5 detail total across all A-6 instances differs from the C8 + C9 detail total by more than one dollar. | Pair transfers and reconcile both sides to the signed workpaper. |
 | 10425A | On A-8 L1, 2, 26 or 27, some but not all of C1, C2 and C5 are populated. | Supply the missing adjustment fields from the workpaper. |
 | 10050B | B/I L202 C26 is zero or negative. | Verify allowable expenses and step-down totals. |
-| 10100B | A B-1 allocation column 1–23 with positive L202 has a nonpositive corresponding diagonal total statistic, excluding reconciliation columns. | Enter the supported basis for that pool and rerun cost allocation. |
+| 10100B | A B-1 allocation column 1–23 with positive L202 has a nonpositive corresponding diagonal total statistic. | Enter the supported basis for that pool and rerun cost allocation. |
 | 10000C | Any reported C/I amount is negative. | Reconcile cost transfers, charges and applicable exclusions. |

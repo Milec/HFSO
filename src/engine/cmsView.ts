@@ -38,7 +38,8 @@ export function cmsView(report: CostReport): CmsView {
     if (c.cmsKey) {
       const [sheet, part, line, col] = c.cmsKey.split('/')
       present = true
-      put(sheet, part, '', line, col, c.value)
+      const [base, instance = ''] = part.split('-CMS-')
+      put(sheet, base, instance, line, col, c.value)
       continue
     }
     const m = /^(.*?)-(CMS|LABEL)(?:-([0-9A-Z*]{7}))?$/.exec(c.part)

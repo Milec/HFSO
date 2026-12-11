@@ -193,9 +193,9 @@ export function filterCmsGrid(grid: ReturnType<typeof buildCmsGrid>, populated: 
 
 export const hasCmsValue = (value: string | null): boolean => value !== null && value !== ''
 
-/** True for a component/program instance part of `base` (e.g. `IV-CMS-D00B184`), not its label or heading parts. */
+/** Recognize ECR and adaptive XML component/program storage parts. */
 export function cmsInstance(part: string, base: string): boolean {
-  return part.startsWith(`${base}-CMS-`) && !/-(LABEL|HEADING)$/.test(part)
+  return part.startsWith(`${base}-`) && !/-(CMS|LABEL|HEADING)$/.test(part)
 }
 
 export function cmsCellDef(form: Form, key: string): CellDef | null {

@@ -8,6 +8,7 @@ import { cellMap, nextRowLine, rowLines } from '../engine/report'
 import { isIsoDate, RATE_LABELS } from '../engine/rulepack'
 import { cmsCatalogFor, type CmsWorksheet } from '../data/cmsCatalog'
 import { buildCmsGrid, cmsCellDef, cmsInstance, filterCmsGrid, hasCmsValue } from '../engine/cmsGrid'
+import { describeWkshtCd } from '../engine/cmsWorksheets'
 import { LIBRARY } from '../data/library'
 import { useWs } from '../state/workspace'
 import { Badge, Button, cx, fmtUnit, LevelBadge, Panel, Stat } from './ui'
@@ -28,6 +29,7 @@ function worksheetGroup(sheet: string) {
   if (/^[BC]/.test(sheet)) return 'Cost Allocation'
   if (/^[DE]/.test(sheet)) return 'Settlement'
   if (sheet.startsWith('G')) return 'Financial Statements'
+  if (/^[H-O](-|$)/.test(sheet)) return 'Facility Components'
   return 'Medicaid'
 }
 
@@ -52,7 +54,11 @@ export function WorksheetsView() {
         const coordinate = c.cmsKey ? parseKey(c.cmsKey) : c
         return coordinate.sheet === layout.sheet && cmsInstance(coordinate.part, layout.part) ? [coordinate.part] : []
       }))
-      for (const part of instances) result.push({ id: layout.sheet, part, title: layout.title, group, layout, instance: part })
+      for (const part of instances) {
+        const code = part.slice(layout.part.length + 1)
+        const detail = code.startsWith('CMS-') ? describeWkshtCd(form, code.slice(4)) : code
+        result.push({ id: layout.sheet, part, title: `${layout.title} · ${detail}`, group, layout, instance: part })
+      }
     }
     for (const sheet of cat.sheets) {
       if (!result.some((entry) => entry.id === sheet.id && entry.part === sheet.part)) result.push(sheet)
@@ -62,7 +68,7 @@ export function WorksheetsView() {
         result.push({ id: cell.sheet, part: cell.part, title: 'Imported worksheet', group: 'Retained worksheets' })
     }
     return result
-  }, [cat, layouts, report])
+  }, [cat, form, layouts, report])
   const selectedCell = selection.key ? stored.get(selection.key) : undefined
   const jumpAddress = selection.nonce && selectedCell?.cmsKey ? parseKey(selectedCell.cmsKey) : selection
   const current = entries.find((s) => s.id === jumpAddress.sheet && (s.part === jumpAddress.part || `${s.part}-CMS` === jumpAddress.part)) ?? entries[0]

@@ -88,8 +88,8 @@ describe('CMS Table 6 acceptance edits on filed coordinates', () => {
 
 describe('Worksheet A-6 / A-8 rules observed on every FY2025 filing', () => {
   it('HFSO-1050A reference to a line not reported on Worksheet A', () => {
-    const f = find(set(real, 'A-8', '0', '007.00', '004.00', '99'), 'HFSO-1050A')
-    expect(f[0].message).toMatch(/A-8 line 7: Worksheet A line 99/)
+    const f = find(set(real, 'A-8', '0', '007.00', '004.00', '999'), 'HFSO-1050A')
+    expect(f[0].message).toMatch(/A-8 line 7: Worksheet A line 999/)
     expect(find(set(real, 'A-6', '0', '001.00', '003.00', '98', 'A6000E0'), 'HFSO-1050A')[0].message).toMatch(/A6000E0 line 1: increase line 98/)
   })
   it('HFSO-1060A printed totals disagree with detail lines', () => {

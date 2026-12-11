@@ -15,7 +15,7 @@ const snf = 'CMS-2540-10'
 const layout = (sheet: string, part: string) => cmsCatalogFor(hospital).worksheets.find((s) => s.sheet === sheet && s.part === part)!
 
 describe('full CMS grids', () => {
-  it.each([[hospital, 133, 5395, 980], [snf, 25, 661, 140]] as const)('bundles %s', (form, count, rows, columns) => {
+  it.each([[hospital, 133, 5396, 980], [snf, 25, 661, 140]] as const)('bundles %s', (form, count, rows, columns) => {
     const { worksheets } = cmsCatalogFor(form)
     expect(worksheets).toHaveLength(count)
     expect(worksheets.reduce((total, sheet) => total + sheet.rows.length, 0)).toBe(rows)

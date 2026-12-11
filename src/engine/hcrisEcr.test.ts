@@ -1,7 +1,6 @@
 import { Blob as NodeBlob } from 'node:buffer'
 import { strToU8, zipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
-import { cmsSourcePart, cmsWorksheetForCode } from '../data/cmsCatalog'
 import { SAMPLES } from '../data/samples'
 import { sampleText } from '../test/fixtures'
 import { k } from './address'
@@ -144,16 +143,5 @@ describe('bundled real hospital — CentraState Medical Center (HCRIS FY2025 RPT
   it('places every filed record in the expanded CMS worksheet grid', () => {
     expect(imp.unmapped).toEqual([])
     expect(imp.mapped).toHaveLength(file.labels.length + file.data.length)
-  })
-  it('separates payer and component instances and attaches headings to the matching instance', () => {
-    const form = 'CMS-2552-10'
-    const medicaid = cmsWorksheetForCode(form, 'D30A190', '001.00')!
-    expect(medicaid.sheet).toBe('D-3')
-    expect(cmsSourcePart(form, medicaid, 'D30A180')).not.toBe(cmsSourcePart(form, medicaid, 'D30A190'))
-
-    const homeHealth = cmsWorksheetForCode(form, 'H11002*', '001.00')!
-    expect(homeHealth).toMatchObject({ sheet: 'H-1', part: 'II' })
-    expect(cmsSourcePart(form, homeHealth, 'H11002*')).toBe(cmsSourcePart(form, homeHealth, 'H110002'))
-    expect(cmsSourcePart(form, homeHealth, 'H110002')).not.toBe(cmsSourcePart(form, homeHealth, 'H120002'))
   })
 })

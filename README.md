@@ -9,7 +9,7 @@ Gemini designed the project orchestration, Codex researched the workflows and wr
 | View | What you can do |
 | --- | --- |
 | **Worksheets** | Edit inputs from Worksheet S through Medicaid, inspect formula provenance and drift, and undo or redo changes. |
-| **MCRX Workbench** | Open Hospital or SNF samples, inspect XML and metadata, import portable CSV or HCRIS extracts, and export workspace files or edit reports. |
+| **MCRX Workbench** | Open Hospital or SNF samples or a real filed hospital report, convert any hospital in the public CMS HCRIS release into an ECR file, inspect XML and metadata, import portable CSV, and export workspace files or edit reports. |
 | **Dynamic Updates** | Compare bundled or custom rule packs, preview settlement and Medicaid impact, and apply or roll back a pack. |
 | **Regulations & Edits** | Browse regulatory references, resolve fatal edits, acknowledge warnings with reasons, and review SaFE / MCReF readiness. |
 | **AAI · PS&R · Auditor** | Map trial balance data, reconcile PS&R variances, and compare original and adjusted reports with HFSO audit overlays. |
@@ -26,7 +26,7 @@ npm run build      # Type-check and build dist/
 npm run preview    # Serve the production build locally
 ```
 
-Open the URL Vite prints. Stop the development server with Ctrl+C before running the remaining commands in the same terminal. Open a bundled report in **MCRX Workbench** to try the workstation.
+Open the URL Vite prints. Stop the development server with Ctrl+C before running the remaining commands in the same terminal. Open a bundled report in **MCRX Workbench** to try the workstation. **Real hospital (CMS-2552-10, public HCRIS)** is a complete filed report: CentraState Medical Center, FY 2025, rebuilt from CMS HCRIS.
 
 ## Live demo on GitHub Pages
 

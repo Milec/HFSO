@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { detectDrift, withDerived } from '../engine/calc'
-import { importHcris, parsePortableCsv, hcrisReports } from '../engine/fallback'
+import { parsePortableCsv } from '../engine/fallback'
+import type { HcrisSource } from '../engine/hcrisStream'
 import { baseDigest } from '../engine/mcax'
 import { serializeReport, suggestFileName } from '../engine/mcrx'
 import { cloneReport, setHeader } from '../engine/report'
@@ -9,6 +10,7 @@ import { SAMPLES } from '../data/samples'
 import { useWs } from '../state/workspace'
 import { exportEdits, exportMcrx, exportOriginal, exportPatchedXml, exportPortable } from './exports'
 import { EcrPanel } from './EcrPanel'
+import { HcrisConverterPanel, isHcrisFile, sourceFromFiles } from './HcrisConverterPanel'
 import { XmlMapperPanel } from './XmlMapperPanel'
 import { Button, cx, download, DropZone, Empty, FilePick, Panel, Tabs, Td, Th, readFile } from './ui'
 
@@ -16,9 +18,15 @@ export function WorkbenchView() {
   const ws = useWs()
   const { doc, calc, inspection } = ws
   const [tab, setTab] = useState<'meta' | 'xml' | 'drift' | 'fallback'>('meta')
+  const [hcris, setHcris] = useState<HcrisSource | null>(null)
 
   const onFiles = async (files: File[]) => {
-    for (const f of files) ws.openBytes(f.name, await readFile(f))
+    const hcrisFiles = files.filter((f) => isHcrisFile(f.name))
+    if (hcrisFiles.length) {
+      setHcris((prev) => sourceFromFiles(hcrisFiles, prev))
+      ws.toast('ok', `HCRIS release file(s) sent to the HCRIS → ECR converter: ${hcrisFiles.map((f) => f.name).join(', ')}`)
+    }
+    for (const f of files) if (!isHcrisFile(f.name)) ws.openBytes(f.name, await readFile(f))
   }
 
   return (
@@ -57,6 +65,8 @@ export function WorkbenchView() {
             </div>
           </Panel>
         </div>
+
+        <HcrisConverterPanel source={hcris} onSource={setHcris} />
 
         {inspection && (
           <Panel title={`${inspection.type === 'ecr' ? 'CMS ECR preview' : 'Adaptive XML import'} — ${inspection.name}`} actions={<><Button onClick={() => download(inspection.name, inspection.bytes)}>Download original bytes</Button><Button variant="ghost" onClick={() => ws.setInspection(null)}>Close</Button></>}>
@@ -298,14 +308,11 @@ function FallbackPanel() {
   const doc = ws.doc
   const [form, setForm] = useState<Form>(doc?.report.header.form ?? 'CMS-2552-10')
   const [errors, setErrors] = useState<string[]>([])
-  const [hcris, setHcris] = useState<{ rpt: string; nmrc: string; alpha: string }>({ rpt: '', nmrc: '', alpha: '' })
-  const [rec, setRec] = useState('')
   const meta: Header = doc
     ? { ...doc.report.header, form }
     : { ccn: '100001', form, fyb: '2025-01-01', fye: '2025-12-31', mac: '01112', vendor: 'HFSO portable CSV', vendorVersion: '1.0', status: 'A0', providerName: 'Imported provider', state: 'CA', rulePack: 'v2025.1' }
-  const reports = hcris.rpt ? hcrisReports(hcris.rpt) : []
   return (
-    <div className="grid gap-3 lg:grid-cols-3">
+    <div className="grid gap-3 lg:grid-cols-2">
       <Panel title="Portable CSV (sheet,part,line,col,kind,role,value)">
         <div className="space-y-2 text-xs">
           <p className="text-slate-500">Metadata comes from the active report header{doc ? ` (${doc.report.header.ccn})` : ' defaults'} with the selected form. Batch validation precedes any change.</p>
@@ -326,74 +333,11 @@ function FallbackPanel() {
           {errors.length > 0 && <ul className="max-h-40 overflow-auto text-[11px] text-red-700">{errors.map((e, i) => <li key={i}>{e}</li>)}</ul>}
         </div>
       </Panel>
-      <Panel title="HCRIS public extract (RPT / NMRC / ALPHA)">
-        <div className="space-y-2 text-xs">
-          <div className="flex flex-wrap gap-1">
-            {(['rpt', 'nmrc', 'alpha'] as const).map((p) => (
-              <FilePick key={p} accept=".csv,.CSV" onFile={async (f) => {
-                const t = new TextDecoder().decode(await readFile(f))
-                setHcris((h) => ({ ...h, [p]: t }))
-              }}>
-                {hcris[p] ? '✓ ' : ''}
-                {p.toUpperCase()}
-              </FilePick>
-            ))}
-          </div>
-          <HcrisLoaders onLoad={setHcris} />
-          {reports.length > 0 && (
-            <select className="w-full rounded border border-slate-300 px-2 py-1" value={rec} onChange={(e) => setRec(e.target.value)}>
-              <option value="">Select RPT_REC_NUM…</option>
-              {reports.map((r) => (
-                <option key={r.recNum} value={r.recNum}>
-                  {r.recNum} · {r.provider} · {r.fyb}–{r.fye} · status {r.status}
-                </option>
-              ))}
-            </select>
-          )}
-          <Button
-            disabled={!rec}
-            onClick={() => {
-              const imp = importHcris(hcris.rpt, hcris.nmrc, hcris.alpha, rec)
-              if (imp.ambiguous) return ws.toast('error', 'Ambiguous: multiple RPT rows share this record number.')
-              const r = imp.report!
-              const header: Header = { ...meta, form: 'CMS-2552-10', ccn: r.provider.padStart(6, '0'), fyb: r.fyb, fye: r.fye, vendor: 'HCRIS public extract', vendorVersion: rec }
-              ws.openReport(suggestFileName(header), { version: 1, header, cells: imp.cells }, [`HCRIS analytical import, report ${rec}`, ...imp.unknownCodes.map((c) => `Unknown WKSHT_CD ${c}`), ...imp.duplicates.map((d) => `Duplicate ${d}`)])
-              ws.toast(imp.unknownCodes.length ? 'warn' : 'ok', `HCRIS ${rec}: ${imp.cells.length} cells, ${imp.unknownCodes.length} unknown worksheet code(s).`)
-            }}
-          >
-            Import selected report
-          </Button>
-          <p className="text-[11px] text-slate-500">Implied two decimals on line/column codes; versioned CMS-2552-10 demo dictionary. Public releases are analytical imports.</p>
-        </div>
-      </Panel>
       <Panel title="CMS ECR / EC (fixed-width)">
         <FilePick onFile={async (f) => ws.openBytes(f.name, await readFile(f))}>
           Preview ECR file…
         </FilePick>
       </Panel>
     </div>
-  )
-}
-
-function HcrisLoaders({ onLoad }: { onLoad: (f: (h: { rpt: string; nmrc: string; alpha: string }) => { rpt: string; nmrc: string; alpha: string }) => void }) {
-  return (
-    <label className="block cursor-pointer rounded border border-dashed border-slate-300 px-2 py-1.5 text-center text-[11px] text-slate-600 hover:bg-slate-50">
-      Select the three HCRIS CSVs at once (names containing RPT, NMRC, ALPHA)
-      <input
-        type="file"
-        multiple
-        accept=".csv,.CSV"
-        className="hidden"
-        onChange={async (e) => {
-          for (const f of Array.from(e.target.files ?? [])) {
-            const t = new TextDecoder().decode(await readFile(f))
-            const n = f.name.toUpperCase()
-            const part = n.includes('NMRC') ? 'nmrc' : n.includes('ALPHA') ? 'alpha' : n.includes('RPT') ? 'rpt' : null
-            if (part) onLoad((h) => ({ ...h, [part]: t }))
-          }
-          e.target.value = ''
-        }}
-      />
-    </label>
   )
 }

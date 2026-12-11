@@ -10,7 +10,7 @@ import { cmsColumn, cmsSourcePart, cmsWorksheetForCode } from '../data/cmsCatalo
 import { compareAddress, k, pad } from './address'
 import { lookupCell } from './catalog'
 import { lookupWkshtCd, type WkshtTarget } from './cmsWorksheets'
-import { canonical, D, isDecimalLexical } from './decimal'
+import { canonical, D, isDecimalLexical, type Dec } from './decimal'
 import { validateHeader } from './mcrx'
 import { isIsoDate } from './rulepack'
 import type { Cell, CostReport, Form, Header } from './types'
@@ -484,12 +484,20 @@ export function ecrToReport(file: EcrFile, opts: EcrImportOptions = {}): EcrImpo
   if (s2ccn !== null && s2ccn !== h.ccn) diagnostics.push({ level: 'warning', message: `S-2 CCN ${s2ccn} ≠ Type 1 CCN ${h.ccn}` })
   if (s2fyb !== null && h.fyb && s2fyb !== h.fyb) diagnostics.push({ level: 'warning', message: `S-2 FYB ${s2fyb} ≠ Type 1 FYB ${h.fyb}` })
   if (s2fye !== null && h.fye && s2fye !== h.fye) diagnostics.push({ level: 'warning', message: `S-2 FYE ${s2fye} ≠ Type 1 FYE ${h.fye}` })
-  const decreases = new Map(file.data.filter((r) => r.col === '008.00').map((r) => [`${r.wkshtCd}/${r.line}`, r]))
-  for (const inc of file.data.filter((r) => /^A600[0-9A-Z][A-Z]0$/.test(r.wkshtCd) && r.col === '004.00')) {
-    const dec = decreases.get(`${inc.wkshtCd}/${inc.line}`)
-    if (dec && wireNumeric(dec.value) !== null && wireNumeric(inc.value) !== null && !new D(wireNumeric(dec.value)!).eq(new D(wireNumeric(inc.value)!)))
-      diagnostics.push({ level: 'error', row: dec.row, message: `A-6 ${inc.wkshtCd} L${inc.line}: decrease salary ${dec.value} ≠ increase salary ${inc.value}` })
+  // A reclassification may spread across several lines, so salary increases and decreases balance per code.
+  const a6 = new Map<string, { inc: Dec; dec: Dec; row: number; hasInc: boolean; hasDec: boolean }>()
+  for (const r of file.data) {
+    if (!/^A600[0-9A-Z][A-Z]0$/.test(r.wkshtCd) || (r.col !== '004.00' && r.col !== '008.00')) continue
+    const v = wireNumeric(r.value)
+    if (v === null) continue
+    const t = a6.get(r.wkshtCd) ?? { inc: new D(0), dec: new D(0), row: r.row, hasInc: false, hasDec: false }
+    if (r.col === '004.00') Object.assign(t, { inc: t.inc.plus(v), hasInc: true })
+    else Object.assign(t, { dec: t.dec.plus(v), hasDec: true })
+    a6.set(r.wkshtCd, t)
   }
+  for (const [code, t] of a6)
+    if (t.hasInc && t.hasDec && !t.inc.eq(t.dec))
+      diagnostics.push({ level: 'error', row: t.row, message: `A-6 ${code}: decrease salary total ${canonical(t.dec)} ≠ increase salary total ${canonical(t.inc)}` })
   // Certification remains unconfirmed on analytical import.
   const cert = k('S', 'I', 1, 1)
   if (lookupCell(form, cert) && !cells.has(cert)) cells.set(cert, { sheet: 'S', part: 'I', line: '001.00', col: '001.00', kind: 'boolean', role: 'input', value: 'false' })

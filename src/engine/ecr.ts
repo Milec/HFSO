@@ -442,9 +442,12 @@ export function ecrToReport(file: EcrFile, opts: EcrImportOptions = {}): EcrImpo
       const layout = cmsWorksheetForCode(form, rec.wkshtCd, rec.line)
       if (!layout) return
       const col = pad(rec.colKey)
-      const heading = rec.type === '2' && rec.wkshtCd === layout.headingCode
+      // Type 2 column headings (B10000*, H11002*, O61002*) label the matching component instance's columns.
+      const heading = rec.type === '2' && !!layout.headingCode && rec.wkshtCd.endsWith('*')
       const label = rec.type === '2' && col === '000.00'
-      const part = heading ? `${layout.part}-HEADING` : label ? `${layout.part}-LABEL` : cmsSourcePart(form, layout, rec.wkshtCd)
+      const source = cmsSourcePart(form, layout, rec.wkshtCd)
+      const instance = source === `${layout.part}-CMS` ? layout.part : source
+      const part = heading ? `${instance}-HEADING` : label ? `${instance}-LABEL` : source
       const key = k(layout.sheet, part, rec.line, col)
       if (cells.has(key)) return
       const field = layout.columns.find((column) => cmsColumn(layout.sheet, column) === col)
@@ -452,7 +455,7 @@ export function ecrToReport(file: EcrFile, opts: EcrImportOptions = {}): EcrImpo
       const conv = kind && convert(KIND_CONV[kind], rec)
       const value = conv && 'value' in conv ? conv.value : rec.value
       const cell: Cell = { sheet: layout.sheet, part, line: rec.line, col, value,
-        kind: conv && 'value' in conv ? kind! : rec.valueType === 'numeric' ? 'decimal' : 'text', role: 'input' }
+        kind: conv && 'value' in conv ? kind! : rec.valueType === 'numeric' && isDecimalLexical(value) ? 'decimal' : 'text', role: 'input' }
       cells.set(key, cell)
       return cell
     }
@@ -468,28 +471,31 @@ export function ecrToReport(file: EcrFile, opts: EcrImportOptions = {}): EcrImpo
       const part = cmsSourcePart(form, layout, rec.wkshtCd)
       cell.cmsKey = k(layout.sheet, part === layout.part + '-CMS' ? layout.part : part, rec.line, rec.colKey)
     }
+    const retainedRows = new Set<number>()
     for (let i = unmapped.length - 1; i >= 0; i--) {
       const { record } = unmapped[i]
       const cell = keepSource(record)
       if (!cell) continue
+      retainedRows.add(record.row)
       unmapped.splice(i, 1)
       mapped.push({ record, key: k(cell.sheet, cell.part, cell.line, cell.col), value: cell.value!, provenance: 'identity', note: 'CMS worksheet coordinate' })
+    }
+    // An analytical projection can collide or require a narrower format than CMS uses. The source cell
+    // remains available in the grid. Parser diagnostics, including duplicate source records, are separate.
+    for (const diagnostic of diagnostics) {
+      if (diagnostic.level !== 'error' || diagnostic.row === undefined || !retainedRows.has(diagnostic.row)) continue
+      diagnostic.level = 'warning'
+      diagnostic.message += '; CMS source coordinate retained'
     }
     mapped.sort((a, b) => a.record.row - b.record.row)
   }
 
-  // Cross-checks between the Type 1 header and S-2 / A-6 pairs.
+  // Cross-checks between the Type 1 header and S-2. (A-6 balance is the CMS 10200A edit in edits.ts.)
   const val = (key: string) => cells.get(key)?.value ?? null
   const s2ccn = val(k('S-2', 'I', 3, 2)), s2fyb = val(k('S-2', 'I', 20, 1)), s2fye = val(k('S-2', 'I', 20, 2))
   if (s2ccn !== null && s2ccn !== h.ccn) diagnostics.push({ level: 'warning', message: `S-2 CCN ${s2ccn} ≠ Type 1 CCN ${h.ccn}` })
   if (s2fyb !== null && h.fyb && s2fyb !== h.fyb) diagnostics.push({ level: 'warning', message: `S-2 FYB ${s2fyb} ≠ Type 1 FYB ${h.fyb}` })
   if (s2fye !== null && h.fye && s2fye !== h.fye) diagnostics.push({ level: 'warning', message: `S-2 FYE ${s2fye} ≠ Type 1 FYE ${h.fye}` })
-  const decreases = new Map(file.data.filter((r) => r.col === '008.00').map((r) => [`${r.wkshtCd}/${r.line}`, r]))
-  for (const inc of file.data.filter((r) => /^A600[0-9A-Z][A-Z]0$/.test(r.wkshtCd) && r.col === '004.00')) {
-    const dec = decreases.get(`${inc.wkshtCd}/${inc.line}`)
-    if (dec && wireNumeric(dec.value) !== null && wireNumeric(inc.value) !== null && !new D(wireNumeric(dec.value)!).eq(new D(wireNumeric(inc.value)!)))
-      diagnostics.push({ level: 'error', row: dec.row, message: `A-6 ${inc.wkshtCd} L${inc.line}: decrease salary ${dec.value} ≠ increase salary ${inc.value}` })
-  }
   // Certification remains unconfirmed on analytical import.
   const cert = k('S', 'I', 1, 1)
   if (lookupCell(form, cert) && !cells.has(cert)) cells.set(cert, { sheet: 'S', part: 'I', line: '001.00', col: '001.00', kind: 'boolean', role: 'input', value: 'false' })

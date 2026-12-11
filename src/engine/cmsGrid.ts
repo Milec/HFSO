@@ -104,7 +104,7 @@ export function buildCmsGrid(form: Form, sheet: CmsWorksheet, cells: ReadonlyMap
     if (usesCenters && cell.sheet === 'A' && cell.col === '000.00' && cell.part === '0-CMS' && cell.value)
       lineLabels.set(cell.line, cell.value)
     if (cell.sheet !== sheet.sheet) continue
-    if (!instance && (cell.part === `${part}-LABEL` || cell.part === `${part}-HEADING`) && cell.value) {
+    if ((cell.part === `${part}-LABEL` || cell.part === `${part}-HEADING`) && cell.value) {
       if (cell.part.endsWith('-HEADING')) {
         const col = cell.col === '000.00' ? cell.line : cell.col
         const segments = colLabels.get(col) ?? []
@@ -193,8 +193,9 @@ export function filterCmsGrid(grid: ReturnType<typeof buildCmsGrid>, populated: 
 
 export const hasCmsValue = (value: string | null): boolean => value !== null && value !== ''
 
+/** Recognize ECR and adaptive XML component/program storage parts. */
 export function cmsInstance(part: string, base: string): boolean {
-  return !['CMS', 'LABEL', 'HEADING'].some((suffix) => part === `${base}-${suffix}`) && part.startsWith(`${base}-`)
+  return part.startsWith(`${base}-`) && !/-(CMS|LABEL|HEADING)$/.test(part)
 }
 
 export function cmsCellDef(form: Form, key: string): CellDef | null {

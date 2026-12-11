@@ -177,23 +177,124 @@ const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX']
 export interface WkshtSource {
   sheet: string
   part: string
+  /**
+   * Component/program portion of the indicator: positions 4–6 (`000`, `A18`, `R00` …), prefixed with the
+   * position-3 qualifier when that qualifier identifies an instance or type (`1D19`, `K000`, `2000`).
+   */
   program: string
+  /** Position-3 qualifier (Table 2 footnotes a, b, e, h, i, j, l, p): component instance or service type. */
+  qualifier?: string
+  /** Position-4 provider/service type (Table 2 key: 0 universal, A hospital, B IPF … R RHC, U RHC continued). */
+  providerType?: string
+  /** Type 2 heading indicator (`*` at position 7, footnote m). */
+  heading?: boolean
+}
+
+/** Table 2 key — provider (or service) type at the fourth character of the indicator. */
+export const PROVIDER_TYPES: Record<string, string> = {
+  '0': 'Universal', A: 'Hospital', B: 'IPF', C: 'IRF', D: 'Subprovider (other)', E: 'SNF', F: 'Swing-bed SNF', G: 'NF',
+  H: 'Swing-bed NF', I: 'CMHC', J: 'ICF/IID', K: 'CORF', L: 'OPT', M: 'OSP', N: 'OOT', Q: 'FQHC', R: 'RHC',
+  S: 'PARHM demonstration', T: 'PARHM CAH swing-bed SNF', U: 'RHC (continued)',
+}
+
+/** Fifth and sixth characters: program (Table 2: 05 title V, 18 title XVIII, 19 title XIX, 00 universal). */
+export const PROGRAMS: Record<string, string> = { '05': 'Title V', '18': 'Title XVIII', '19': 'Title XIX' }
+
+/** Position-3 type letters (footnotes h, i, j, p) for D-4 organs, D-5 Part I staff, D-6 HSCT and I-1..I-4 dialysis. */
+const QUALIFIER_TYPES: Record<string, Record<string, string>> = {
+  'D-4': { K: 'kidney', H: 'heart', L: 'liver', N: 'pancreas', P: 'lung', I: 'intestine', S: 'islet', O: 'other' },
+  'D-5': { H: 'hospital staff', M: 'medical staff' },
+  'D-6': { H: 'HSCT' },
+  'I-1': { D: 'renal dialysis department', H: 'home program dialysis' },
+  'I-2': { D: 'renal dialysis department', H: 'home program dialysis' },
+  'I-3': { D: 'renal dialysis department', H: 'home program dialysis' },
+  'I-4': { D: 'renal dialysis department', H: 'home program dialysis' },
+}
+
+/** Components 1–10 are 1..9, 0; 11–36 use A..Z (footnotes a, e, l). */
+export function componentNumber(ch: string): number | null {
+  if (/^[1-9]$/.test(ch)) return Number(ch)
+  if (ch === '0') return 10
+  if (/^[A-Z]$/.test(ch)) return ch.charCodeAt(0) - 54
+  return null
+}
+
+function decodeHospital(code: string): WkshtSource | null {
+  if (A6_RE.test(code)) return { sheet: 'A-6', part: '0', program: code.slice(4, 6) }
+  const m = /^([A-Z])([0-9])([0-9A-Z])([0-9A-Z])([0-9A-Z]{2})([0-9A-Z*])$/.exec(code)
+  if (!m) return null
+  const [, letter, n, q, t, prog, p] = m
+  const heading = p === '*'
+  // Footnote m: a heading indicator carries the part at position 6 (H11002* ↔ H110002, B10000* ↔ B100000).
+  const partChar = heading ? prog[1] : p
+  const part = /[0-9]/.test(partChar) ? ROMAN[Number(partChar)] : partChar
+  // Position 3 is part of the worksheet number for A-8-n, S-1n and E-9n (A81, S10, S11, E95).
+  if ((letter === 'A' && n === '8') || (letter === 'S' && n === '1') || (letter === 'E' && n === '9')) {
+    const sheet = letter === 'A' ? (q === '0' ? 'A-8' : `A-8-${q}`) : `${letter}-${n}${q}`
+    return { sheet, part, program: `${t}${prog}`, providerType: t, ...(heading ? { heading } : {}) }
+  }
+  const sheet = n === '0' ? letter : `${letter}-${n}`
+  const qualified = q !== '0'
+  return { sheet, part, program: qualified ? `${q}${t}${prog}` : `${t}${prog}`, ...(qualified ? { qualifier: q } : {}), providerType: t, ...(heading ? { heading } : {}) }
 }
 
 /**
- * Pattern decoding of a seven-character indicator: position 1 worksheet letter, 2–3 worksheet number/sub-number
- * (`00` none, `20` → -2, `81` → -8-1), 4–6 component/program, 7 part (`0` none, `1`–`9` → I–IX, letters as-is).
+ * Decode a seven-character indicator. Hospital (CMS-2552-10) follows Chapter 40 §4095 Table 2: positions 1–2 name the
+ * worksheet (`D3` → D-3), position 3 is a component instance or service type unless it continues the worksheet number
+ * (A81 → A-8-1, S11 → S-11, E95 → E-95), position 4 is the provider type, 5–6 the program and 7 the part (`*` marks
+ * a Type 2 heading whose part is at position 6). SNF keeps the generic two-digit reading.
  */
 export function decodeWkshtCd(form: Form, raw: string): WkshtSource | null {
   const code = raw.trim().toUpperCase()
+  if (form === 'CMS-2552-10') return decodeHospital(code)
   if (A6_RE.test(code)) return { sheet: 'A-6', part: '0', program: code.slice(4, 6) }
   const m = /^([A-Z])([0-9])([0-9])([0-9A-Z]{3})([0-9A-Z*])$/.exec(code)
   if (!m) return null
   const [, letter, d1, d2, program, p] = m
-  let sheet = letter + (d1 === '0' && d2 === '0' ? '' : d2 === '0' ? `-${d1}` : d1 === '0' ? `-${d2}` : `-${d1}-${d2}`)
-  if (form === 'CMS-2552-10' && sheet === 'S-1') sheet = 'S-10'
+  const sheet = letter + (d1 === '0' && d2 === '0' ? '' : d2 === '0' ? `-${d1}` : d1 === '0' ? `-${d2}` : `-${d1}-${d2}`)
   const part = p === '*' ? '0' : /[0-9]/.test(p) ? ROMAN[Number(p)] : p
   return { sheet, part, program }
+}
+
+/** Data indicator a Type 2 heading indicator labels (H11002* → H110002, B10000* → B100000). */
+export function headingDataCode(code: string): string {
+  return code.endsWith('*') ? `${code.slice(0, 4)}00${code[5]}` : code
+}
+
+/** Noun for a numbered position-3 component instance (Table 2 footnotes a, b, e, l). */
+function instanceNoun(sheet: string, providerType?: string): string {
+  if (/^[HJ]|^S-4$/.test(sheet)) return providerType === 'I' || sheet.startsWith('J') ? 'CMHC' : 'HHA'
+  if (/^[KO]|^S-9$/.test(sheet)) return 'Hospice'
+  if (sheet === 'S-6') return 'Outpatient provider'
+  if (/^[DE]/.test(sheet)) return providerType === 'D' ? 'Subprovider' : 'Component'
+  return 'Component'
+}
+
+/** Human-readable component/program qualifiers of an indicator, e.g. "IPF · Title XIX", "RHC 12", "Kidney". */
+export function describeWkshtCd(form: Form, raw: string): string {
+  const code = raw.trim().toUpperCase()
+  const src = decodeWkshtCd(form, code)
+  if (!src) return code
+  if (src.sheet === 'A-6') return `Reclassification code ${src.program}`
+  const out: string[] = []
+  const { providerType: t, qualifier: q } = src
+  const typed = q ? QUALIFIER_TYPES[src.sheet]?.[q] : undefined
+  if (src.sheet === 'S-11' && src.part === 'II') out.push(`Consolidated FQHC ${Number(code.slice(3, 5))}`)
+  else if (src.sheet === 'S-11' || src.sheet.startsWith('N-')) out.push(`FQHC ${componentNumber(code[3]) ?? code[3]}`)
+  else if (typed) out.push(typed[0].toUpperCase() + typed.slice(1))
+  else if (q && (src.sheet === 'S-8' || src.sheet.startsWith('M-'))) {
+    const n = componentNumber(q) ?? 0
+    out.push(t === 'Q' ? `FQHC ${n}` : `RHC ${t === 'U' ? n + 36 : n}`)
+  } else {
+    if (t && t !== '0' && t !== 'A' && PROVIDER_TYPES[t] && !(q && t === 'D')) out.push(PROVIDER_TYPES[t])
+    if (q) out.push(`${instanceNoun(src.sheet, t)} ${componentNumber(q) ?? q}`)
+  }
+  const prog = code.slice(4, 6)
+  if ((src.sheet === 'A-8-2' || src.sheet === 'B-2') && prog !== '00') out.push(`Page ${Number(prog)}`)
+  else if (src.sheet === 'I-4' && prog !== '00') out.push(`Payment rate ${Number(prog)}`)
+  else if (PROGRAMS[prog]) out.push(PROGRAMS[prog])
+  if (src.heading) out.push('column headings')
+  return out.join(' · ') || (t === 'A' ? 'Hospital' : 'Hospital complex')
 }
 
 /** Primary component/program codes (whole worksheet, or hospital/SNF Title XVIII). Others are kept separate. */
@@ -216,6 +317,8 @@ export function encodeWkshtCd(src: { sheet: string; part: string; program?: stri
   const partChar = src.part === '0' ? '0' : ri > 0 ? String(ri) : /^[A-Z]$/.test(src.part) ? src.part : null
   if (partChar === null) return null
   const program = src.program ?? (letter === 'D' || letter === 'E' ? 'A18' : '000')
+  if (program.length === 4 && digits[1] === '0') return `${letter}${digits[0]}${program}${partChar}`
+  if (program.length !== 3) return null
   return `${letter}${digits}${program}${partChar}`
 }
 

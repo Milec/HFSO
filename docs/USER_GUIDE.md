@@ -8,7 +8,18 @@ Start with either bundled cost report. Use a separate working copy for each scen
 - Use **Choose file…** or the drop zone for `.mcrx`, `.mcax`, `.xml`, and ZIP containers with one XML report or overlay. HFSO recognizes its own XML formats by root, namespace, and version. Unsupported XML that passes parsing opens in the inspection panel with an original-byte download.
 - An HFSO `.mcax` carries adjustments. Open its matching base report, then validate and stage the overlay in **Medicare Auditor**.
 - In **CSV · HCRIS · ECR fallback**, select the form and **Import portable CSV…** for a worksheet CSV with columns `sheet,part,line,col,kind,role,value`. The import uses the active report header or demo defaults, with the selected form. Review the imported header before using the results. This panel is also visible when no report is open.
-- For a public HCRIS extract, load the **RPT**, **NMRC**, and **ALPHA** CSVs, choose a `RPT_REC_NUM`, then select **Import selected report**. The demo maps hospital worksheet codes for analytical use. The fixed-width CMS ECR option provides raw inspection.
+- **Real hospital (CMS-2552-10, public HCRIS)** opens a complete filed cost report: CentraState Medical Center (Freehold, NJ, CCN 310111) for January 1 – December 31, 2025. It was rebuilt from the public CMS HCRIS FY2025 release (`RPT_REC_NUM` 836258) and has 206 Type 2 and 5,302 Type 3 records. Select **Preview ECR**, then **Import into Worksheets**. The Welcome page links to it as well.
+
+### HCRIS → ECR converter
+
+The **HCRIS → ECR converter** panel in **MCRX Workbench** turns any hospital in the public CMS HCRIS release into a CMS ECR file.
+
+1. Download a hospital release, `HOSP10FYyyyy.ZIP`, from [CMS Cost Reports · Hospital 2010](https://www.cms.gov/data-research/statistics-trends-and-reports/cost-reports/hospital-2010-form).
+2. Drop the ZIP on the panel as downloaded, or drop its `*_rpt.csv`, `*_nmrc.csv` and `*_alpha.csv` tables. HCRIS files dropped on the main Workbench drop zone go to the converter. The files are streamed in the browser and never uploaded.
+3. Select **Read report list**. Search by hospital name, CCN or `RPT_REC_NUM`. The list shows the fiscal period, the HCRIS report status and the Medicare utilization.
+4. Select a row, then **Convert & preview ECR**, or double-click the row. **Download .ecr** saves the file instead. The ECR preview opens, and **Import into Worksheets** loads the report.
+
+The converter writes each HCRIS row back as the Type 2 label or Type 3 data record it came from. HCRIS keeps no vendor, software or specification fields and no Type 4 integrity trailer. The converter rebuilds the Type 1 header from the RPT row: CCN, fiscal period, vendor code and MAC receipt date as the creation date. It stamps specification `2025365`, so the result is an analytical reconstruction and not a filing. The Full CMS Grid includes the worksheet layouts represented in FY2025 HCRIS, including component and payer variants. Use **Populated only** to focus on the imported fields. The preview's **Unmapped** tab shows any records the app could not place. `node --experimental-strip-types scripts/hcris-to-ecr.ts` runs the same conversion from the command line.
 
 Use **Metadata & Export** to confirm the CCN, form, period and pinned rule pack. **Raw XML Inspector** lets you search the original XML and preview workspace XML. **Export workspace .mcrx**, **Export as ZIP**, and **Portable CSV** include the current calculation. **Original bytes** preserves the input file exactly when available. An **F0 filing snapshot** opens as a read-only workspace copy. Use **Clone to A0 for editing** to resume worksheet changes from a snapshot. [File formats](MCRX_FORMAT_SPEC.md)
 

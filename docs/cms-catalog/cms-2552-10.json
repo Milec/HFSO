@@ -3966,7 +3966,7 @@
       "columns": [
         {
           "col": "001.00",
-          "label": "Column 1",
+          "label": "Hospital-based FQHC identification data",
           "kind": "text",
           "role": "input"
         },
@@ -4050,7 +4050,7 @@
       "columns": [
         {
           "col": "001.00",
-          "label": "Column 1",
+          "label": "Consolidated cost report participant identification data",
           "kind": "decimal",
           "role": "input"
         },
@@ -15075,7 +15075,7 @@
       "columns": [
         {
           "col": "001.00",
-          "label": "Column 1",
+          "label": "Total inpatient cost",
           "kind": "decimal",
           "role": "input"
         },
@@ -21249,6 +21249,10 @@
       ],
       "rows": [
         {
+          "line": "001.00",
+          "label": "Fund balances at beginning of period"
+        },
+        {
           "line": "002.00",
           "label": "Net income (loss) (from Worksheet G-3, line 29)"
         },
@@ -21263,23 +21267,23 @@
         },
         {
           "line": "005.00",
-          "label": "Line 5"
+          "label": "Additions (credit adjustments) (specify)"
         },
         {
           "line": "006.00",
-          "label": "Line 6"
+          "label": "Additions (credit adjustments) (specify)"
         },
         {
           "line": "007.00",
-          "label": "Line 7"
+          "label": "Additions (credit adjustments) (specify)"
         },
         {
           "line": "008.00",
-          "label": "Line 8"
+          "label": "Additions (credit adjustments) (specify)"
         },
         {
           "line": "009.00",
-          "label": "Line 9"
+          "label": "Additions (credit adjustments) (specify)"
         },
         {
           "line": "010.00",
@@ -21297,23 +21301,23 @@
         },
         {
           "line": "013.00",
-          "label": "Line 13"
+          "label": "Deductions (debit adjustments) (specify)"
         },
         {
           "line": "014.00",
-          "label": "Line 14"
+          "label": "Deductions (debit adjustments) (specify)"
         },
         {
           "line": "015.00",
-          "label": "Line 15"
+          "label": "Deductions (debit adjustments) (specify)"
         },
         {
           "line": "016.00",
-          "label": "Line 16"
+          "label": "Deductions (debit adjustments) (specify)"
         },
         {
           "line": "017.00",
-          "label": "Line 17"
+          "label": "Deductions (debit adjustments) (specify)"
         },
         {
           "line": "018.00",
@@ -21334,13 +21338,13 @@
         },
         {
           "col": "002.00",
-          "label": "Column 2",
+          "label": "General fund",
           "kind": "decimal",
           "role": "input"
         },
         {
           "col": "003.00",
-          "label": "Column 3",
+          "label": "Specific purpose fund",
           "kind": "decimal",
           "role": "input"
         },
@@ -21358,7 +21362,7 @@
         },
         {
           "col": "006.00",
-          "label": "Column 6",
+          "label": "Endowment fund",
           "kind": "decimal",
           "role": "input"
         },
@@ -21370,7 +21374,7 @@
         },
         {
           "col": "008.00",
-          "label": "Column 8",
+          "label": "Plant fund",
           "kind": "decimal",
           "role": "input"
         }
@@ -25750,13 +25754,13 @@
       "columns": [
         {
           "col": "001.00",
-          "label": "Column 1",
-          "kind": "decimal",
+          "label": "Payment date (mm/dd/yyyy)",
+          "kind": "date",
           "role": "input"
         },
         {
           "col": "002.00",
-          "label": "Part B",
+          "label": "Amount",
           "kind": "decimal",
           "role": "input"
         }
@@ -30126,13 +30130,13 @@
       "columns": [
         {
           "col": "001.00",
-          "label": "Part B",
-          "kind": "text",
+          "label": "Payment date (mm/dd/yyyy)",
+          "kind": "date",
           "role": "input"
         },
         {
           "col": "002.00",
-          "label": "Column 2",
+          "label": "Amount",
           "kind": "decimal",
           "role": "input"
         }

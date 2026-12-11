@@ -57,6 +57,22 @@ const catalogs: Record<Form, CmsCatalog> = {
   'CMS-2540-10': bundled['../../docs/cms-catalog/cms-2540-10.json'],
 }
 
+function indexWorksheets(catalog: CmsCatalog) {
+  const byCode = new Map<string, CmsWorksheet>()
+  const byPart = new Map<string, CmsWorksheet>()
+  for (const sheet of catalog.worksheets) {
+    for (const code of [sheet.cmsCode, sheet.headingCode, ...(sheet.cmsCodeVariants ?? [])])
+      if (code && !byCode.has(code)) byCode.set(code, sheet)
+    byPart.set(`${sheet.sheet}/${sheet.part}`, sheet)
+  }
+  return { byCode, byPart }
+}
+
+const worksheetIndex = {
+  'CMS-2552-10': indexWorksheets(catalogs['CMS-2552-10']),
+  'CMS-2540-10': indexWorksheets(catalogs['CMS-2540-10']),
+}
+
 export function cmsCatalogFor(form: Form): CmsCatalog {
   return catalogs[form]
 }
@@ -73,14 +89,14 @@ export function cmsColumn(sheet: string, col: CmsColumn): string {
  * or any component/program instance that decodes (Chapter 40 Table 2) to the same sheet and part.
  */
 export function cmsWorksheetForCode(form: Form, code: string, line: string): CmsWorksheet | undefined {
-  const sheets = cmsCatalogFor(form).worksheets
+  const { byCode, byPart } = worksheetIndex[form]
   if (form === 'CMS-2552-10' && code === 'G200000')
-    return sheets.find((s) => s.sheet === 'G-2' && s.part === (line < '029.00' ? 'I' : 'II'))
-  if (A6_RE.test(code)) return sheets.find((s) => s.sheet === 'A-6')
+    return byPart.get(line < '029.00' ? 'G-2/I' : 'G-2/II')
+  if (A6_RE.test(code)) return byPart.get('A-6/0')
+  const exact = byCode.get(code) ?? byCode.get(headingDataCode(code))
+  if (exact) return exact
   const decoded = decodeWkshtCd(form, code)
-  return sheets.find((s) => s.cmsCode === code || s.headingCode === code || s.cmsCodeVariants?.includes(code))
-    ?? sheets.find((s) => s.cmsCode === headingDataCode(code))
-    ?? sheets.find((s) => decoded?.sheet === s.sheet && decoded.part === s.part)
+  return decoded ? byPart.get(`${decoded.sheet}/${decoded.part}`) : undefined
 }
 
 /** True when the indicator is the layout's own primary code (its records live in `<part>-CMS`). */

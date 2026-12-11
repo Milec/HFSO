@@ -14,7 +14,7 @@ CMS numbering has gaps, reserved lines, and fixed subscripts. Hospital S-2/II en
 | Object | Fields |
 |---|---|
 | Catalog | `schemaVersion`, `form`, `chapter`, `transmittal`, `source`, `worksheets[]` |
-| Worksheet | `sheet`, `part`, `title`, `cmsCode`, `source`, `rows[]`, `columns[]` |
+| Worksheet | `sheet`, `part`, `title`, `cmsCode`, `source`, `rows[]`, `columns[]`, optional `cmsCodeVariants`, `cmsCodePattern`, `headingCode` |
 | Row | `line`, `label`, optional `section`, `isTotal`, `isHeader`, `costCenterCode`, `columnOverrides` |
 | Column | `col`, `label`, `kind` (`decimal`, `text`, `date`, `boolean`), `role` (`input`, `derived`, `mixed`), optional `unit`, `printedCol`, `cmsCol`, `recordType` |
 
@@ -43,3 +43,9 @@ Chapter 40 §4095 and Chapter 41 §4195 Table 2 define the electronic indicators
 Use the row and column arrays to build the grid. Keep headers, line numbers, section names, and totals visible while navigating. Leave absent cells blank and show recorded zero and boolean false explicitly. Distinguish applicable blank entries, calculated values, and unavailable fields when the engine supplies that state. The catalogs cover the cited print layouts. Shaded cells, formulas, and historical applicability require the chapter instructions and report-period metadata.
 
 Offer **Populated only** as a reversible display filter. Keep rows and columns with entered, imported, or calculated values, including zero and false. Retain the related labels and section context. Preserve source coordinates, edit state, and export payloads across view changes.
+
+## FY2025 hospital imports
+
+The hospital catalog covers all worksheet indicators observed in the FY2025 HCRIS numeric and alphanumeric files. The Full CMS Grid uses the indicator's worksheet and part for its print layout and keeps each component, program, service type and repeated page in its own worksheet instance. For example, `D30A180` uses the primary D-3 layout and `D30A190` uses that same layout with separate Title XIX values. Worksheet parts that share an indicator and use continuous numbering, such as D-1 Parts I–IV, show the printed parts as row sections of one grid.
+
+Source-only values use `<part>-CMS` for the primary indicator or `<part>-CMS-<indicator>` for other instances. A modeled field can link back to the same printed coordinate via `cmsKey`. Type 2 headings follow the corresponding data instance. For example, `H12002*` supplies column labels for `H120002`. The worksheet navigator uses the catalog and the report's instance parts to display both primary and component grids.

@@ -3,7 +3,7 @@ import { compareAddress, k, keyOf, parseKey, shortAddress } from '../engine/addr
 import { cellAliases, cellLineage, cellValue, detectDrift, type CalcResult } from '../engine/calc'
 import { catalogFor, lookupCell, sheetKey, type CellDef, type SheetDef } from '../engine/catalog'
 import { fmtMoney, parseUserDecimal } from '../engine/decimal'
-import { isAcknowledged, normalizeSheetPart, summarizeBySheet, type EditFinding } from '../engine/edits'
+import { findingAddresses, isAcknowledged, normalizeSheetPart, summarizeBySheet, type EditFinding } from '../engine/edits'
 import { cellMap, nextRowLine, rowLines } from '../engine/report'
 import { isIsoDate, RATE_LABELS } from '../engine/rulepack'
 import { cmsCatalogFor, type CmsWorksheet } from '../data/cmsCatalog'
@@ -164,10 +164,11 @@ function CmsSheetGrid({ entry, grid, populated }: { entry: WorksheetEntry; grid:
   const activeSet = useMemo(() => (ws.selection.key ? cellAliases(ws.calc!, ws.selection.key) : new Set<string>()), [ws.calc, ws.selection.key])
   const fedBySet = useMemo(() => expandAliases(ws.calc!, lineage.fedBy), [ws.calc, lineage.fedBy])
   const feedsIntoSet = useMemo(() => expandAliases(ws.calc!, lineage.feedsInto), [ws.calc, lineage.feedsInto])
-  const worksheetFindings = ws.findings.filter((finding) => {
-    const [sheet, part] = finding.address.split('/')
-    return sheet === entry.id && normalizeSheetPart(part ?? '0') === entry.part
-  })
+  const worksheetFindings = ws.findings.filter((finding) =>
+    findingAddresses(finding).some((addr) => {
+      const [sheet, part] = addr.split('/')
+      return sheet === entry.id && normalizeSheetPart(part ?? '0') === entry.part
+    }))
 
   useEffect(() => {
     if (!ws.selection.key || !ws.selection.nonce) return
@@ -322,10 +323,15 @@ function CmsSheetGrid({ entry, grid, populated }: { entry: WorksheetEntry; grid:
 function summarizeFindings(findings: EditFinding[], calc: CalcResult) {
   const byKey = new Map<string, EditFinding[]>()
   for (const finding of findings) {
-    for (const alias of cellAliases(calc, finding.address)) {
-      const group = byKey.get(alias)
-      if (group) group.push(finding)
-      else byKey.set(alias, [finding])
+    const seen = new Set<string>()
+    for (const addr of findingAddresses(finding)) {
+      for (const alias of cellAliases(calc, addr)) {
+        if (seen.has(alias)) continue
+        seen.add(alias)
+        const group = byKey.get(alias)
+        if (group) group.push(finding)
+        else byKey.set(alias, [finding])
+      }
     }
   }
   return byKey
@@ -403,7 +409,11 @@ function SheetGrid({ sheet }: { sheet: SheetDef }) {
   const activeSet = useMemo(() => (selection.key ? cellAliases(calc!, selection.key) : new Set<string>()), [calc, selection.key])
   const fedBySet = useMemo(() => expandAliases(calc!, lineage.fedBy), [calc, lineage.fedBy])
   const feedsIntoSet = useMemo(() => expandAliases(calc!, lineage.feedsInto), [calc, lineage.feedsInto])
-  const sheetFindings = findings.filter((f) => f.address.startsWith(`${sheet.id}/${sheet.part}/`))
+  const sheetFindings = findings.filter((f) =>
+    findingAddresses(f).some((addr) => {
+      const [s, part] = addr.split('/')
+      return s === sheet.id && normalizeSheetPart(part ?? '0') === sheet.part
+    }))
   const unknown = report.cells.filter((c) => c.sheet === sheet.id && !lookupCell(form, keyOf(c)))
   const refs = LIBRARY.filter((l) => sheet.regRefs.includes(l.id))
 
@@ -531,7 +541,7 @@ function SheetGrid({ sheet }: { sheet: SheetDef }) {
                   if (!def) return <td key={c.col} className="bg-[repeating-linear-gradient(45deg,#f8fafc,#f8fafc_4px,#eef2f7_4px,#eef2f7_8px)]" />
                   const value = cellValue(report, calc!, key)
                   const aliases = cellAliases(calc!, key)
-  const cf = findings.filter((f) => aliases.has(f.address))
+  const cf = findings.filter((f) => findingAddresses(f).some((addr) => aliases.has(addr)))
                   const active = activeSet.has(key)
                   const isFedBy = !active && fedBySet.has(key)
                   const isFeedsInto = !active && feedsIntoSet.has(key)
@@ -742,7 +752,7 @@ function Inspector() {
   const imported = doc!.original.report.cells.find((c) => keyOf(c) === key)?.value
   const orig = originalCalc ? cellValue(doc!.audit!.base, originalCalc, key) : undefined
   const aliases = cellAliases(calc!, key)
-  const cf = findings.filter((f) => aliases.has(f.address))
+  const cf = findings.filter((f) => findingAddresses(f).some((addr) => aliases.has(addr)))
   return (
     <aside className="scroll-thin space-y-3 overflow-auto border-l border-slate-300 bg-white p-3 text-xs">
       <div>

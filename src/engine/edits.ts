@@ -16,10 +16,16 @@ export interface EditFinding {
   code: string
   level: EditLevel
   address: string
+  relatedAddresses?: string[]
   values: Record<string, string | null>
   source: string
   message: string
   remediation: string
+}
+
+/** All workspace cell addresses implicated by a finding (primary + cross-worksheet related cells). */
+export function findingAddresses(f: Pick<EditFinding, 'address' | 'relatedAddresses'>): string[] {
+  return f.relatedAddresses?.length ? [f.address, ...f.relatedAddresses] : [f.address]
 }
 
 export const EDIT_CATALOG: { code: string; level: EditLevel; title: string; source: string; remediation: string }[] = [
@@ -31,24 +37,32 @@ export const EDIT_CATALOG: { code: string; level: EditLevel; title: string; sour
   { code: '10200S', level: 'I', title: 'S-2/I L20 FYB must precede FYE', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Correct fiscal year begin and end dates on Worksheet S-2 Part I line 20.' },
   { code: '10250S', level: 'I', title: 'S-2/I L3 provider name, CCN, type, cert. date, payment code', source: 'PRM2 Ch. 40 §4095 Table 6 (H20, T25)', remediation: 'Verify provider name, six-digit CCN, Table 3B provider type, certification date, and Medicare payment code (P/T/O/N).' },
   { code: '10300S', level: 'I', title: 'Short-term acute PPS hospital reports S-3/II wage data', source: 'PRM2 Ch. 40 §4095 Table 6 (H20, T26)', remediation: 'Report positive Worksheet S-3 Part II lines 2–43 column 2 wages for short-term acute PPS hospitals.' },
+  { code: '10400S', level: 'I', title: 'S-2/I L3–10, 12–19 C2 CCN present requires C3 CBSA', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Enter the five-character CBSA code in column 3 for each provider component with a CCN in column 2.' },
   { code: '10000A', level: 'I', title: 'Worksheet A L200 C1 (salaries) or C2 (other) positive', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Verify general ledger expense mapping and Worksheet A trial balance totals.' },
   { code: '10200A', level: 'I', title: 'Worksheet A-6 increases equal decreases', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Reconcile A-6 reclassification increases (C4 + C5) and decreases (C8 + C9) to balance within $1.' },
+  { code: '10350A', level: 'I', title: 'Worksheet A-7 Part III C9–C14 reconciles to Worksheet A C7', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Reconcile Worksheet A-7 Part III columns 9–14 for capital lines 1 and 2 (and subscripts) to Worksheet A column 7.' },
   { code: '10400A', level: 'I', title: 'Worksheet A-8 required fields and valid Worksheet A line refs', source: 'PRM2 Ch. 40 §4095 Table 6 (H20 §4016, §4018)', remediation: 'Complete basis code (A/B), amount, and valid Worksheet A or A-7 reference on each active A-6/A-8 line.' },
   { code: '10425A', level: 'I', title: 'Worksheet A-8 L1, 2, 26, 27 capital adjustments complete', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Complete columns 1, 2, and 5 together on Worksheet A-8 capital adjustment lines 1, 2, 26, and 27.' },
   { code: '10450A', level: 'I', title: 'Worksheet A-8-1 Part A lines with amounts require Wkst A line', source: 'PRM2 Ch. 40 §4095 Table 6 (H20, PRM1)', remediation: 'Enter the corresponding Worksheet A cost center line in column 1 for each active A-8-1 Part A line.' },
+  { code: '10600A', level: 'I', title: 'Worksheet A-6 C10 capital column (9–14) required for capital lines', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Enter Worksheet A-7 Part III column reference 9–14 in A-6 column 10 when reclassifying capital lines 1 or 2.' },
   { code: '10000B', level: 'I', title: 'Worksheet B-1 allocation statistics non-negative', source: 'PRM2 Ch. 40 §4095 Table 6 (H20 §4020)', remediation: 'Correct negative allocation statistics on Worksheet B-1 (only reconciliation exclusions use −1).' },
   { code: '10050B', level: 'I', title: 'Worksheet B Part I L202 C26 total positive', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Verify allowable costs and step-down allocation totals on Worksheet B Part I.' },
   { code: '10100B', level: 'I', title: 'Worksheet B-1 allocated pool has positive total statistic', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Enter positive allocation statistics for each general service pool with positive cost on Worksheet B-1.' },
   { code: '10000C', level: 'I', title: 'Worksheet C Part I amounts non-negative', source: 'PRM2 Ch. 40 §4095 Table 6 (H20 §4023)', remediation: 'Reconcile negative costs or gross charges on Worksheet C Part I.' },
+  { code: '10100D', level: 'I', title: 'Worksheet C Part I C6 inpatient charges ≥ Worksheet D-3 C2', source: 'PRM2 Ch. 40 §4095 Table 6 (H20 §4025)', remediation: 'Reconcile inpatient ancillary charges on Worksheet D-3 column 2 against total inpatient charges on Worksheet C Part I column 6.' },
+  { code: '10100E', level: 'I', title: 'Worksheet E Part A L40 C1 ≤ Worksheet S-3 Part I C13 (L2 + L14)', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Reconcile Title XVIII discharges on Worksheet E Part A line 40 column 1 against Worksheet S-3 Part I column 13 (lines 2 + 14).' },
   // CMS PRM Part 2, Chapter 40 §4095 Table 6 — Level II Edits
   { code: '20000S', level: 'II', title: 'Worksheet S Part III L200 Title XVIII settlement non-zero', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Verify Title XVIII Part A/B settlement balances carried to Worksheet S Part III line 200.' },
   { code: '20050S', level: 'II', title: 'Worksheet S Part III L200 combined settlement (C1–C5) non-zero', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Verify Title V, XVIII, and XIX settlement balances carried to Worksheet S Part III line 200 columns 1–5.' },
   { code: '20100S', level: 'II', title: 'Worksheet S-2 Part I L3 C5 certification date on or before FYB', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Verify the hospital certification date on Worksheet S-2 Part I line 3 column 5 is on or before FYB (line 20 column 1).' },
   { code: '20000A', level: 'II', title: 'Worksheet A-6 reclassification code alpha & A-8 basis code', source: 'PRM2 Ch. 40 §4095 Table 6 (H20 §4016, §4018)', remediation: 'Use an alpha reclassification code in A-6 column 1 and basis code A or B on non-supporting A-8 lines.' },
+  { code: '20050A', level: 'II', title: 'Worksheet A-7 Part III C2 ≤ C1 for capital lines 1 and 2', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Verify Worksheet A-7 Part III column 2 does not exceed column 1 on capital cost center lines 1 and 2.' },
   { code: '20000C', level: 'II', title: 'Worksheet C Part I C3 costs and C8 charges reported together', source: 'PRM2 Ch. 40 §4095 Table 6 (H20 §4023)', remediation: 'Report corresponding gross charges in column 8 whenever column 3 has costs on a Worksheet C Part I cost center line, and vice versa.' },
   { code: '20300', level: 'II', title: 'Worksheet C Part I C11 cost-to-charge ratio within 0.1%–100%', source: 'PRM2 Ch. 40 §4095 Table 6 (H20 §4023)', remediation: 'Verify Worksheet B allocated costs and Worksheet C gross charges; ratios above 100% (1.0) or below 0.1% (0.001) require review or explanation.' },
   { code: '20000D', level: 'II', title: 'Worksheet C Part I C7 outpatient charges ≥ Worksheet D Part V C2–C4', source: 'PRM2 Ch. 40 §4095 Table 6 (H20 §4025)', remediation: 'Reconcile Medicare outpatient charges on Worksheet D Part V columns 2–4 against total outpatient charges on Worksheet C Part I column 7.' },
   { code: '20000G', level: 'II', title: 'Worksheet G total assets equal liabilities and fund balances', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Reconcile Worksheet G total assets (L36) against total liabilities and fund balances (L60) within $1.' },
+  { code: '20050G', level: 'II', title: 'Worksheet G-2 Part I L28 C3 equals inpatient (C1) + outpatient (C2)', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Reconcile Worksheet G-2 Part I line 28 column 3 total patient revenue to columns 1 + 2 within $1.' },
+  { code: '20100G', level: 'II', title: 'Worksheet G-3 L29 C1 net income or loss non-zero', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Verify Worksheet G-3 line 29 column 1 net income or loss for the cost reporting period.' },
   // 42 CFR & CMS PRM-2 Chapter 41 / 49 Statutory Regulatory Checks
   { code: '413.24-CERT', level: 'I', title: 'Officer/administrator certification on Worksheet S Part I', source: '42 CFR §413.24(f)(4)(iv) (PART413, PRM2)', remediation: 'Confirm authorized officer or administrator certification on Worksheet S Part I.' },
   { code: '413.24-SYNC', level: 'I', title: 'File header agrees with S-2 identity & reporting period', source: '42 CFR §413.24 (PART413, S6)', remediation: 'Synchronize report header provider name, CCN, FYB, and FYE with Worksheet S-2 Part I.' },
@@ -78,9 +92,13 @@ export function runEdits(report: CostReport, calc: CalcResult, pack: RulePack): 
   const raw = new Map<string, string | null>()
   for (const c of report.cells) raw.set(k(c.sheet, c.part, c.line, c.col), c.value)
   const val = (key: string) => (calc.derived.has(key) ? calc.derived.get(key) ?? null : raw.get(key) ?? null)
-  const emit = (code: string, address: string, message: string, values: Record<string, string | null>) => {
+  const emit = (code: string, address: string, message: string, values: Record<string, string | null>, relatedAddresses?: string[]) => {
     const m = meta(code)
-    out.push({ code, level: m.level, address, values, source: m.source, message, remediation: m.remediation })
+    out.push({
+      code, level: m.level, address,
+      ...(relatedAddresses?.length ? { relatedAddresses } : {}),
+      values, source: m.source, message, remediation: m.remediation,
+    })
   }
   const S2 = (l: number, c: number) => k('S-2', 'I', l, c)
   const cms = cmsView(report)
@@ -149,11 +167,32 @@ export function runEdits(report: CostReport, calc: CalcResult, pack: RulePack): 
     if (sv !== hv) emit('413.24-SYNC', key, `Header ${field} "${hv}" differs from S-2 "${sv ?? ''}"`, { header: hv, s2: sv })
   }
 
-  // ---- S-3 days consistency (42 CFR §412.106 / Ch. 40 S-3)
+  // ---- S-3 days & discharges consistency (42 CFR §412.106 / Ch. 40 S-3)
   const s3 = (c: number) => dec(raw.get(k('S-3', 'I', 1, c)) ?? null)
   const totalDays = s3(2), mcrDays = s3(3), mcdDays = s3(4)
   if (totalDays && mcrDays && mcdDays && mcrDays.plus(mcdDays).gt(totalDays)) {
     emit('412.106-DSH', k('S-3', 'I', 1, 3), `Medicare ${canonical(mcrDays)} + Medicaid ${canonical(mcdDays)} days exceed total ${canonical(totalDays)}`, { medicare: canonical(mcrDays), medicaid: canonical(mcdDays), total: canonical(totalDays) })
+  }
+  if (H && cms.present && !abbreviated) {
+    const s3Lines = [...new Set(cms.cells('S-3', 'I').map(([line]) => line))].sort()
+    for (const line of s3Lines) {
+      const c6 = num(liveCms('S-3', 'I', line, '006.00'))
+      const c7 = num(liveCms('S-3', 'I', line, '007.00'))
+      const c8 = num(liveCms('S-3', 'I', line, '008.00'))
+      if (c8 && c6 && c7 && c6.plus(c7).gt(c8)) {
+        emit('412.106-DSH', cms.where('S-3', 'I', line, '006.00'),
+          `S-3/I line ${Number(line)}: Title XVIII (${canonical(c6)}) + Title XIX (${canonical(c7)}) days exceed total days (${canonical(c8)})`,
+          { medicare: canonical(c6), medicaid: canonical(c7), total: canonical(c8) })
+      }
+      const c13 = num(liveCms('S-3', 'I', line, '013.00'))
+      const c14 = num(liveCms('S-3', 'I', line, '014.00'))
+      const c15 = num(liveCms('S-3', 'I', line, '015.00'))
+      if (c15 && c13 && c14 && c13.plus(c14).gt(c15)) {
+        emit('412.106-DSH', cms.where('S-3', 'I', line, '013.00'),
+          `S-3/I line ${Number(line)}: Title XVIII (${canonical(c13)}) + Title XIX (${canonical(c14)}) discharges exceed total discharges (${canonical(c15)})`,
+          { medicare: canonical(c13), medicaid: canonical(c14), total: canonical(c15) })
+      }
+    }
   }
 
   // ---- Compact/SNF A-6, A-8, B, C checks (when not evaluated via full CMS Table 6 edits)
@@ -196,6 +235,12 @@ export function runEdits(report: CostReport, calc: CalcResult, pack: RulePack): 
   const bdKey = H && cms.present ? cms.where('E', 'A', '064.00', '001.00') : E(2)
   const bdVal = dec(H && cms.present ? (liveCms('E', 'A', '064.00', '001.00') ?? raw.get(E(2)) ?? null) : (raw.get(E(2)) ?? null))
   if (bdVal && bdVal.isNegative()) emit('413.89-BD', bdKey, 'Allowable Medicare bad debt is negative', { badDebt: canonical(bdVal) })
+  if (H && cms.present && !abbreviated) {
+    const bdPartB = dec(liveCms('E', 'B', '034.00', '001.00'))
+    if (bdPartB && bdPartB.isNegative()) {
+      emit('413.89-BD', cms.where('E', 'B', '034.00', '001.00'), 'Allowable Medicare Part B bad debt (E/B L34) is negative', { badDebt: canonical(bdPartB) })
+    }
+  }
 
   if (H) {
     const fteKey = cms.present ? cms.where('E', 'A', '018.00', '001.00') : E(10)
@@ -279,7 +324,7 @@ export function runEdits(report: CostReport, calc: CalcResult, pack: RulePack): 
   return out
 }
 
-type Emit = (code: string, address: string, message: string, values: Record<string, string | null>) => void
+type Emit = (code: string, address: string, message: string, values: Record<string, string | null>, relatedAddresses?: string[]) => void
 type LiveCms = (sheet: string, part: string, line: string, col: string, inst?: string) => string | null
 const ln = (n: number) => `${String(Math.trunc(n)).padStart(3, '0')}.${String(Math.round((n % 1) * 100)).padStart(2, '0')}`
 const num = (v: string | null) => (v === null ? null : dec(v))
@@ -290,8 +335,14 @@ const MIN_CCR = new D('0.001')
 export const A8_SUPPORTING_LINES = [10, 12, 23, 24, 30, 31]
 export const A8_UNREFERENCED_LINES = [10, 12, 23, 24, 28, 30, 31]
 
-function cmsWorksheetAEdits(cms: CmsView, _liveCms: LiveCms, emit: Emit) {
+function cmsWorksheetAEdits(cms: CmsView, liveCms: LiveCms, emit: Emit) {
   const known = (v: string | null) => !cms.aLines.size || (lineRef(v) !== null && cms.aLines.has(lineRef(v)!))
+  const isCapitalLine = (ref: string | null) => {
+    const r = lineRef(ref)
+    if (!r) return false
+    const base = Math.trunc(Number(r))
+    return base === 1 || base === 2
+  }
   for (const inst of cms.instances('A-6', '0')) {
     const code = inst || 'first code'
     const rows = new Map<string, Map<string, string>>()
@@ -305,12 +356,54 @@ function cmsWorksheetAEdits(cms: CmsView, _liveCms: LiveCms, emit: Emit) {
       if (rc && !/^[A-Za-z]{1,2}$/.test(rc)) {
         emit('20000A', cms.where('A-6', '0', line, '001.00', inst), `A-6 ${code} line ${Number(line)}: reclassification code "${rc}" must be alphabetic`, { code: rc })
       }
+      let touchesCapital = false
       for (const [col, side] of [['003.00', 'increase'], ['007.00', 'decrease']] as const) {
         const ref = cols.get(col) ?? null
         if (ref !== null && !known(ref)) {
           emit('10400A', cms.where('A-6', '0', line, col, inst), `A-6 ${code} line ${Number(line)}: ${side} line ${ref} is not a cost center reported on Worksheet A`, { reference: ref, code })
         }
+        if (isCapitalLine(ref)) touchesCapital = true
       }
+      // 10600A: A-6 C10 must contain 9–14 when C3 or C7 references capital line 1 or 2 (or subscripts)
+      if (touchesCapital) {
+        const c10 = num(cols.get('010.00') ?? null)
+        if (!c10 || !c10.isInteger() || c10.lt(9) || c10.gt(14)) {
+          emit('10600A', cms.where('A-6', '0', line, '010.00', inst),
+            `A-6 ${code} line ${Number(line)}: capital reclassification requires A-7 Part III column reference 9–14 in column 10`,
+            { c10: cols.get('010.00') ?? null, code })
+        }
+      }
+    }
+  }
+
+  // 10350A & 20050A: Worksheet A-7 Part III capital reconciliation (lines 1, 2 & subscripts)
+  const a7Lines = [...new Set(cms.cells('A-7', 'III').map(([line]) => line).filter((l) => {
+    const base = Math.trunc(Number(l))
+    return base === 1 || base === 2
+  }))].sort()
+  for (const line of a7Lines) {
+    const c1 = num(liveCms('A-7', 'III', line, '001.00'))
+    const c2 = num(liveCms('A-7', 'III', line, '002.00'))
+    if (c1 !== null && c2 !== null && c2.gt(c1)) {
+      emit('20050A', cms.where('A-7', 'III', line, '002.00'),
+        `A-7 Part III line ${Number(line)} column 2 (${canonical(c2)}) exceeds column 1 (${canonical(c1)})`,
+        { c1: canonical(c1), c2: canonical(c2) })
+    }
+    let sum9to14 = new D(0)
+    let any9to14 = false
+    for (let col = 9; col <= 14; col++) {
+      const v = num(liveCms('A-7', 'III', line, ln(col)))
+      if (v !== null) {
+        sum9to14 = sum9to14.plus(v)
+        any9to14 = true
+      }
+    }
+    const aC7 = num(liveCms('A', '0', line, '007.00'))
+    if (any9to14 && aC7 !== null && sum9to14.minus(aC7).abs().gt(ROUNDING)) {
+      emit('10350A', cms.where('A-7', 'III', line, '015.00'),
+        `A-7 Part III line ${Number(line)} sum of C9–C14 (${canonical(sum9to14)}) ≠ Worksheet A line ${Number(line)} C7 (${canonical(aC7)})`,
+        { a7Total: canonical(sum9to14), aC7: canonical(aC7), difference: canonical(sum9to14.minus(aC7)) },
+        [cms.where('A', '0', line, '007.00')])
     }
   }
   const a8 = new Map<string, Map<string, string>>()
@@ -377,10 +470,13 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
       if (!v) emit('10000S', cms.where('S-2', 'I', l, c), `S-2/I ${label} is blank`, { field: label })
     }
   }
-  // 10025S: CBSA on S-2/I L3–19 C3
+  // 10025S & 10400S: CBSA on S-2/I L3–19 C3 (and required when C2 CCN is present on L3–10, 12–19)
   for (let l = 3; l <= 19; l++) {
+    const ccn = (cms.get('S-2', 'I', ln(l), '002.00') ?? '').trim()
     const v = cms.get('S-2', 'I', ln(l), '003.00')
-    if (v !== null && !/^[A-Za-z0-9]{5}$/.test(v.trim())) {
+    if (l !== 11 && ccn && !(v ?? '').trim()) {
+      emit('10400S', cms.where('S-2', 'I', ln(l), '003.00'), `S-2/I line ${l} has CCN "${ccn}" in column 2 without a CBSA in column 3`, { ccn, cbsa: v })
+    } else if (v !== null && !/^[A-Za-z0-9]{5}$/.test(v.trim())) {
       emit('10025S', cms.where('S-2', 'I', ln(l), '003.00'), `S-2/I line ${l} CBSA "${v}" is not five alphanumeric characters`, { cbsa: v })
     }
   }
@@ -432,13 +528,12 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
     }
   }
 
-  // 10000B: B-1 statistics non-negative (except reconciliation columns like 5A)
+  // 10000B: B-1 statistics non-negative (except reconciliation columns like 5A) — flag every offending cell
   for (const [line, col, v] of cms.cells('B-1', '0')) {
     if (/[A-Za-z]/.test(col) || line === '202.00' || line === '203.00') continue
     const d = num(v)
     if (d && d.isNegative()) {
       emit('10000B', cms.where('B-1', '0', line, col), `B-1 line ${Number(line)} column ${Number(col)} statistic is negative (${canonical(d)})`, { statistic: canonical(d) })
-      break
     }
   }
 
@@ -462,64 +557,132 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
     }
   }
 
-  // 10000C: No negative C/I amounts (checks raw inputs & live derived values)
-  const negC: [string, string, string][] = []
-  for (const [line, col, rawV] of cms.cells('C', 'I')) {
-    const liveV = liveCms('C', 'I', line, col) ?? rawV
-    const d = num(liveV)
-    if (d && d.isNegative()) negC.push([line, col, canonical(d)])
-  }
-  if (negC.length) {
-    const [line, col, v] = negC[0]
-    emit('10000C', cms.where('C', 'I', line, col), `C/I line ${Number(line)} column ${Number(col)} is negative (${v})${negC.length > 1 ? `; ${negC.length - 1} more` : ''}`, { value: v, count: String(negC.length) })
-  }
-
-  // 20000C: If C/I column 3 has costs on any cost center line (< 200), column 8 must have charges, and vice versa.
-  // 20300: The cost-to-charge ratio on Worksheet C, Part I, column 11 should not be more than 100% (1.0) or less than 0.1% (0.001).
-  const cLines = [...new Set(cms.cells('C', 'I').map(([line]) => line).filter((line) => line < '200.00'))].sort()
-  for (const line of cLines) {
-    const cost = num(liveCms('C', 'I', line, '003.00')) ?? num(liveCms('C', 'I', line, '001.00'))
-    const c6 = num(liveCms('C', 'I', line, '006.00'))
-    const c7 = num(liveCms('C', 'I', line, '007.00'))
-    const charges = num(liveCms('C', 'I', line, '008.00')) ?? ((c6 !== null || c7 !== null) ? (c6 ?? new D(0)).plus(c7 ?? new D(0)) : null)
-    if (nz(cost) && !nz(charges)) {
-      emit('20000C', cms.where('C', 'I', line, '008.00'),
-        `C/I line ${Number(line)} has costs (${canonical(cost!)}) in column 3 without gross charges in column 8`,
-        { cost: canonical(cost!), charges: charges ? canonical(charges) : null })
-    } else if (!nz(cost) && nz(charges)) {
-      emit('20000C', cms.where('C', 'I', line, '003.00'),
-        `C/I line ${Number(line)} has gross charges (${canonical(charges!)}) in column 8 without costs in column 3`,
-        { cost: cost ? canonical(cost) : null, charges: canonical(charges!) })
+  // 10000C, 20000C, 20300: Evaluate across EVERY Worksheet C Part I instance (e.g. Title XVIII & Title XIX)
+  for (const inst of cms.instances('C', 'I')) {
+    const label = inst ? ` (${inst})` : ''
+    for (const [line, col, rawV] of cms.cells('C', 'I', inst)) {
+      const liveV = liveCms('C', 'I', line, col, inst) ?? rawV
+      const d = num(liveV)
+      if (d && d.isNegative()) {
+        emit('10000C', cms.where('C', 'I', line, col, inst), `C/I${label} line ${Number(line)} column ${Number(col)} is negative (${canonical(d)})`, { value: canonical(d) })
+      }
     }
 
-    const c11 = num(liveCms('C', 'I', line, '011.00'))
-    if (c11 !== null && c11.gt(1)) {
-      emit('20300', cms.where('C', 'I', line, '011.00'),
-        `Worksheet C Part I line ${Number(line)} column 11 cost-to-charge ratio (${canonical(c11)}) exceeds 100% (1.0)`,
-        { ratio: canonical(c11), limit: '1' })
-    } else if (c11 !== null && c11.gte(0) && c11.lt(MIN_CCR) && (c11.gt(0) || (nz(cost) && nz(charges)))) {
-      emit('20300', cms.where('C', 'I', line, '011.00'),
-        `Worksheet C Part I line ${Number(line)} column 11 cost-to-charge ratio (${canonical(c11)}) is below 0.1% (0.001)`,
-        { ratio: canonical(c11), limit: '0.001' })
+    const cLines = [...new Set(cms.cells('C', 'I', inst).map(([line]) => line).filter((line) => line < '200.00'))].sort()
+    for (const line of cLines) {
+      const cost = num(liveCms('C', 'I', line, '003.00', inst)) ?? num(liveCms('C', 'I', line, '001.00', inst))
+      const c6 = num(liveCms('C', 'I', line, '006.00', inst))
+      const c7 = num(liveCms('C', 'I', line, '007.00', inst))
+      const charges = num(liveCms('C', 'I', line, '008.00', inst)) ?? ((c6 !== null || c7 !== null) ? (c6 ?? new D(0)).plus(c7 ?? new D(0)) : null)
+      if (nz(cost) && !nz(charges)) {
+        emit('20000C', cms.where('C', 'I', line, '008.00', inst),
+          `C/I${label} line ${Number(line)} has costs (${canonical(cost!)}) in column 3 without gross charges in column 8`,
+          { cost: canonical(cost!), charges: charges ? canonical(charges) : null })
+      } else if (!nz(cost) && nz(charges)) {
+        emit('20000C', cms.where('C', 'I', line, '003.00', inst),
+          `C/I${label} line ${Number(line)} has gross charges (${canonical(charges!)}) in column 8 without costs in column 3`,
+          { cost: cost ? canonical(cost) : null, charges: canonical(charges!) })
+      }
+
+      const c11 = num(liveCms('C', 'I', line, '011.00', inst))
+      if (c11 !== null && c11.gt(1)) {
+        emit('20300', cms.where('C', 'I', line, '011.00', inst),
+          `Worksheet C Part I${label} line ${Number(line)} column 11 cost-to-charge ratio (${canonical(c11)}) exceeds 100% (1.0)`,
+          { ratio: canonical(c11), limit: '1' })
+      } else if (c11 !== null && c11.gte(0) && c11.lt(MIN_CCR) && (c11.gt(0) || (nz(cost) && nz(charges)))) {
+        emit('20300', cms.where('C', 'I', line, '011.00', inst),
+          `Worksheet C Part I${label} line ${Number(line)} column 11 cost-to-charge ratio (${canonical(c11)}) is below 0.1% (0.001)`,
+          { ratio: canonical(c11), limit: '0.001' })
+      }
     }
   }
 
-  // 20000D: Total outpatient charges on C/I C7 must be >= sum of Worksheet D Part V C2–C4 for each line (< 200).
-  const dvOutpatient = new Map<string, Dec>()
+  // 10100D: Total inpatient charges on C/I C6 must be >= sum of all Worksheet D-3 C2 across all instances (flagging both C/I and D-3)
+  const d3Inpatient = new Map<string, { sum: Dec; cells: string[] }>()
+  for (const inst of cms.instances('D-3', '0')) {
+    for (const [line, col] of cms.cells('D-3', '0', inst)) {
+      if (line >= '200.00' || col !== '002.00') continue
+      const v = num(liveCms('D-3', '0', line, col, inst))
+      if (v && !v.isZero()) {
+        const cur = d3Inpatient.get(line) ?? { sum: new D(0), cells: [] }
+        cur.sum = cur.sum.plus(v)
+        cur.cells.push(cms.where('D-3', '0', line, col, inst))
+        d3Inpatient.set(line, cur)
+      }
+    }
+  }
+  for (const line of [...d3Inpatient.keys()].sort()) {
+    const { sum: d3Sum, cells: d3Cells } = d3Inpatient.get(line)!
+    const c6 = num(liveCms('C', 'I', line, '006.00')) ?? new D(0)
+    if (d3Sum.gt(c6.plus(ROUNDING))) {
+      emit('10100D', cms.where('C', 'I', line, '006.00'),
+        `C/I line ${Number(line)} inpatient charges C6 (${canonical(c6)}) are less than Worksheet D-3 C2 (${canonical(d3Sum)})`,
+        { c6: canonical(c6), d3: canonical(d3Sum) },
+        d3Cells)
+    }
+  }
+
+  // 20000D: Total outpatient charges on C/I C7 must be >= sum of Worksheet D Part V C2–C4 across all instances (flagging both C/I and D/V)
+  const dvOutpatient = new Map<string, { sum: Dec; cells: string[] }>()
   for (const inst of cms.instances('D', 'V')) {
     for (const [line, col] of cms.cells('D', 'V', inst)) {
       if (line >= '200.00' || !['002.00', '003.00', '004.00'].includes(col)) continue
       const v = num(liveCms('D', 'V', line, col, inst))
-      if (v) dvOutpatient.set(line, (dvOutpatient.get(line) ?? new D(0)).plus(v))
+      if (v && !v.isZero()) {
+        const cur = dvOutpatient.get(line) ?? { sum: new D(0), cells: [] }
+        cur.sum = cur.sum.plus(v)
+        cur.cells.push(cms.where('D', 'V', line, col, inst))
+        dvOutpatient.set(line, cur)
+      }
     }
   }
   for (const line of [...dvOutpatient.keys()].sort()) {
-    const dvSum = dvOutpatient.get(line)!
+    const { sum: dvSum, cells: dvCells } = dvOutpatient.get(line)!
     const c7 = num(liveCms('C', 'I', line, '007.00')) ?? new D(0)
     if (dvSum.gt(c7.plus(ROUNDING))) {
       emit('20000D', cms.where('C', 'I', line, '007.00'),
         `C/I line ${Number(line)} outpatient charges C7 (${canonical(c7)}) are less than Worksheet D Part V C2–C4 (${canonical(dvSum)})`,
-        { c7: canonical(c7), dPartV: canonical(dvSum) })
+        { c7: canonical(c7), dPartV: canonical(dvSum) },
+        dvCells)
+    }
+  }
+
+  // 10100E: Worksheet E Part A L40 C1 <= S-3 Part I C13 (L2 + L14) (flagging both E/A and S-3/I)
+  const eL40 = num(liveCms('E', 'A', '040.00', '001.00'))
+  if (eL40 !== null) {
+    const s3L2 = num(liveCms('S-3', 'I', '002.00', '013.00')) ?? new D(0)
+    const s3L14 = num(liveCms('S-3', 'I', '014.00', '013.00')) ?? new D(0)
+    const maxDischarges = s3L2.plus(s3L14)
+    if (eL40.gt(maxDischarges)) {
+      emit('10100E', cms.where('E', 'A', '040.00', '001.00'),
+        `E/A line 40 column 1 (${canonical(eL40)}) exceeds S-3/I C13 lines 2 + 14 (${canonical(maxDischarges)})`,
+        { eL40: canonical(eL40), s3Discharges: canonical(maxDischarges) },
+        [cms.where('S-3', 'I', '014.00', '013.00')])
+    }
+  }
+
+  // 20050G: Worksheet G-2 Part I L28 C3 equals C1 + C2 within $1
+  for (const g2Part of ['I', '0'] as const) {
+    const g2c1 = num(liveCms('G-2', g2Part, '028.00', '001.00'))
+    const g2c2 = num(liveCms('G-2', g2Part, '028.00', '002.00'))
+    const g2c3 = num(liveCms('G-2', g2Part, '028.00', '003.00'))
+    if (g2c3 !== null && (g2c1 !== null || g2c2 !== null)) {
+      const expected = (g2c1 ?? new D(0)).plus(g2c2 ?? new D(0))
+      if (g2c3.minus(expected).abs().gt(ROUNDING)) {
+        emit('20050G', cms.where('G-2', g2Part, '028.00', '003.00'),
+          `Worksheet G-2 L28 C3 (${canonical(g2c3)}) ≠ C1 + C2 (${canonical(expected)})`,
+          { c1: g2c1 ? canonical(g2c1) : null, c2: g2c2 ? canonical(g2c2) : null, c3: canonical(g2c3) })
+      }
+    }
+  }
+
+  // 20100G: Worksheet G-3 L29 C1 net income or loss should not equal zero when G-3 is present
+  if (cms.cells('G-3', '0').length > 0) {
+    const g3L29 = num(liveCms('G-3', '0', '029.00', '001.00'))
+    if (g3L29 !== null && g3L29.isZero()) {
+      emit('20100G', cms.where('G-3', '0', '029.00', '001.00'),
+        'Worksheet G-3 line 29 column 1 net income or loss is zero',
+        { netIncome: canonical(g3L29) })
     }
   }
 
@@ -590,12 +753,16 @@ export function summarizeBySheet(findings: EditFinding[]): Map<string, { I: numb
   const m = new Map<string, { I: number; II: number }>()
   for (const f of findings) {
     if (f.level === 'GATE') continue
-    const [sheet, rawPart] = f.address.split('/')
-    const part = normalizeSheetPart(rawPart ?? '0')
-    const key = `${sheet}/${part}`
-    const cur = m.get(key) ?? { I: 0, II: 0 }
-    cur[f.level]++
-    m.set(key, cur)
+    const sheets = new Set<string>()
+    for (const addr of findingAddresses(f)) {
+      const [sheet, rawPart] = addr.split('/')
+      sheets.add(`${sheet}/${normalizeSheetPart(rawPart ?? '0')}`)
+    }
+    for (const key of sheets) {
+      const cur = m.get(key) ?? { I: 0, II: 0 }
+      cur[f.level]++
+      m.set(key, cur)
+    }
   }
   return m
 }

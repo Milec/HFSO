@@ -42,7 +42,12 @@ export const EDIT_CATALOG: { code: string; level: EditLevel; title: string; sour
   { code: '10000C', level: 'I', title: 'Worksheet C Part I amounts non-negative', source: 'PRM2 Ch. 40 §4095 Table 6 (H20 §4023)', remediation: 'Reconcile negative costs or gross charges on Worksheet C Part I.' },
   // CMS PRM Part 2, Chapter 40 §4095 Table 6 — Level II Edits
   { code: '20000S', level: 'II', title: 'Worksheet S Part III L200 Title XVIII settlement non-zero', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Verify Title XVIII Part A/B settlement balances carried to Worksheet S Part III line 200.' },
+  { code: '20050S', level: 'II', title: 'Worksheet S Part III L200 combined settlement (C1–C5) non-zero', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Verify Title V, XVIII, and XIX settlement balances carried to Worksheet S Part III line 200 columns 1–5.' },
+  { code: '20100S', level: 'II', title: 'Worksheet S-2 Part I L3 C5 certification date on or before FYB', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Verify the hospital certification date on Worksheet S-2 Part I line 3 column 5 is on or before FYB (line 20 column 1).' },
   { code: '20000A', level: 'II', title: 'Worksheet A-6 reclassification code alpha & A-8 basis code', source: 'PRM2 Ch. 40 §4095 Table 6 (H20 §4016, §4018)', remediation: 'Use an alpha reclassification code in A-6 column 1 and basis code A or B on non-supporting A-8 lines.' },
+  { code: '20000C', level: 'II', title: 'Worksheet C Part I C3 costs and C8 charges reported together', source: 'PRM2 Ch. 40 §4095 Table 6 (H20 §4023)', remediation: 'Report corresponding gross charges in column 8 whenever column 3 has costs on a Worksheet C Part I cost center line, and vice versa.' },
+  { code: '20300', level: 'II', title: 'Worksheet C Part I C11 cost-to-charge ratio within 0.1%–100%', source: 'PRM2 Ch. 40 §4095 Table 6 (H20 §4023)', remediation: 'Verify Worksheet B allocated costs and Worksheet C gross charges; ratios above 100% (1.0) or below 0.1% (0.001) require review or explanation.' },
+  { code: '20000D', level: 'II', title: 'Worksheet C Part I C7 outpatient charges ≥ Worksheet D Part V C2–C4', source: 'PRM2 Ch. 40 §4095 Table 6 (H20 §4025)', remediation: 'Reconcile Medicare outpatient charges on Worksheet D Part V columns 2–4 against total outpatient charges on Worksheet C Part I column 7.' },
   { code: '20000G', level: 'II', title: 'Worksheet G total assets equal liabilities and fund balances', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Reconcile Worksheet G total assets (L36) against total liabilities and fund balances (L60) within $1.' },
   // 42 CFR & CMS PRM-2 Chapter 41 / 49 Statutory Regulatory Checks
   { code: '413.24-CERT', level: 'I', title: 'Officer/administrator certification on Worksheet S Part I', source: '42 CFR §413.24(f)(4)(iv) (PART413, PRM2)', remediation: 'Confirm authorized officer or administrator certification on Worksheet S Part I.' },
@@ -280,6 +285,7 @@ const ln = (n: number) => `${String(Math.trunc(n)).padStart(3, '0')}.${String(Ma
 const num = (v: string | null) => (v === null ? null : dec(v))
 const nz = (d: Dec | null) => !!d && !d.isZero()
 const ROUNDING = new D(1)
+const MIN_CCR = new D('0.001')
 
 export const A8_SUPPORTING_LINES = [10, 12, 23, 24, 30, 31]
 export const A8_UNREFERENCED_LINES = [10, 12, 23, 24, 28, 30, 31]
@@ -468,13 +474,78 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
     emit('10000C', cms.where('C', 'I', line, col), `C/I line ${Number(line)} column ${Number(col)} is negative (${v})${negC.length > 1 ? `; ${negC.length - 1} more` : ''}`, { value: v, count: String(negC.length) })
   }
 
-  // 20000S: Worksheet S Part III L200 Title XVIII settlement (C2 + C3) non-zero when S/III is present
+  // 20000C: If C/I column 3 has costs on any cost center line (< 200), column 8 must have charges, and vice versa.
+  // 20300: The cost-to-charge ratio on Worksheet C, Part I, column 11 should not be more than 100% (1.0) or less than 0.1% (0.001).
+  const cLines = [...new Set(cms.cells('C', 'I').map(([line]) => line).filter((line) => line < '200.00'))].sort()
+  for (const line of cLines) {
+    const cost = num(liveCms('C', 'I', line, '003.00')) ?? num(liveCms('C', 'I', line, '001.00'))
+    const c6 = num(liveCms('C', 'I', line, '006.00'))
+    const c7 = num(liveCms('C', 'I', line, '007.00'))
+    const charges = num(liveCms('C', 'I', line, '008.00')) ?? ((c6 !== null || c7 !== null) ? (c6 ?? new D(0)).plus(c7 ?? new D(0)) : null)
+    if (nz(cost) && !nz(charges)) {
+      emit('20000C', cms.where('C', 'I', line, '008.00'),
+        `C/I line ${Number(line)} has costs (${canonical(cost!)}) in column 3 without gross charges in column 8`,
+        { cost: canonical(cost!), charges: charges ? canonical(charges) : null })
+    } else if (!nz(cost) && nz(charges)) {
+      emit('20000C', cms.where('C', 'I', line, '003.00'),
+        `C/I line ${Number(line)} has gross charges (${canonical(charges!)}) in column 8 without costs in column 3`,
+        { cost: cost ? canonical(cost) : null, charges: canonical(charges!) })
+    }
+
+    const c11 = num(liveCms('C', 'I', line, '011.00'))
+    if (c11 !== null && c11.gt(1)) {
+      emit('20300', cms.where('C', 'I', line, '011.00'),
+        `Worksheet C Part I line ${Number(line)} column 11 cost-to-charge ratio (${canonical(c11)}) exceeds 100% (1.0)`,
+        { ratio: canonical(c11), limit: '1' })
+    } else if (c11 !== null && c11.gte(0) && c11.lt(MIN_CCR) && (c11.gt(0) || (nz(cost) && nz(charges)))) {
+      emit('20300', cms.where('C', 'I', line, '011.00'),
+        `Worksheet C Part I line ${Number(line)} column 11 cost-to-charge ratio (${canonical(c11)}) is below 0.1% (0.001)`,
+        { ratio: canonical(c11), limit: '0.001' })
+    }
+  }
+
+  // 20000D: Total outpatient charges on C/I C7 must be >= sum of Worksheet D Part V C2–C4 for each line (< 200).
+  const dvOutpatient = new Map<string, Dec>()
+  for (const inst of cms.instances('D', 'V')) {
+    for (const [line, col] of cms.cells('D', 'V', inst)) {
+      if (line >= '200.00' || !['002.00', '003.00', '004.00'].includes(col)) continue
+      const v = num(liveCms('D', 'V', line, col, inst))
+      if (v) dvOutpatient.set(line, (dvOutpatient.get(line) ?? new D(0)).plus(v))
+    }
+  }
+  for (const line of [...dvOutpatient.keys()].sort()) {
+    const dvSum = dvOutpatient.get(line)!
+    const c7 = num(liveCms('C', 'I', line, '007.00')) ?? new D(0)
+    if (dvSum.gt(c7.plus(ROUNDING))) {
+      emit('20000D', cms.where('C', 'I', line, '007.00'),
+        `C/I line ${Number(line)} outpatient charges C7 (${canonical(c7)}) are less than Worksheet D Part V C2–C4 (${canonical(dvSum)})`,
+        { c7: canonical(c7), dPartV: canonical(dvSum) })
+    }
+  }
+
+  // 20000S & 20050S: Worksheet S Part III L200 Title XVIII (C2 + C3) and combined settlement (C1–C5) non-zero when S/III is present
   if (cms.cells('S', 'III').length > 0) {
+    const c1 = num(liveCms('S', 'III', '200.00', '001.00')) ?? new D(0)
     const c2 = num(liveCms('S', 'III', '200.00', '002.00')) ?? new D(0)
     const c3 = num(liveCms('S', 'III', '200.00', '003.00')) ?? new D(0)
+    const c4 = num(liveCms('S', 'III', '200.00', '004.00')) ?? new D(0)
+    const c5 = num(liveCms('S', 'III', '200.00', '005.00')) ?? new D(0)
     if (c2.plus(c3).isZero()) {
       emit('20000S', cms.where('S', 'III', '200.00', '002.00'), 'Worksheet S Part III line 200 Title XVIII (C2 + C3) is zero', { partA: canonical(c2), partB: canonical(c3) })
     }
+    const combined = c1.plus(c2).plus(c3).plus(c4).plus(c5)
+    if (combined.isZero()) {
+      emit('20050S', cms.where('S', 'III', '200.00', '001.00'), 'Worksheet S Part III line 200 combined settlement (C1–C5) is zero', { combined: canonical(combined) })
+    }
+  }
+
+  // 20100S: Hospital certification date (S-2/I L3 C5) should be on or before FYB (S-2/I L20 C1)
+  const certDate = raw.get(k('S-2', 'I', 3, 5)) ?? cms.get('S-2', 'I', '003.00', '005.00')
+  const fybDate = raw.get(k('S-2', 'I', 20, 1)) ?? cms.get('S-2', 'I', '020.00', '001.00')
+  if (certDate && fybDate && isIsoDate(certDate) && isIsoDate(fybDate) && certDate > fybDate) {
+    emit('20100S', cms.where('S-2', 'I', '003.00', '005.00'),
+      `S-2/I line 3 certification date (${certDate}) is after FYB (${fybDate})`,
+      { certificationDate: certDate, fyb: fybDate })
   }
 }
 

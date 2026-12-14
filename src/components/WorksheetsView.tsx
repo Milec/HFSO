@@ -159,7 +159,7 @@ function CmsSheetGrid({ entry, grid, populated }: { entry: WorksheetEntry; grid:
   const [reason, setReason] = useState('Auditor adjustment')
   const table = useRef<HTMLTableElement>(null)
   const { rows, columns } = useMemo(() => filterCmsGrid(grid, populated, search), [grid, populated, search])
-  const findingByKey = useMemo(() => summarizeFindings(ws.findings), [ws.findings])
+  const findingByKey = useMemo(() => summarizeFindings(ws.findings, ws.calc!), [ws.findings, ws.calc])
   const lineage = useMemo(() => (ws.selection.key ? cellLineage(ws.calc!, ws.selection.key) : { fedBy: [], feedsInto: [] }), [ws.calc, ws.selection.key])
   const activeSet = useMemo(() => (ws.selection.key ? cellAliases(ws.calc!, ws.selection.key) : new Set<string>()), [ws.calc, ws.selection.key])
   const fedBySet = useMemo(() => expandAliases(ws.calc!, lineage.fedBy), [ws.calc, lineage.fedBy])
@@ -269,17 +269,22 @@ function CmsSheetGrid({ entry, grid, populated }: { entry: WorksheetEntry; grid:
                   const isFedBy = !active && fedBySet.has(def.key)
                   const isFeedsInto = !active && feedsIntoSet.has(def.key)
                   const address = `${entry.id}/${entry.part} L${row.line} C${col.col}`
+                  const baseTitle = ws.calc!.prov.get(def.key)?.formula ?? def.label
+                  const cellTitle = cf ? `${cf.map((f) => `[Level ${f.level} ${f.code}] ${f.message}`).join('\n')}\n${baseTitle}` : baseTitle
+                  const hasL1 = cf?.some((f) => f.level === 'I') ?? false
                   return <td key={col.col} id={`cms-cell-${def.key}`} data-r={ri} data-c={ci} data-key={def.key} data-editable={editable}
+                    data-edit-level={cf ? (hasL1 ? 'I' : 'II') : undefined}
                     tabIndex={active || (!ws.selection.key && ri === 0 && ci === 0) ? 0 : -1}
                     aria-label={`${address} ${def.label}${value === null ? '' : `: ${value}`}`}
-                    title={ws.calc!.prov.get(def.key)?.formula ?? def.label}
+                    title={cellTitle}
                     className={cx('relative h-7 min-w-28 px-2 py-1 focus-visible:outline-2 focus-visible:outline-sky-600',
                       def.kind === 'decimal' ? 'num text-right' : 'text-left',
                       isFedBy ? 'bg-emerald-50 ring-1 ring-inset ring-emerald-300 text-emerald-950'
                         : isFeedsInto ? 'bg-indigo-50 ring-1 ring-inset ring-indigo-300 text-indigo-950'
-                          : editable ? 'text-sky-900 hover:bg-sky-50'
-                            : isLiveDerived ? 'bg-teal-50/40 font-medium text-slate-800'
-                              : 'text-slate-700',
+                          : cf ? (hasL1 ? 'bg-red-50/60 text-red-950' : 'bg-amber-50/70 text-amber-950')
+                            : editable ? 'text-sky-900 hover:bg-sky-50'
+                              : isLiveDerived ? 'bg-teal-50/40 font-medium text-slate-800'
+                                : 'text-slate-700',
                       active && 'outline-2 -outline-offset-2 outline-sky-600', editing === def.key && 'p-0')}>
                     {editable && editing === def.key
                       ? <InputCell def={{ ...def, label: `${def.label} · ${address}` }} value={value} r={ri} c={ci} autoFocus
@@ -290,7 +295,7 @@ function CmsSheetGrid({ entry, grid, populated }: { entry: WorksheetEntry; grid:
                           return true
                         }} onMove={move} onPaste={(event) => paste(event, ri, ci)} onFocus={() => {}} onExit={() => setEditing(undefined)} />
                       : value === null ? '' : fmtUnit(def.unit, value)}
-                    {cf && <span title={cf.map((finding) => finding.message).join('\n')} className={cx('pointer-events-none absolute top-0 left-0 border-t-[7px] border-r-[7px] border-r-transparent', cf.some((finding) => finding.level === 'I') ? 'border-t-red-600' : 'border-t-amber-500')} />}
+                    {cf && <span title={cf.map((finding) => finding.message).join('\n')} className={cx('pointer-events-none absolute top-0 left-0 border-t-[7px] border-r-[7px] border-r-transparent', hasL1 ? 'border-t-red-600' : 'border-t-amber-500')} />}
                   </td>
                 })}
               </WorksheetLine>
@@ -314,12 +319,14 @@ function CmsSheetGrid({ entry, grid, populated }: { entry: WorksheetEntry; grid:
   )
 }
 
-function summarizeFindings(findings: EditFinding[]) {
+function summarizeFindings(findings: EditFinding[], calc: CalcResult) {
   const byKey = new Map<string, EditFinding[]>()
   for (const finding of findings) {
-    const group = byKey.get(finding.address)
-    if (group) group.push(finding)
-    else byKey.set(finding.address, [finding])
+    for (const alias of cellAliases(calc, finding.address)) {
+      const group = byKey.get(alias)
+      if (group) group.push(finding)
+      else byKey.set(alias, [finding])
+    }
   }
   return byKey
 }
@@ -523,7 +530,8 @@ function SheetGrid({ sheet }: { sheet: SheetDef }) {
                   const def = lookupCell(form, key)
                   if (!def) return <td key={c.col} className="bg-[repeating-linear-gradient(45deg,#f8fafc,#f8fafc_4px,#eef2f7_4px,#eef2f7_8px)]" />
                   const value = cellValue(report, calc!, key)
-                  const cf = findings.filter((f) => f.address === key)
+                  const aliases = cellAliases(calc!, key)
+  const cf = findings.filter((f) => aliases.has(f.address))
                   const active = activeSet.has(key)
                   const isFedBy = !active && fedBySet.has(key)
                   const isFeedsInto = !active && feedsIntoSet.has(key)
@@ -733,7 +741,8 @@ function Inspector() {
   const hasDependents = lineage.feedsInto.length > 0
   const imported = doc!.original.report.cells.find((c) => keyOf(c) === key)?.value
   const orig = originalCalc ? cellValue(doc!.audit!.base, originalCalc, key) : undefined
-  const cf = findings.filter((f) => f.address === key)
+  const aliases = cellAliases(calc!, key)
+  const cf = findings.filter((f) => aliases.has(f.address))
   return (
     <aside className="scroll-thin space-y-3 overflow-auto border-l border-slate-300 bg-white p-3 text-xs">
       <div>

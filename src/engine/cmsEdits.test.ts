@@ -1,5 +1,6 @@
-// Edits on real filings: the bundled CentraState report (HCRIS FY2025) is an accepted filing, so all CMS Table 6
-// and regulatory edits pass on it (except the wet-signature officer certification); mutating CMS inputs trips each rule.
+// Edits on real filings: the bundled CentraState report (HCRIS FY2025) is an accepted filing, so all Level I CMS
+// Table 6 edits pass on it (except the wet-signature officer certification), while Level II edits (such as 20300 for
+// Worksheet C Part I column 11 CCR > 100%) flag items that require review/explanation; mutating CMS inputs trips each rule.
 import { describe, expect, it } from 'vitest'
 import { calc, pack, sampleText } from '../test/fixtures'
 import { cmsView, lineRef } from './cmsView'
@@ -31,17 +32,30 @@ describe('CMS coordinate view', () => {
   })
 })
 
-describe('real filing passes all CMS regulatory rules', () => {
-  it('only the off-file officer certification (413.24-CERT) remains on the accepted CentraState report', () => {
-    expect(codes(real)).toEqual(['I:413.24-CERT'])
+describe('real filing CMS regulatory rules', () => {
+  it('passes all Level I Table 6 edits (only off-file 413.24-CERT remains) and flags Level II 20300 on C/I C11 > 100%', () => {
+    expect(edits(real).filter((f) => f.level === 'I').map((f) => f.code)).toEqual(['413.24-CERT'])
     expect(find(real, '413.24-CERT')[0].message).toMatch(/MAC received 05\/21\/2026/)
     expect(calc(real).structural).toEqual([])
+    const ccrEdits = find(real, '20300')
+    expect(ccrEdits.map((f) => f.address)).toEqual([
+      'C/I-CMS/051.00/011.00',
+      'C/I-CMS/071.00/011.00',
+      'C/I-CMS/075.00/011.00',
+      'C/I-CMS/090.00/011.00',
+      'C/I-CMS/090.04/011.00',
+    ])
+    expect(ccrEdits.every((f) => f.level === 'II')).toBe(true)
+    expect(Number(ccrEdits[0].values.ratio)).toBeCloseTo(1.39143, 5)
+    expect(summarizeBySheet(edits(real)).get('C/I')).toEqual({ I: 0, II: 5 })
   })
-  it('a confirmed certification clears every edit finding', () => {
-    expect(codes(setCell(real, 'S/I/001.00/001.00', 'true'))).toEqual([])
+  it('a confirmed certification clears every Level I edit finding', () => {
+    const certified = setCell(real, 'S/I/001.00/001.00', 'true')
+    expect(edits(certified).filter((f) => f.level === 'I')).toEqual([])
+    expect(codes(certified)).toEqual(['II:20300', 'II:20300', 'II:20300', 'II:20300', 'II:20300'])
   })
-  it('the synthetic ECR fixture reports certification and balance sheet edits only', () => {
-    expect(codes(fixture)).toEqual(['I:413.24-CERT', 'II:20000G'])
+  it('the synthetic ECR fixture reports certification, outpatient charge alignment (20000D), and balance sheet edits', () => {
+    expect(codes(fixture)).toEqual(['I:413.24-CERT', 'II:20000D', 'II:20000G'])
   })
 })
 
@@ -111,6 +125,37 @@ describe('CMS Table 6 acceptance edits on live + filed CMS coordinates', () => {
     const r = set(real, 'C', 'I', '030.00', '006.00', '-5')
     expect(find(r, '10000C')).toHaveLength(1)
     expect(summarizeBySheet(edits(r)).get('C/I')?.I).toBe(1)
+  })
+  it('20300 C/I column 11 CCR reacts live: increasing line 51 charges clears it, extreme charges trip < 0.1%', () => {
+    const cleared = set(real, 'C', 'I', '051.00', '007.00', '10000000')
+    expect(find(cleared, '20300').some((f) => f.address === 'C/I-CMS/051.00/011.00')).toBe(false)
+    const tooLow = set(real, 'C', 'I', '051.00', '007.00', '10000000000')
+    const lowFinding = find(tooLow, '20300').find((f) => f.address === 'C/I-CMS/051.00/011.00')
+    expect(lowFinding).toMatchObject({ level: 'II', values: { limit: '0.001' } })
+    expect(lowFinding?.message).toMatch(/below 0\.1%/)
+  })
+  it('20000C C/I column 3 costs without column 8 charges', () => {
+    let r = set(real, 'C', 'I', '051.00', '006.00', '0')
+    r = set(r, 'C', 'I', '051.00', '007.00', '0')
+    const f = find(r, '20000C').find((x) => x.address === 'C/I-CMS/051.00/008.00')
+    expect(f).toMatchObject({ level: 'II' })
+  })
+  it('20000D Worksheet D Part V outpatient charges exceeding C/I C7', () => {
+    const r = set(real, 'C', 'I', '050.00', '007.00', '100')
+    const f = find(r, '20000D').find((x) => x.address === 'C/I-CMS/050.00/007.00')
+    expect(f).toMatchObject({ level: 'II' })
+  })
+  it('20050S Worksheet S Part III L200 combined settlement (C1–C5) zero', () => {
+    // S/III L200 C2 is live-derived from E/A L74 (-2079345); offset C1–C5 total to zero via L1 C5
+    const baseCalc = calc(real)
+    const c2 = Number(baseCalc.derived.get(v.where('S', 'III', '200.00', '002.00')) ?? 0)
+    const c3 = Number(baseCalc.derived.get(v.where('S', 'III', '200.00', '003.00')) ?? 0)
+    const r = set(real, 'S', 'III', '001.00', '005.00', String(-(c2 + c3)))
+    expect(find(r, '20050S')).toHaveLength(1)
+  })
+  it('20100S S-2/I L3 C5 certification date after FYB', () => {
+    const r = setCell(real, 'S-2/I/003.00/005.00', '2025-06-01')
+    expect(find(r, '20100S')).toHaveLength(1)
   })
   it('20000A basis code and reference, except supporting-worksheet lines', () => {
     expect(find(set(real, 'A-8', '0', '007.00', '001.00', 'C'), '20000A')[0]).toMatchObject({ level: 'II' })

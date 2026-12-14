@@ -4,7 +4,7 @@ import { hcrisTableOf, missingTables, readHcrisCatalog, readHcrisReport, type Hc
 import { useWs } from '../state/workspace'
 import { Badge, Button, cx, download, DropZone, Panel } from './ui'
 
-const HCRIS_URL = 'https://www.cms.gov/data-research/statistics-trends-and-reports/cost-reports/hospital-2010-form'
+const HCRIS_URL = 'https://www.cms.gov/data-research/statistics-trends-and-reports/cost-reports/cost-reports-fiscal-year'
 const MB = (n: number) => `${(n / 1048576).toFixed(0)} MB`
 
 /** True for files that belong to a public HCRIS hospital release (ZIP or one of its three CSV tables). */
@@ -89,7 +89,8 @@ export function HcrisConverterPanel({ source, onSource }: { source: HcrisSource 
           <div className="font-semibold text-slate-700">Drop the HCRIS hospital release here</div>
           <div className="text-[11px] text-slate-500">
             <span className="mono">HOSP10FYyyyy.ZIP</span> exactly as downloaded from{' '}
-            <a className="text-sky-700 hover:underline" href={HCRIS_URL} target="_blank" rel="noreferrer">CMS Cost Reports · Hospital 2010</a>, or its three CSVs
+            <a className="text-sky-700 hover:underline" href={HCRIS_URL} target="_blank" rel="noreferrer">CMS Cost Reports by Fiscal Year</a>{' '}
+            (<span className="mono">HOSPITAL-2010</span>), or its three CSVs
             (<span className="mono">*_rpt</span>, <span className="mono">*_nmrc</span>, <span className="mono">*_alpha</span>). Files are streamed locally — nothing is uploaded.
           </div>
           <Button onClick={() => input.current?.click()}>Choose ZIP or CSVs…</Button>

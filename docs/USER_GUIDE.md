@@ -14,7 +14,7 @@ Start with either bundled cost report. Use a separate working copy for each scen
 
 The **HCRIS → ECR converter** panel in **MCRX Workbench** turns any hospital in the public CMS HCRIS release into a CMS ECR file.
 
-1. Download a hospital release, `HOSP10FYyyyy.ZIP`, from [CMS Cost Reports · Hospital 2010](https://www.cms.gov/data-research/statistics-trends-and-reports/cost-reports/hospital-2010-form).
+1. Download a hospital release, `HOSP10FYyyyy.ZIP`, from [CMS Cost Reports by Fiscal Year](https://www.cms.gov/data-research/statistics-trends-and-reports/cost-reports/cost-reports-fiscal-year) (select a `HOSPITAL-2010` fiscal year; dataset overview and documentation are on the [CMS Hospital 2552-2010 form](https://www.cms.gov/data-research/statistics-trends-and-reports/cost-reports/hospital-2552-2010-form) page).
 2. Drop the ZIP on the panel as downloaded, or drop its `*_rpt.csv`, `*_nmrc.csv` and `*_alpha.csv` tables. HCRIS files dropped on the main Workbench drop zone go to the converter. The files are streamed in the browser and never uploaded.
 3. Select **Read report list**. Search by hospital name, CCN or `RPT_REC_NUM`. The list shows the fiscal period, the HCRIS report status and the Medicare utilization.
 4. Select a row, then **Convert & preview ECR**, or double-click the row. **Download .ecr** saves the file instead. The ECR preview opens, and **Import into Worksheets** loads the report.

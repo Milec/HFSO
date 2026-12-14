@@ -36,7 +36,7 @@ export function readiness(report: CostReport, findings: EditFinding[], acks: Rec
         ? `${report.header.form} is obsolete for FYE ${report.header.fye} (CMS-2540-24, Chapter 49, applies to SNF FYE ≥ ${CH49_EFFECTIVE_FYE}).`
         : `${p.label}, FYB ${report.header.fyb} – FYE ${report.header.fye}.`,
     },
-    { id: 'cert', label: 'Certification confirmed (S/I L1)', state: findings.some((f) => f.code === 'HFSO-1000S') ? 'fail' : 'pass', detail: 'Authorized officer certification recorded on Worksheet S.' },
+    { id: 'cert', label: 'Certification confirmed (S/I L1)', state: findings.some((f) => f.code === '413.24-CERT') ? 'fail' : 'pass', detail: 'Authorized officer certification recorded on Worksheet S (42 CFR §413.24(f)(4)(iv)).' },
     { id: 'l1', label: 'Level I edits clear', state: l1.length ? 'fail' : 'pass', detail: l1.length ? `${l1.length} Level I edit(s) block local readiness.` : 'No Level I findings.' },
     { id: 'l2', label: 'Level II edits reviewed / acknowledged', state: unacked.length ? 'warn' : 'pass', detail: unacked.length ? `${unacked.length} of ${l2.length} Level II finding(s) need acknowledgment with reason.` : `${l2.length} Level II finding(s), all acknowledged.` },
     { id: 'exhibits', label: 'Current required exhibits attached', state: manual.exhibits ? 'pass' : 'manual', detail: 'Electronic cost report exhibit templates (CMS) reviewed and attached.', manual: true },

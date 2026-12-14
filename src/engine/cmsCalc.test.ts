@@ -1,0 +1,100 @@
+// Full CMS-2552-10 live calculation tests on the real CentraState Medical Center FY2025 HCRIS filing.
+import { describe, expect, it } from 'vitest'
+import { calc, pack, sampleText } from '../test/fixtures'
+import { cmsView } from './cmsView'
+import { ecrToReport, parseEcr } from './ecr'
+import { setCell } from './report'
+import { simulateImpact } from './updates'
+
+const REAL = 'HCRIS_310111_12312025_836258.ecr'
+const real = ecrToReport(parseEcr(sampleText(REAL), REAL), { fullGrid: true }).report!
+const v = cmsView(real)
+
+describe('Full CMS-2552-10 live calculation on CentraState Medical Center (FY2025)', () => {
+  const c = calc(real)
+  const live = (sheet: string, part: string, line: string, col: string) => c.derived.get(v.where(sheet, part, line, col))
+
+  it('reproduces CentraState Worksheet A, B, C, D, E, S/III, G, G-2, G-3 totals to the exact dollar', () => {
+    // Worksheet A
+    expect(live('A', '0', '200.00', '001.00')).toBe('155351355')
+    expect(live('A', '0', '200.00', '002.00')).toBe('269235557')
+    expect(live('A', '0', '200.00', '003.00')).toBe('424586912')
+    expect(live('A', '0', '200.00', '006.00')).toBe('-37138655')
+    expect(live('A', '0', '200.00', '007.00')).toBe('387448257')
+    expect(c.totals.aPre).toBe('424586912')
+    expect(c.totals.aAdjusted).toBe('387448257')
+    // Worksheet B Part I full 16-pool step-down conserves $387,448,257 exactly
+    expect(live('B', 'I', '202.00', '024.00')).toBe('387448257')
+    expect(live('B', 'I', '202.00', '026.00')).toBe('380730689')
+    expect(c.totals.bAllocated).toBe('387448257')
+    // Worksheet E Part A & S Part III
+    expect(live('E', 'A', '019.00', '001.00')).toBe('0.077127')
+    expect(live('E', 'A', '022.00', '001.00')).toBe('2408639')
+    expect(live('E', 'A', '022.01', '001.00')).toBe('1278635')
+    expect(live('E', 'A', '032.00', '001.00')).toBe('0.1302')
+    expect(live('E', 'A', '047.00', '001.00')).toBe('62370989')
+    expect(live('E', 'A', '049.00', '001.00')).toBe('63649624')
+    expect(live('E', 'A', '059.00', '001.00')).toBe('69428628')
+    expect(live('E', 'A', '061.00', '001.00')).toBe('69410070')
+    expect(live('E', 'A', '065.00', '001.00')).toBe('289767')
+    expect(live('E', 'A', '067.00', '001.00')).toBe('63444224')
+    expect(live('E', 'A', '071.00', '001.00')).toBe('62826892')
+    expect(live('E', 'A', '071.01', '001.00')).toBe('1256538')
+    expect(live('E', 'A', '074.00', '001.00')).toBe('-2079345')
+    expect(c.settlement).toBe('-2079345')
+    expect(live('S', 'III', '001.00', '002.00')).toBe('-2079345')
+    expect(live('S', 'III', '200.00', '002.00')).toBe('-2079345')
+    // Worksheet G / G-2 / G-3
+    expect(live('G', '0', '036.00', '001.00')).toBe('488067837')
+    expect(live('G', '0', '060.00', '001.00')).toBe('488067837')
+    expect(live('G-2', 'I', '028.00', '003.00')).toBe('1627567025')
+    expect(live('G-2', 'II', '043.00', '002.00')).toBe('424586912')
+    expect(live('G-3', '0', '003.00', '001.00')).toBe('400609871')
+    expect(live('G-3', '0', '029.00', '001.00')).toBe('16109993')
+  })
+
+  it('editing any Worksheet A cost center (e.g. Operating Room L50) ripples live through A, B, C, D, G-2, and G-3', () => {
+    const orSalKey = v.where('A', '0', '050.00', '001.00')
+    const beforeSal = Number(v.get('A', '0', '050.00', '001.00')!)
+    const edited = setCell(real, orSalKey, String(beforeSal + 1_000_000))
+    const c2 = calc(edited)
+    const live2 = (sheet: string, part: string, line: string, col: string) => c2.derived.get(v.where(sheet, part, line, col))
+
+    // Worksheet A L50 and L200 increase by $1,000,000
+    expect(c2.totals.aPre).toBe('425586912')
+    expect(c2.totals.aAdjusted).toBe('388448257')
+    expect(c2.totals.bAllocated).toBe('388448257')
+    // B Part I L50 and L202 increase by $1,000,000
+    expect(Number(live2('B', 'I', '050.00', '026.00')) - Number(live('B', 'I', '050.00', '026.00'))).toBe(1_000_000)
+    // C Part I L50 cost and CCR increase, and D Part V L50 cost increases
+    expect(Number(live2('C', 'I', '050.00', '009.00'))).toBeGreaterThan(Number(live('C', 'I', '050.00', '009.00')))
+    expect(Number(live2('D', 'V', '050.00', '005.00'))).toBeGreaterThan(Number(live('D', 'V', '050.00', '005.00')))
+    // G-2 Part II & G-3 operating expense increase by $1M, net income drops by $1M
+    expect(live2('G-3', '0', '004.00', '001.00')).toBe('425586912')
+    expect(live2('G-3', '0', '029.00', '001.00')).toBe('15109993')
+  })
+
+  it('editing Worksheet E Part A bad debt ripples through L65, L67, L71, 2% sequestration L71.01, L74, and S/III', () => {
+    const bdKey = v.where('E', 'A', '064.00', '001.00')
+    const edited = setCell(real, bdKey, '545796') // +$100,000 allowable bad debt → +$65,000 reimbursable → +$63,700 net after 2% sequestration
+    const c2 = calc(edited)
+    const live2 = (sheet: string, part: string, line: string, col: string) => c2.derived.get(v.where(sheet, part, line, col))
+    expect(live2('E', 'A', '065.00', '001.00')).toBe('354767')
+    expect(live2('E', 'A', '071.00', '001.00')).toBe('62891892')
+    expect(live2('E', 'A', '071.01', '001.00')).toBe('1257838')
+    expect(c2.settlement).toBe('-2015645')
+    expect(live2('S', 'III', '001.00', '002.00')).toBe('-2015645')
+  })
+
+  it('Dynamic Updates across FY2025 → FY2026 → FY2027 recomputes live UC payments on a DSH-eligible CMS filing', () => {
+    // Enable DSH + Factor 3 on CentraState to verify CMS Final Rule pack switching on a full CMS filing
+    let dshHosp = setCell(real, v.where('E', 'A', '033.00', '001.00'), '0.05')
+    dshHosp = setCell(dshHosp, v.where('E', 'A', '035.01', '001.00'), '0.0001')
+    dshHosp = setCell(dshHosp, v.where('E', 'A', '036.00', '001.00'), '570574')
+    const imp26 = simulateImpact(dshHosp, pack('FY2025'), pack('FY2026'))
+    const imp27 = simulateImpact(dshHosp, pack('FY2025'), pack('FY2027'))
+    // FY2025 UC = 570,574; FY2026 UC = 771,313 (+200,739 before 2% seq → +196,724 net); FY2027 UC = 793,947 (+223,373 before 2% seq → +218,906 net)
+    expect(Number(imp26.settlementDelta)).toBeGreaterThan(190_000)
+    expect(Number(imp27.settlementDelta)).toBeGreaterThan(Number(imp26.settlementDelta))
+  })
+})

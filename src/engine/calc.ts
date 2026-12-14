@@ -6,6 +6,7 @@ import { canonical, D, dec, type Dec, round2, round6, sum, ZERO } from './decima
 import { rowLines } from './report'
 import type { RulePack, RateKey } from './rulepack'
 import { cmsView } from './cmsView'
+import { calculateFullCms2552 } from './cmsCalc'
 import type { Cell, CostReport } from './types'
 
 export interface Provenance {
@@ -322,7 +323,7 @@ export function calculate(report: CostReport, pack: RulePack, opts: CalcOptions 
 
   let snfSensitivity: CalcResult['snfSensitivity'] = null
   if (!H) {
-    const base = dec(opts.snfSensitivity?.base), ls = dec(opts.snfSensitivity?.laborShare)
+    const base = dec(opts.snfSensitivity?.base), ls = dec(opts.snfSensitivity?.laborShare) ?? rate('snfLaborShare')
     const formula = `round2(base × ${pack.rates.snfPpsUpdateFactor} × ((1 − laborShare) + laborShare × ${pack.rates.snfWageIndex}))`
     snfSensitivity = {
       formula,
@@ -363,10 +364,13 @@ export function calculate(report: CostReport, pack: RulePack, opts: CalcOptions 
   // Ensure every derived catalog cell has an entry.
   for (const def of catalogFor(form).cells.values()) if (def.role === 'derived' && !derived.has(def.key)) derived.set(def.key, null)
 
+  // Full CMS-2552-10 calculation over all CMS coordinates when CMS filing data is present.
+  const full = calculateFullCms2552(report, pack, derived, prov, structural)
+
   return {
     packId: pack.id, derived, prov, structural, reh, snfSensitivity,
-    settlement: e15 === null ? null : canonical(e15),
-    totals: {
+    settlement: full.settlement !== undefined ? full.settlement : (e15 === null ? null : canonical(e15)),
+    totals: full.totals ?? {
       aPre: sumAll(aPreVals) ? canonical(sumAll(aPreVals)!) : null,
       aAdjusted: aAdjusted ? canonical(aAdjusted) : null,
       bAllocated: bAllocated ? canonical(bAllocated) : null,

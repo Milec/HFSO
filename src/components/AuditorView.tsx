@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { keyOf, shortAddress } from '../engine/address'
 import { lookupCell } from '../engine/catalog'
+import { cmsCellDef } from '../engine/cmsGrid'
 import { canonical, D, dec, fmtMoney } from '../engine/decimal'
 import { aaiMappingStorageKey, applyAai, applyPsr, defaultAaiMapping, previewAai, previewPsr, type AaiMapping } from '../engine/imports'
 import { diffInputs, parseOverlayDom, type OverlayApplication } from '../engine/mcax'
@@ -410,7 +411,7 @@ function AuditPanel() {
                     <Td className="mono">{i + 1}</Td>
                     <Td>
                       <button className="mono text-sky-700 hover:underline" onClick={() => ws.jumpTo(keyOf(c.address))}>{shortAddress(keyOf(c.address))}</button>{' '}
-                      <span className="text-slate-500">{lookupCell(doc!.report.header.form, keyOf(c.address))?.label}</span>
+                      <span className="text-slate-500">{(lookupCell(doc!.report.header.form, keyOf(c.address)) ?? cmsCellDef(doc!.report.header.form, keyOf(c.address)))?.label}</span>
                     </Td>
                     <Td right>{c.expected ?? 'nil'}</Td>
                     <Td right>{c.replacement ?? 'nil'}</Td>
@@ -452,7 +453,7 @@ function DiffTable({ rows }: { rows: { key: string; before: string | null; after
       </thead>
       <tbody>
         {rows.map((r) => {
-          const def = lookupCell(form, r.key)
+          const def = lookupCell(form, r.key) ?? cmsCellDef(form, r.key)
           const f = (v: string | null) => (v === null ? '—' : def ? fmtUnit(def.unit, v) : v)
           return (
             <tr key={r.key}>

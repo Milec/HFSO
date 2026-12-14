@@ -310,7 +310,7 @@ function FallbackPanel() {
   const [errors, setErrors] = useState<string[]>([])
   const meta: Header = doc
     ? { ...doc.report.header, form }
-    : { ccn: '100001', form, fyb: '2025-01-01', fye: '2025-12-31', mac: '01112', vendor: 'HFSO portable CSV', vendorVersion: '1.0', status: 'A0', providerName: 'Imported provider', state: 'CA', rulePack: 'v2025.1' }
+    : { ccn: '100001', form, fyb: '2025-01-01', fye: '2025-12-31', mac: '01112', vendor: 'HFSO portable CSV', vendorVersion: '1.0', status: 'A0', providerName: 'Imported provider', state: 'CA', rulePack: 'FY2025' }
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <Panel title="Portable CSV (sheet,part,line,col,kind,role,value)">

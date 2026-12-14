@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "id": "FY2025",
+  "title": "FY 2025 CMS Final Rules (CMS-1808-F / CMS-1802-F)",
+  "published": "2024-08-28",
+  "mode": "cms-regulation",
+  "supersedes": null,
+  "contexts": {
+    "paymentDate": {
+      "from": "2024-10-01",
+      "to": "2025-09-30"
+    },
+    "rehFybFrom": "2023-01-01",
+    "state": "US"
+  },
+  "rates": {
+    "badDebtRate": "0.65",
+    "traditionalDshShare": "0.25",
+    "ucPool": "10509750000",
+    "ucFactor2": "0.5429",
+    "imeMultiplier": "1.35",
+    "sequestrationRate": "0.02",
+    "snfPpsUpdateFactor": "1.042",
+    "snfLaborShare": "0.720",
+    "snfWageIndex": "1",
+    "fmap": "0.50",
+    "uplCapFactor": "1"
+  },
+  "flags": {
+    "allowReh": true,
+    "reviewDshPrimaryPayer": true
+  },
+  "formulaChanges": [
+    {
+      "target": "UC",
+      "summary": "FY 2025 IPPS Final Rule (CMS-1808-F, FR 2024-17021): Factor 1 = $10,509,750,000, Factor 2 = 0.5429 (national UC pool $5,705,743,275); Factor 3 uses 3-year average of FY 2019–2021 audited S-10 data.",
+      "sources": [
+        "IP25",
+        "PPS"
+      ]
+    },
+    {
+      "target": "IDENTITY",
+      "summary": "CMS PRM-2 Ch. 40 Transmittal 20: Rural Emergency Hospital (provider type 12) recognized for cost reporting periods beginning on or after 2023-01-01.",
+      "sources": [
+        "H20"
+      ]
+    },
+    {
+      "target": "SNF_SENSITIVITY",
+      "summary": "FY 2025 SNF PPS Final Rule (CMS-1802-F, FR 2024-16907): +4.2% net SNF market basket update and 72.0% labor-related share.",
+      "sources": [
+        "SN25"
+      ]
+    }
+  ],
+  "changelog": [
+    "IPPS FY 2025 (CMS-1808-F): Factor 1 $10,509,750,000, Factor 2 0.5429 ($5,705,743,275 UC pool), 65% bad debt (42 CFR §413.89), 1.35 IME (§412.105), 25% empirical DSH (§412.106), 2% sequestration.",
+    "SNF PPS FY 2025 (CMS-1802-F): +4.2% net market basket update, 72.0% labor-related share."
+  ],
+  "sources": [
+    "PART413",
+    "PRM1",
+    "PRM2",
+    "H20",
+    "PPS",
+    "IP25",
+    "SN25",
+    "MD"
+  ]
+}

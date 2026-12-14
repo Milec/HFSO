@@ -1067,7 +1067,7 @@ export function inferHeader(doc: Document, fileName: string, form: Form, cells: 
   setIf('status', 'A0', 'default')
   setIf('vendor', `Adaptive XML import (${root.localName})`, 'default')
   setIf('vendorVersion', root.getAttribute('version') ?? '1', 'default')
-  setIf('rulePack', 'v2025.1', 'default')
+  setIf('rulePack', 'FY2025', 'default')
   const header: Header = {
     ccn: h.ccn ?? '', form: reportForm, fyb: h.fyb ?? '', fye: h.fye ?? '', mac: h.mac!, vendor: h.vendor!, vendorVersion: h.vendorVersion!,
     status: h.status as 'A0' | 'F0', providerName: h.providerName ?? '', state: h.state ?? '', rulePack: h.rulePack!,

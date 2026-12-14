@@ -22,7 +22,7 @@ describe('AAI trial balance import', () => {
     expect(p.control).toEqual({ fileNet: '4000000', mappedTotal: '4000000', balanced: true })
     expect(p.identical).toBe(true)
     const applied = applyAai(r, p)
-    expect(calc(applied).settlement).toBe('175168.48')
+    expect(calc(applied).settlement).toBe('172225.91')
     // idempotent reimport
     expect(previewAai(TB, applied).identical).toBe(true)
   })
@@ -63,7 +63,7 @@ describe('PS&R summary import', () => {
     const a = applyPsr(r, p, ['interim_payments'])
     expect(getValue(a, k('E', 'A', 13, 1))).toBe('1895000')
     expect(getValue(a, k('D', 'I', 60, 1))).toBe('600000')
-    expect(calc(a).settlement).toBe('170168.48')
+    expect(calc(a).settlement).toBe('167225.91')
   })
   it('SNF: zero variance', () => {
     const p = previewPsr(PSR, load(SNF).parsed.report)
@@ -104,7 +104,7 @@ describe('.mcax audit overlay', () => {
     expect(parsed).toEqual(o)
     const res = applyOverlay(r, parsed)
     expect(res.conflicts).toEqual([])
-    expect(calc(res.adjusted!).settlement).toBe('179168.68')
+    expect(calc(res.adjusted!).settlement).toBe('176226.11')
     expect(getValue(r, k('A', '0', 60, 3))).toBe('320000') // base untouched
   })
   it('reports diverged baselines, digest mismatch and derived targets as conflicts', () => {
@@ -120,28 +120,31 @@ describe('.mcax audit overlay', () => {
 })
 
 describe('rule packs', () => {
-  it('bundled packs validate as a set', () => {
+  it('bundled packs validate as a set covering FY 2025 – FY 2027 CMS Final Rules', () => {
     const v = validatePackSet(BUNDLED_PACKS)
     expect(v.errors).toEqual([])
-    expect(v.packs.map((p) => p.id)).toEqual(['v2025.1', 'v2025.2', 'v2026.1'])
+    expect(v.packs.map((p) => p.id)).toEqual(['FY2025', 'FY2026', 'FY2027'])
+    expect(v.packs.every((p) => p.mode === 'cms-regulation')).toBe(true)
   })
   it('custom pack validation: exact keys, ranges, targets, sources, same-ID digest', () => {
-    const good = { ...pack('v2026.1'), id: 'custom.1', supersedes: 'v2026.1' }
+    const good = { ...pack('FY2027'), id: 'custom.1', supersedes: 'FY2027' }
     expect(validatePack(good).ok).toBe(true)
     expect(validatePack({ ...good, extra: 1 }).errors.join()).toMatch(/unknown key "extra"/)
+    expect(validatePack({ ...good, mode: 'demo' }).errors.join()).toMatch(/cms-regulation/)
     expect(validatePack({ ...good, rates: { ...good.rates, fmap: '1.5' } }).errors.join()).toMatch(/fmap/)
     expect(validatePack({ ...good, rates: { ...good.rates, imeMultiplier: '0' } }).errors.join()).toMatch(/positive/)
     expect(validatePack({ ...good, formulaChanges: [{ target: 'EVAL', summary: 'x', sources: ['MD'] }] }).ok).toBe(false)
     expect(validatePack({ ...good, sources: ['NOPE'] }).ok).toBe(false)
     expect(validatePack({ ...good, rates: { ...good.rates, ucPool: '1e10' } }).ok).toBe(false)
-    expect(validatePackSet([...BUNDLED_PACKS, { ...pack('v2025.1'), title: 'changed' }]).errors.join()).toMatch(/digest mismatch/)
-    expect(validatePackSet([...BUNDLED_PACKS, pack('v2025.1')]).ok).toBe(true)
+    expect(validatePackSet([...BUNDLED_PACKS, { ...pack('FY2025'), title: 'changed' }]).errors.join()).toMatch(/digest mismatch/)
+    expect(validatePackSet([...BUNDLED_PACKS, pack('FY2025')]).ok).toBe(true)
   })
-  it('scenario selection and diff', () => {
-    expect(latestForScenario(BUNDLED_PACKS, '2025-06-30')?.id).toBe('v2025.2')
-    expect(latestForScenario(BUNDLED_PACKS, '2025-10-01')?.id).toBe('v2026.1')
-    const d = diffPacks(pack('v2025.1'), pack('v2026.1'))
-    expect(d.rates.filter((x) => x.changed).map((x) => x.key)).toEqual(['ucPool', 'ucFactor2', 'snfPpsUpdateFactor', 'snfWageIndex'])
-    expect(d.flags.filter((x) => x.changed).map((x) => x.key)).toEqual(['allowReh', 'reviewDshPrimaryPayer'])
+  it('scenario selection and diff across FY2025, FY2026, FY2027', () => {
+    expect(latestForScenario(BUNDLED_PACKS, '2025-06-30')?.id).toBe('FY2025')
+    expect(latestForScenario(BUNDLED_PACKS, '2025-10-01')?.id).toBe('FY2026')
+    expect(latestForScenario(BUNDLED_PACKS, '2026-10-01')?.id).toBe('FY2027')
+    const d = diffPacks(pack('FY2025'), pack('FY2026'))
+    expect(d.rates.filter((x) => x.changed).map((x) => x.key)).toEqual(['ucPool', 'ucFactor2', 'snfPpsUpdateFactor', 'snfLaborShare'])
+    expect(d.flags.filter((x) => x.changed)).toEqual([])
   })
 })

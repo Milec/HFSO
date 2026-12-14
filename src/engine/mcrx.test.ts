@@ -70,7 +70,7 @@ describe('MCRX round-trip export', () => {
     const again = loadBytes(HOSP, enc(xml))
     if (again.type !== 'cost-report') throw new Error()
     expect(norm(inputCells(again.parsed.report))).toEqual(norm(inputCells(l.parsed.report)))
-    expect(calc(again.parsed.report).settlement).toBe('175168.48')
+    expect(calc(again.parsed.report).settlement).toBe('172225.91')
   })
   it('preserves extensions, unknown nodes, comments and unknown cells', () => {
     let t = sampleText(HOSP)
@@ -80,7 +80,7 @@ describe('MCRX round-trip export', () => {
     if (l.type !== 'cost-report') throw new Error()
     expect(l.parsed.unknownCells).toEqual([k('G', '0', 99, 1)])
     const edited = setCell(l.parsed.report, k('A', '0', 60, 3), '340000')
-    const out = serializeReport(withDerived(edited, calculate(edited, pack('v2025.1'))), l.dom)
+    const out = serializeReport(withDerived(edited, calculate(edited, pack('FY2025'))), l.dom)
     expect(out).toContain('vendor comment')
     expect(out).toContain('keep me')
     expect(out).toMatch(/v:tag="x"/)
@@ -140,7 +140,7 @@ describe('portable CSV & ECR fallback', () => {
     const csv = exportPortableCsv(r)
     const back = parsePortableCsv(csv, r.header)
     expect(back.errors).toEqual([])
-    expect(calc(back.report!).settlement).toBe('175168.48')
+    expect(calc(back.report!).settlement).toBe('172225.91')
   })
   it('portable CSV batch validation rejects bad rows without partial import', () => {
     const r = load(HOSP).parsed.report

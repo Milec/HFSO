@@ -11,7 +11,7 @@ Open the [live HFSO workstation on GitHub Pages](https://milec.github.io/HFSO/).
 - **Load a real hospital report.** On the Welcome page, select **Real hospital (CMS-2552-10, public HCRIS)** and then **Import into Worksheets**. The sample reconstructs CentraState Medical Center's FY2025 report (CCN 310111) from public CMS data. All 5,508 worksheet records map into the Full CMS Grid.
 - **Convert another hospital report.** In **MCRX Workbench**, open the **HCRIS → ECR converter** and drop in the CMS hospital release ZIP (`HOSPITAL-2010`) or its RPT, NMRC, and ALPHA CSV files. Select **Read report list**, choose a report, then select **Convert & preview ECR** to open it or **Download .ecr** to save it. The converter runs in your browser. [CMS Cost Reports by Fiscal Year](https://www.cms.gov/data-research/statistics-trends-and-reports/cost-reports/cost-reports-fiscal-year)
 
-The Full CMS Grid covers all 753 worksheet indicators observed in FY2025 HCRIS, including component and payer variants. Imported hospital reports use a subset of CMS acceptance edits on the original worksheet coordinates. Reconstructed ECR files are for analysis.
+The Full CMS Grid covers all 753 worksheet indicators observed in FY2025 HCRIS with live CMS-2552-10 recalculation across Worksheets A, A-6, A-8, A-8-1, A-8-2, B-1, B Part I, C Part I, D Part V, E Part A, S Part III, G, G-2, and G-3. Validation uses official CMS PRM-2 Chapter 40 §4095 Table 6 and 42 CFR regulatory rules alongside the last 3 federal fiscal years of published CMS Final Rules (**FY 2025**, **FY 2026**, and **FY 2027**). Reconstructed ECR files are for auditing, updating, and analysis.
 
 ## Workstation views
 
@@ -47,7 +47,7 @@ Open the URL Vite prints. Stop the development server with Ctrl+C before running
 
 The CMS-2540-10 sample demonstrates historical Chapter 41 calculations. HFSO flags fiscal years ending on or after September 30, 2025 with the Chapter 49 gate, which calls for CMS-2540-24. The prototype provides neither the newer form nor a native filing package.
 
-Structured editing and export use HFSO's own versioned XML formats. Native vendor MCRX or MCAX requires a verified adapter. Unsupported, parseable XML can be inspected and downloaded in its original bytes. Rule packs and edits cover a demonstration subset, and filing takes place outside HFSO.
+Structured editing and export use HFSO's own versioned XML formats. Native vendor MCRX or MCAX requires a verified adapter. Unsupported, parseable XML can be inspected and downloaded in its original bytes. Rule packs carry published CMS FY 2025–FY 2027 Final Rule parameters and official CMS Table 6 / CFR validation checks for auditing and updating complete filings; official MAC submission takes place outside HFSO.
 
 ## Documentation
 

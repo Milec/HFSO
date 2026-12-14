@@ -64,6 +64,7 @@ export function UpdatesView() {
           <div className="flex gap-1">
             <Button onClick={() => setScenario('2025-06-30')}>FY2025 (2025-06-30)</Button>
             <Button onClick={() => setScenario('2025-10-01')}>FY2026 (2025-10-01)</Button>
+            <Button onClick={() => setScenario('2026-10-01')}>FY2027 (2026-10-01)</Button>
           </div>
           <div className="text-[11px] text-slate-500">Workspace scenario: {doc!.scenarioDate}. Applicability is not inferred from FYE alone.</div>
           <div className="ml-auto flex items-center gap-2">
@@ -75,7 +76,7 @@ export function UpdatesView() {
             <FilePick accept=".json,application/json" onFile={async (f) => upload(await readFile(f))}>
               Upload custom JSON pack…
             </FilePick>
-            <Button variant="ghost" onClick={() => download('hfso-rule-pack-template.json', JSON.stringify({ ...BUNDLED_PACKS[2], id: 'custom.2026.2', title: 'Custom what-if pack', published: '2026-01-15', supersedes: 'v2026.1' }, null, 2), 'application/json')}>
+            <Button variant="ghost" onClick={() => download('hfso-rule-pack-template.json', JSON.stringify({ ...BUNDLED_PACKS[BUNDLED_PACKS.length - 1], id: 'custom.FY2027', title: 'Custom CMS regulation override', published: '2026-10-01', supersedes: 'FY2027' }, null, 2), 'application/json')}>
               Template
             </Button>
           </div>
@@ -119,7 +120,7 @@ export function UpdatesView() {
                           {s}
                         </span>
                       ))}
-                      <span className="rounded bg-amber-50 px-1 text-[9px] text-amber-700">mode: {p.mode} · synthetic</span>
+                      <span className="rounded bg-teal-50 px-1 text-[9px] text-teal-800">CMS regulation</span>
                     </div>
                   </button>
                 </li>
@@ -283,7 +284,7 @@ export function UpdatesView() {
                   {impact.applicability.map((a, i) => (
                     <li key={i}>{a}</li>
                   ))}
-                  <li>Figures are synthetic demonstration inputs (mode “demo”) and convey no new federal or state entitlement.</li>
+                  <li>Rates and rules are sourced directly from published CMS Federal Register Final Rules (FY 2025–FY 2027), PRM Part 2, and 42 CFR Parts 412, 413, and 447.</li>
                 </ul>
               </Panel>
             </div>

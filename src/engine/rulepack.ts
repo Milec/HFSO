@@ -1,31 +1,33 @@
-// Rule pack contract & validation — docs/REGULATIONS_AND_UPDATES.md "Pack contract".
+// Rule pack contract & validation — official CMS fiscal-year regulations (FY 2025 – FY 2027).
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
 import { APPROVED_SOURCE_IDS } from '../data/library'
-import v20251 from '../data/regulations/v2025.1.json'
-import v20252 from '../data/regulations/v2025.2.json'
-import v20261 from '../data/regulations/v2026.1.json'
+import fy2025 from '../data/regulations/FY2025.json'
+import fy2026 from '../data/regulations/FY2026.json'
+import fy2027 from '../data/regulations/FY2027.json'
 import { D, isDecimalLexical } from './decimal'
 
 export const RATE_KEYS = [
-  'badDebtRate', 'traditionalDshShare', 'ucPool', 'ucFactor2', 'imeMultiplier',
-  'snfPpsUpdateFactor', 'snfWageIndex', 'fmap', 'uplCapFactor',
+  'badDebtRate', 'traditionalDshShare', 'ucPool', 'ucFactor2', 'imeMultiplier', 'sequestrationRate',
+  'snfPpsUpdateFactor', 'snfLaborShare', 'snfWageIndex', 'fmap', 'uplCapFactor',
 ] as const
 export type RateKey = (typeof RATE_KEYS)[number]
 
 export const RATE_LABELS: Record<RateKey, string> = {
-  badDebtRate: 'Bad debt reimbursement rate',
-  traditionalDshShare: 'Traditional DSH share',
-  ucPool: 'UC pool (Factor 1, reduced)',
-  ucFactor2: 'UC Factor 2',
-  imeMultiplier: 'Operating IME multiplier',
-  snfPpsUpdateFactor: 'SNF PPS update factor',
-  snfWageIndex: 'SNF wage index',
-  fmap: 'FMAP (federal share)',
-  uplCapFactor: 'UPL cap factor',
+  badDebtRate: 'Bad debt reimbursement rate (42 CFR §413.89)',
+  traditionalDshShare: 'Traditional DSH share (42 CFR §412.106)',
+  ucPool: 'UC Factor 1 pool (75% est. DSH)',
+  ucFactor2: 'UC Factor 2 (uninsured adjustment)',
+  imeMultiplier: 'Operating IME multiplier (42 CFR §412.105)',
+  sequestrationRate: 'Medicare sequestration rate (2 USC §901a)',
+  snfPpsUpdateFactor: 'SNF PPS net market basket update',
+  snfLaborShare: 'SNF labor-related share',
+  snfWageIndex: 'SNF wage index (1.0 = national neutral)',
+  fmap: 'FMAP federal share floor (42 USC §1396d(b))',
+  uplCapFactor: 'Medicaid UPL cap factor (42 CFR §447.272)',
 }
 
-const FRACTIONS: RateKey[] = ['badDebtRate', 'traditionalDshShare', 'ucFactor2', 'fmap']
+const FRACTIONS: RateKey[] = ['badDebtRate', 'traditionalDshShare', 'ucFactor2', 'sequestrationRate', 'snfLaborShare', 'fmap']
 const MULTIPLIERS: RateKey[] = ['imeMultiplier', 'snfPpsUpdateFactor', 'snfWageIndex', 'uplCapFactor']
 const MONEY: RateKey[] = ['ucPool']
 
@@ -44,9 +46,9 @@ export interface RulePack {
   id: string
   title: string
   published: string
-  mode: 'demo'
+  mode: 'cms-regulation'
   supersedes: string | null
-  contexts: { paymentDate: { from: string; to: string }; rehFybFrom: string | null; state: 'CA' }
+  contexts: { paymentDate: { from: string; to: string }; rehFybFrom: string | null; state: string }
   rates: Record<RateKey, string>
   flags: { allowReh: boolean; reviewDshPrimaryPayer: boolean }
   formulaChanges: { target: FormulaTarget; summary: string; sources: string[] }[]
@@ -54,7 +56,15 @@ export interface RulePack {
   sources: string[]
 }
 
-export const BUNDLED_PACKS: RulePack[] = [v20251, v20252, v20261] as RulePack[]
+export const BUNDLED_PACKS: RulePack[] = [fy2025, fy2026, fy2027] as RulePack[]
+export const DEFAULT_PACK_ID = 'FY2025'
+
+const LEGACY_PACK_ALIASES: Record<string, string> = {
+  'v2025.1': 'FY2025',
+  'v2025.2': 'FY2025',
+  'v2026.1': 'FY2026',
+  'v2027.1': 'FY2027',
+}
 
 export function isIsoDate(s: unknown): s is string {
   if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false
@@ -97,7 +107,7 @@ export function validatePack(raw: unknown): { ok: boolean; errors: string[]; pac
   if (typeof p.id !== 'string' || !p.id.trim()) errors.push('id must be a nonempty string')
   if (typeof p.title !== 'string' || !p.title.trim()) errors.push('title must be a nonempty string')
   if (!isIsoDate(p.published)) errors.push('published must be an ISO calendar date')
-  if (p.mode !== 'demo') errors.push('mode must be "demo"')
+  if (p.mode !== 'cms-regulation') errors.push('mode must be "cms-regulation"')
   if (p.supersedes !== null && (typeof p.supersedes !== 'string' || !p.supersedes)) errors.push('supersedes must be null or a pack id')
   if (exactKeys(p.contexts, ['paymentDate', 'rehFybFrom', 'state'], 'contexts', errors)) {
     const c = p.contexts as Record<string, unknown>
@@ -107,7 +117,7 @@ export function validatePack(raw: unknown): { ok: boolean; errors: string[]; pac
       else if (pd.from > pd.to) errors.push('contexts.paymentDate.from must not be after to')
     }
     if (c.rehFybFrom !== null && !isIsoDate(c.rehFybFrom)) errors.push('contexts.rehFybFrom must be null or an ISO date')
-    if (c.state !== 'CA') errors.push(`contexts.state "${String(c.state)}" is not a known state for this prototype`)
+    if (typeof c.state !== 'string' || !/^[A-Z]{2}$/.test(c.state)) errors.push(`contexts.state "${String(c.state)}" must be a two-letter state code or "US"`)
   }
   if (exactKeys(p.rates, [...RATE_KEYS], 'rates', errors)) {
     const r = p.rates as Record<string, unknown>
@@ -167,7 +177,14 @@ export function validatePackSet(packs: unknown[]): { ok: boolean; errors: string
 }
 
 export function findPack(packs: RulePack[], id: string): RulePack | undefined {
-  return packs.find((p) => p.id === id)
+  const mapped = LEGACY_PACK_ALIASES[id] ?? id
+  return packs.find((p) => p.id === id) ?? packs.find((p) => p.id === mapped)
+}
+
+/** Pick the fiscal-year pack covering a report's midpoint (or FYE), falling back to FY2025. */
+export function packForPeriod(packs: RulePack[], fyb: string, fye: string): RulePack {
+  const target = isIsoDate(fyb) && isIsoDate(fye) ? fyb : fye
+  return latestForScenario(packs, target) ?? latestForScenario(packs, fye) ?? findPack(packs, DEFAULT_PACK_ID) ?? packs[0]
 }
 
 /** Packs whose payment-date scenario contains the chosen date (inclusive). */
@@ -207,7 +224,7 @@ export function diffPacks(a: RulePack, b: RulePack): PackDiff {
     contexts: [
       { field: 'Payment-date scenario', from: `${a.contexts.paymentDate.from} → ${a.contexts.paymentDate.to}`, to: `${b.contexts.paymentDate.from} → ${b.contexts.paymentDate.to}` },
       { field: 'REH FYB from', from: a.contexts.rehFybFrom ?? '—', to: b.contexts.rehFybFrom ?? '—' },
-      { field: 'Medicaid state', from: a.contexts.state, to: b.contexts.state },
+      { field: 'Scope / state', from: a.contexts.state, to: b.contexts.state },
     ].map((c) => ({ ...c, changed: c.from !== c.to })),
   }
 }

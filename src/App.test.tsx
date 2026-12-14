@@ -34,25 +34,25 @@ const button = (text: string | RegExp) => {
 const click = async (el: Element) => act(async () => (el as HTMLElement).click())
 
 describe('HFSO workstation UI smoke test', () => {
-  it('opens the hospital sample, recalculates, navigates all views and applies FY2026', async () => {
+  it('opens the hospital sample, recalculates, navigates all views and applies FY2027', async () => {
     await mount()
     expect(host.textContent).toContain('HFSO Cost Report Workstation')
     await click(button('Hospital (CMS-2552-10)'))
-    expect(host.textContent).toContain('175,168.48')
+    expect(host.textContent).toContain('172,225.91')
     expect(host.textContent).toContain('Regulatory Update Available')
     // jump to S/I via navigator and confirm Level I badge source
     await click(button('Certification & Settlement Summary'))
-    expect(host.textContent).toContain('HFSO-1000S')
+    expect(host.textContent).toContain('413.24-CERT')
     for (const v of ['MCRX Workbench', 'Regulations & Edits', 'AAI · PS&R · Auditor', 'Dynamic Updates']) {
       await click(button(v))
       expect(host.querySelector('main')!.textContent!.length).toBeGreaterThan(100)
     }
-    // Dynamic Updates: preview latest pack (v2026.1) impact before apply
-    expect(host.textContent).toContain('+11,500.00')
-    await click(button(/Apply v2026\.1/))
-    expect(host.textContent).toContain('186,668.48')
-    await click(button(/Rollback to v2025\.1/))
-    expect(host.textContent).toContain('175,168.48')
+    // Dynamic Updates: preview latest pack (FY2027) impact before apply
+    expect(host.textContent).toContain('+22,337.30')
+    await click(button(/Apply FY2027/))
+    expect(host.textContent).toContain('194,563.21')
+    await click(button(/Rollback to FY2025/))
+    expect(host.textContent).toContain('172,225.91')
   })
 
   it('AAI sample preview shows zero deltas and PS&R variances', async () => {
@@ -78,7 +78,7 @@ describe('Workbench clean-room imports', () => {
       await click(button(/Type 2 labels/))
       expect(host.textContent).toContain('ADULTS & PEDIATRICS')
       await click(button('Import into Worksheets'))
-      expect(host.textContent).toContain('175,168.48')
+      expect(host.textContent).toContain('172,225.91')
       await click(button('MCRX Workbench'))
       await click(button('CMS ECR Inspector'))
       expect(host.textContent).toContain('Imported CMS ECR')

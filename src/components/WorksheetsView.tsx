@@ -3,7 +3,7 @@ import { compareAddress, k, keyOf, parseKey, shortAddress } from '../engine/addr
 import { cellValue, detectDrift } from '../engine/calc'
 import { catalogFor, lookupCell, sheetKey, type CellDef, type SheetDef } from '../engine/catalog'
 import { fmtMoney, parseUserDecimal } from '../engine/decimal'
-import { isAcknowledged, summarizeBySheet, type EditFinding } from '../engine/edits'
+import { isAcknowledged, normalizeSheetPart, summarizeBySheet, type EditFinding } from '../engine/edits'
 import { cellMap, nextRowLine, rowLines } from '../engine/report'
 import { isIsoDate, RATE_LABELS } from '../engine/rulepack'
 import { cmsCatalogFor, type CmsWorksheet } from '../data/cmsCatalog'
@@ -71,7 +71,8 @@ export function WorksheetsView() {
   }, [cat, form, layouts, report])
   const selectedCell = selection.key ? stored.get(selection.key) : undefined
   const jumpAddress = selection.nonce && selectedCell?.cmsKey ? parseKey(selectedCell.cmsKey) : selection
-  const current = entries.find((s) => s.id === jumpAddress.sheet && (s.part === jumpAddress.part || `${s.part}-CMS` === jumpAddress.part)) ?? entries[0]
+  const jumpPart = normalizeSheetPart(jumpAddress.part)
+  const current = entries.find((s) => s.id === jumpAddress.sheet && (s.part === jumpAddress.part || s.part === jumpPart || `${s.part}-CMS` === jumpAddress.part)) ?? entries[0]
   const legacy = cat.sheets.find((s) => s.id === current.id && s.part === current.part)
   const grid = useMemo(() => current.layout && buildCmsGrid(form, current.layout, stored, calc!.derived, current.instance),
     [form, current, stored, calc])
@@ -153,7 +154,10 @@ function CmsSheetGrid({ entry, grid, populated }: { entry: WorksheetEntry; grid:
   const table = useRef<HTMLTableElement>(null)
   const { rows, columns } = useMemo(() => filterCmsGrid(grid, populated, search), [grid, populated, search])
   const findingByKey = useMemo(() => summarizeFindings(ws.findings), [ws.findings])
-  const worksheetFindings = ws.findings.filter((finding) => finding.address.startsWith(`${entry.id}/${entry.part}/`))
+  const worksheetFindings = ws.findings.filter((finding) => {
+    const [sheet, part] = finding.address.split('/')
+    return sheet === entry.id && normalizeSheetPart(part ?? '0') === entry.part
+  })
 
   useEffect(() => {
     if (!ws.selection.key || !ws.selection.nonce) return
@@ -245,13 +249,15 @@ function CmsSheetGrid({ entry, grid, populated }: { entry: WorksheetEntry; grid:
                   const editable = !readOnly && def.role === 'input'
                   const active = ws.selection.key === def.key
                   const cf = findingByKey.get(def.key)
+                  const isLiveDerived = ws.calc!.derived.has(def.key)
                   const address = `${entry.id}/${entry.part} L${row.line} C${col.col}`
                   return <td key={col.col} id={`cms-cell-${def.key}`} data-r={ri} data-c={ci} data-key={def.key} data-editable={editable}
                     tabIndex={active || (!ws.selection.key && ri === 0 && ci === 0) ? 0 : -1}
                     aria-label={`${address} ${def.label}${value === null ? '' : `: ${value}`}`}
                     title={ws.calc!.prov.get(def.key)?.formula ?? def.label}
                     className={cx('relative h-7 min-w-28 px-2 py-1 focus-visible:outline-2 focus-visible:outline-sky-600',
-                      def.kind === 'decimal' ? 'num text-right' : 'text-left', editable ? 'text-sky-900 hover:bg-sky-50' : 'text-slate-700',
+                      def.kind === 'decimal' ? 'num text-right' : 'text-left',
+                      editable ? 'text-sky-900 hover:bg-sky-50' : isLiveDerived ? 'bg-teal-50/40 font-medium text-slate-800' : 'text-slate-700',
                       active && 'outline-2 -outline-offset-2 outline-sky-600', editing === def.key && 'p-0')}>
                     {editable && editing === def.key
                       ? <InputCell def={{ ...def, label: `${def.label} · ${address}` }} value={value} r={ri} c={ci} autoFocus
@@ -319,13 +325,14 @@ function SummaryStrip() {
   const ccr = calc!.derived.get(k('C', p.cPart, p.ancillaryLine, 3))
   const pay = calc!.derived.get(k('D', 'I', p.ancillaryLine, 3))
   const s = calc!.settlement
+  const isFullCms = calc!.derived.has('E/A-CMS/074.00/001.00') || calc!.derived.has('A/0-CMS/200.00/007.00')
   return (
     <div className="mb-3 grid grid-cols-5 gap-4 rounded-md border border-slate-200 bg-white px-4 py-2 shadow-sm">
-      <Stat label="Net settlement (E L15)" value={s === null ? '—' : fmtMoney(s)} tone={s === null ? 'muted' : s.startsWith('-') ? 'neg' : 'pos'} sub={originalCalc?.settlement ? `original ${fmtMoney(originalCalc.settlement)}` : 'balance due provider'} />
+      <Stat label={isFullCms ? 'Net settlement (E/A L74)' : 'Net settlement (E L15)'} value={s === null ? '—' : fmtMoney(s)} tone={s === null ? 'muted' : s.startsWith('-') ? 'neg' : 'pos'} sub={originalCalc?.settlement ? `original ${fmtMoney(originalCalc.settlement)}` : 'balance due provider'} />
       <Stat label="A adjusted total" value={calc!.totals.aAdjusted ? fmtMoney(calc!.totals.aAdjusted) : '—'} sub={`pre-adjustment ${calc!.totals.aPre ? fmtMoney(calc!.totals.aPre) : '—'}`} />
       <Stat label="B allocated total" value={calc!.totals.bAllocated ? fmtMoney(calc!.totals.bAllocated) : '—'} sub={calc!.totals.bAllocated === calc!.totals.aAdjusted ? 'conserved ✓' : 'not conserved'} />
-      <Stat label="Ancillary CCR" value={ccr ? fmtUnit('ccr', ccr) : '—'} sub={`D payable ${pay ? fmtMoney(pay) : '—'}`} />
-      <Stat label="Rule pack" value={<span className="mono text-base">{ws.pack.id}</span>} sub={ws.pack.title} />
+      <Stat label="Ancillary CCR" value={ccr ? fmtUnit('ccr', ccr) : '—'} sub={pay ? `D payable ${fmtMoney(pay)}` : 'C/I L60 cost-to-charge'} />
+      <Stat label="CMS Rule pack" value={<span className="mono text-base">{ws.pack.id}</span>} sub={ws.pack.title} />
     </div>
   )
 }
@@ -670,7 +677,9 @@ function Inspector() {
   const { doc, calc, selection, findings, pack, originalCalc } = ws
   const key = selection.key
   const form = doc!.report.header.form
-  const def = key ? lookupCell(form, key) ?? cmsCellDef(form, key) : null
+  const rawDef = key ? lookupCell(form, key) ?? cmsCellDef(form, key) : null
+  const isLiveDerived = !!key && calc!.derived.has(key)
+  const def = rawDef ? (isLiveDerived ? { ...rawDef, role: 'derived' as const, kind: 'decimal' as const } : rawDef) : null
   if (!key || !def)
     return (
       <aside className="scroll-thin overflow-auto border-l border-slate-300 bg-white p-3 text-xs text-slate-500">
@@ -681,6 +690,7 @@ function Inspector() {
     )
   const value = cellValue(doc!.report, calc!, key)
   const prov = calc!.prov.get(key)
+  const hasDependents = [...calc!.prov.values()].some((p) => p.deps.includes(key))
   const imported = doc!.original.report.cells.find((c) => keyOf(c) === key)?.value
   const orig = originalCalc ? cellValue(doc!.audit!.base, originalCalc, key) : undefined
   const cf = findings.filter((f) => f.address === key)
@@ -690,8 +700,12 @@ function Inspector() {
         <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Cell inspector</div>
         <div className="mono mt-1 text-sm font-semibold text-ink-800">{key}</div>
         <div className="text-slate-600">{def.label}</div>
-        <div className="mt-1 flex gap-1">
-          <Badge tone={def.role === 'input' ? 'sky' : 'slate'}>{def.role}</Badge>
+        <div className="mt-1 flex flex-wrap gap-1">
+          {isLiveDerived
+            ? <Badge tone="teal">live formula</Badge>
+            : def.role === 'input'
+              ? <Badge tone={hasDependents ? 'sky' : 'slate'}>{hasDependents ? 'input · live' : 'input · filing data'}</Badge>
+              : <Badge tone="slate">{def.role}</Badge>}
           <Badge>{def.kind}</Badge>
           {def.required && <Badge tone="amber">required</Badge>}
         </div>
@@ -724,7 +738,7 @@ function Inspector() {
               <div className="text-[10px] uppercase tracking-wider text-slate-500">Depends on</div>
               <ul className="mt-0.5 space-y-0.5">
                 {prov.deps.map((d) => {
-                  const dd = lookupCell(form, d)
+                  const dd = lookupCell(form, d) ?? cmsCellDef(form, d)
                   const dv = cellValue(doc!.report, calc!, d)
                   return (
                     <li key={d} className="flex items-center justify-between gap-2">

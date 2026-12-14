@@ -504,7 +504,7 @@ export function ecrToReport(file: EcrFile, opts: EcrImportOptions = {}): EcrImpo
   const providerName = val(k('S-2', 'I', 3, 1)) ?? ''
   const header: Header = {
     ccn: h.ccn, form, fyb: h.fyb ?? '', fye: h.fye ?? '', mac: hdr.mac ?? '', vendor: opts.vendor ?? `CMS ECR vendor ${h.vendorCode.trim() || '?'}`,
-    vendorVersion: h.softwareVersion.trim() || '?', status: 'A0', providerName, state: hdr.state ?? '', rulePack: opts.rulePack ?? 'v2025.1',
+    vendorVersion: h.softwareVersion.trim() || '?', status: 'A0', providerName, state: hdr.state ?? '', rulePack: opts.rulePack ?? 'FY2025',
   }
   base.headerErrors = validateHeader(header as unknown as Record<string, string>)
   if (header.fyb && header.fye && header.fyb >= header.fye) base.headerErrors.push('FYB must precede FYE')

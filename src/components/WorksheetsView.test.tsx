@@ -81,7 +81,7 @@ describe('WorksheetsView', () => {
       editor.dispatchEvent(new Event('input', { bubbles: true }))
     })
     act(() => editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))
-    expect(container.querySelector('output')?.textContent).toBe('179168.68')
+    expect(container.querySelector('output')?.textContent).toBe('176226.11')
     expect(a.querySelectorAll('input,select')).toHaveLength(0)
   }, 60000)
 })

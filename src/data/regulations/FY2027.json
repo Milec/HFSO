@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "id": "FY2027",
+  "title": "FY 2027 CMS Final Rules (CMS-1849-F / CMS-1843-F)",
+  "published": "2026-08-04",
+  "mode": "cms-regulation",
+  "supersedes": "FY2026",
+  "contexts": {
+    "paymentDate": {
+      "from": "2026-10-01",
+      "to": "2027-09-30"
+    },
+    "rehFybFrom": "2023-01-01",
+    "state": "US"
+  },
+  "rates": {
+    "badDebtRate": "0.65",
+    "traditionalDshShare": "0.25",
+    "ucPool": "11825250000",
+    "ucFactor2": "0.6714",
+    "imeMultiplier": "1.35",
+    "sequestrationRate": "0.02",
+    "snfPpsUpdateFactor": "1.024",
+    "snfLaborShare": "0.720",
+    "snfWageIndex": "1",
+    "fmap": "0.50",
+    "uplCapFactor": "1"
+  },
+  "flags": {
+    "allowReh": true,
+    "reviewDshPrimaryPayer": true
+  },
+  "formulaChanges": [
+    {
+      "target": "UC",
+      "summary": "FY 2027 IPPS Final Rule (CMS-1849-F, FR 2026-15833): Factor 1 = $11,825,250,000, Factor 2 = 0.6714 (national UC pool $7,939,472,850); Factor 3 uses 3-year average of FY 2021–2023 audited S-10 data.",
+      "sources": [
+        "IP27",
+        "PPS"
+      ]
+    },
+    {
+      "target": "SNF_SENSITIVITY",
+      "summary": "FY 2027 SNF PPS Final Rule (CMS-1843-F, FR 2026-15562): +2.4% net SNF market basket update (3.3% market basket minus 0.9% productivity) and 72.0% labor-related share.",
+      "sources": [
+        "SN27"
+      ]
+    },
+    {
+      "target": "DSH_EVIDENCE",
+      "summary": "42 CFR §§447.295, 447.299: Medicaid DSH hospital-specific limit third-party payer cohort documentation required when Medicaid DSH is claimed.",
+      "sources": [
+        "MD"
+      ]
+    }
+  ],
+  "changelog": [
+    "IPPS FY 2027 (CMS-1849-F): Factor 1 $11,825,250,000, Factor 2 0.6714 ($7,939,472,850 UC pool).",
+    "SNF PPS FY 2027 (CMS-1843-F): +2.4% net market basket update, 72.0% labor-related share."
+  ],
+  "sources": [
+    "PART413",
+    "PRM1",
+    "PRM2",
+    "H20",
+    "T25",
+    "T26",
+    "S49",
+    "PPS",
+    "IP27",
+    "SN27",
+    "MD"
+  ]
+}

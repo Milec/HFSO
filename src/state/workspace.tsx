@@ -221,7 +221,7 @@ function useWorkspaceState() {
   }, [docs])
 
   // ---- derived for the active document
-  const pack = useMemo<RulePack>(() => (doc ? findPack(packs, doc.report.header.rulePack) : undefined) ?? findPack(packs, 'v2025.1')!, [doc, packs])
+  const pack = useMemo<RulePack>(() => (doc ? findPack(packs, doc.report.header.rulePack) : undefined) ?? findPack(packs, 'FY2025')!, [doc, packs])
   const calc = useMemo<CalcResult | null>(() => (doc ? calculate(doc.report, pack, { snfSensitivity: doc.snf }) : null), [doc, pack])
   const findings = useMemo<EditFinding[]>(() => (doc && calc ? runEdits(doc.report, calc, pack) : []), [doc, calc, pack])
   const originalCalc = useMemo(() => (doc?.audit ? calculate(doc.audit.base, pack, { snfSensitivity: doc.snf }) : null), [doc, pack])

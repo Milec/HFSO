@@ -57,15 +57,15 @@ describe('CMS ECR fixed-width parser — sample_hospital_2552_10.ecr', () => {
     expect(srcKey(label)).toBe('A000000 L030.00 C000.00')
   })
 
-  it('imports into worksheets and reproduces the 175168.48 net Medicare settlement', () => {
+  it('imports into worksheets and reproduces the 172225.91 net Medicare settlement', () => {
     const imp = ecrToReport(file)
     expect(imp.headerErrors).toEqual([])
     expect(imp.diagnostics.filter((d) => d.level === 'error')).toEqual([])
     const r = imp.report!
-    expect(r.header).toMatchObject({ ccn: '100001', form: 'CMS-2552-10', fyb: '2025-01-01', fye: '2025-12-31', mac: '01112', state: 'CA', providerName: 'CYPRESS VALLEY MEDICAL CENTER', status: 'A0', rulePack: 'v2025.1' })
+    expect(r.header).toMatchObject({ ccn: '100001', form: 'CMS-2552-10', fyb: '2025-01-01', fye: '2025-12-31', mac: '01112', state: 'CA', providerName: 'CYPRESS VALLEY MEDICAL CENTER', status: 'A0', rulePack: 'FY2025' })
     expect(imp.sourceStatus).toBe('1')
-    const c = calc(r, 'v2025.1')
-    expect(c.settlement).toBe('175168.48')
+    const c = calc(r, 'FY2025')
+    expect(c.settlement).toBe('172225.91')
     expect(getValue(r, k('A-6', '0', 1, 1))).toBe('030.00')
     expect(getValue(r, k('A-6', '0', 1, 2))).toBe('060.00')
     expect(getValue(r, k('A-8', '0', 1, 1))).toBe('005.00')

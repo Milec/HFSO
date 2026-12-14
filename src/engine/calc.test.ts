@@ -33,16 +33,16 @@ describe('hospital fixture A0_100001_12312025.mcrx — smoke benchmarks', () => 
     expect(v(k('C', 'I', 60, 3))).toBe('0.493333')
     expect(v(k('D', 'I', 60, 3))).toBe('295999.8')
   })
-  it('E line items and net settlement 175168.48', () => {
+  it('E line items and net settlement 172225.91 (official FY 2025 CMS-1808-F rates)', () => {
     expect(v(k('E', 'A', 3, 1))).toBe('26000')
     expect(v(k('E', 'A', 6, 1))).toBe('0.251875')
     expect(v(k('E', 'A', 8, 1))).toBe('12000')
-    expect(v(k('E', 'A', 9, 1))).toBe('60000')
+    expect(v(k('E', 'A', 9, 1))).toBe('57057.43')
     expect(v(k('E', 'A', 12, 1))).toBe('71168.68')
-    expect(v(k('E', 'A', 14, 1))).toBe('2065168.48')
-    expect(v(k('E', 'A', 15, 1))).toBe('175168.48')
-    expect(c.settlement).toBe('175168.48')
-    expect(v(k('S', 'I', 1, 2))).toBe('175168.48')
+    expect(v(k('E', 'A', 14, 1))).toBe('2062225.91')
+    expect(v(k('E', 'A', 15, 1))).toBe('172225.91')
+    expect(c.settlement).toBe('172225.91')
+    expect(v(k('S', 'I', 1, 2))).toBe('172225.91')
   })
   it('G and Medicaid', () => {
     expect(v(k('G', '0', 4, 1))).toBe('50000')
@@ -83,44 +83,45 @@ describe('SNF fixture A0_105001_12312025.mcrx — smoke benchmarks', () => {
     expect(detectDrift(r, c)).toEqual([])
   })
   it('SNF sensitivity is separate and never added to E1', () => {
-    const s = calculate(r, pack('v2025.1'), { snfSensitivity: { base: '1000000', laborShare: '0.7' } })
-    // 1000000 × 1.042 × (0.3 + 0.7 × 1.02) = 1056588.00
-    expect(s.snfSensitivity?.value).toBe('1056588')
+    const s = calculate(r, pack('FY2025'), { snfSensitivity: { base: '1000000', laborShare: '0.720' } })
+    // 1000000 × 1.042 × (0.28 + 0.72 × 1) = 1042000.00
+    expect(s.snfSensitivity?.value).toBe('1042000')
     expect(s.settlement).toBe('15999.96')
   })
 })
 
-describe('FY2026 rule pack impact', () => {
-  it('hospital: E9 and E15 rise by exactly +11500.00; rollback restores baseline', () => {
+describe('FY2025 → FY2026 → FY2027 CMS Final Rule pack impacts', () => {
+  it('hospital: FY2026 and FY2027 IPPS Final Rule UC pool updates recompute E9/E15 and roll back cleanly', () => {
     const r = load(HOSP).parsed.report
-    const imp = simulateImpact(r, pack('v2025.1'), pack('v2026.1'))
-    expect(imp.settlementDelta).toBe('11500')
-    const e9 = imp.lines.find((l) => l.key === k('E', 'A', 9, 1))!
-    expect(e9.before).toBe('60000')
-    expect(e9.after).toBe('71500')
-    expect(e9.delta).toBe('11500')
-    expect(imp.after.settlement).toBe('186668.48')
-    const back = simulateImpact(r, pack('v2026.1'), pack('v2025.1'))
-    expect(back.after.settlement).toBe('175168.48')
-    expect(back.after.derived.get(k('E', 'A', 9, 1))).toBe('60000')
+    const imp26 = simulateImpact(r, pack('FY2025'), pack('FY2026'))
+    expect(imp26.settlementDelta).toBe('20073.85')
+    const e9 = imp26.lines.find((l) => l.key === k('E', 'A', 9, 1))!
+    expect(e9.before).toBe('57057.43')
+    expect(e9.after).toBe('77131.28')
+    expect(e9.delta).toBe('20073.85')
+    expect(imp26.after.settlement).toBe('192299.76')
+    const imp27 = simulateImpact(r, pack('FY2025'), pack('FY2027'))
+    expect(imp27.settlementDelta).toBe('22337.3')
+    expect(imp27.after.settlement).toBe('194563.21')
+    const back = simulateImpact(r, pack('FY2027'), pack('FY2025'))
+    expect(back.after.settlement).toBe('172225.91')
+    expect(back.after.derived.get(k('E', 'A', 9, 1))).toBe('57057.43')
   })
-  it('hospital: v2025.2 (T20 REH demo) has no financial delta', () => {
-    const r = load(HOSP).parsed.report
-    expect(simulateImpact(r, pack('v2025.1'), pack('v2025.2')).settlementDelta).toBe('0')
-  })
-  it('SNF: no settlement delta under FY2026; sensitivity refreshes', () => {
+  it('SNF: no settlement delta under FY2026 / FY2027; sensitivity reflects official CMS SNF market basket updates', () => {
     const r = load(SNF).parsed.report
-    const imp = simulateImpact(r, pack('v2025.1'), pack('v2026.1'), { snfSensitivity: { base: '1000000', laborShare: '0.7' } })
-    expect(imp.settlementDelta).toBe('0')
-    // 1000000 × 1.032 × (0.3 + 0.7 × 1.04) = 1060896.00
-    expect(imp.snfSensitivity?.after).toBe('1060896')
+    const imp26 = simulateImpact(r, pack('FY2025'), pack('FY2026'), { snfSensitivity: { base: '1000000', laborShare: '0.719' } })
+    expect(imp26.settlementDelta).toBe('0')
+    expect(imp26.snfSensitivity?.after).toBe('1032000')
+    const imp27 = simulateImpact(r, pack('FY2025'), pack('FY2027'), { snfSensitivity: { base: '1000000', laborShare: '0.720' } })
+    expect(imp27.snfSensitivity?.after).toBe('1024000')
   })
-  it('REH type 12 stops PPS projection only when the pack allows it', () => {
+  it('REH type 12 stops PPS projection for FYB ≥ 2023-01-01 under Ch. 40 T20', () => {
     const r = setCell(load(HOSP).parsed.report, k('S-2', 'I', 3, 4), '12')
-    expect(calc(r, 'v2025.1').reh).toBe(false)
-    const c2 = calc(r, 'v2025.2')
+    const c2 = calc(r, 'FY2025')
     expect(c2.reh).toBe(true)
     expect(c2.settlement).toBeNull()
+    const pre2023 = setCell(r, k('S-2', 'I', 20, 1), '2022-01-01')
+    expect(calc(pre2023, 'FY2025').reh).toBe(false)
   })
 })
 

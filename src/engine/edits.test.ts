@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { k } from './address'
-import { ackHash, isAcknowledged, pruneAcks, runEdits } from './edits'
+import { ackHash, EDIT_CATALOG, isAcknowledged, normalizeSheetPart, pruneAcks, runEdits, summarizeBySheet } from './edits'
 import { setCell, setHeader } from './report'
 import { calc, HOSP, load, pack, SNF } from '../test/fixtures'
 import type { CostReport } from './types'
@@ -8,9 +8,12 @@ import type { CostReport } from './types'
 const edits = (r: CostReport, id = r.header.rulePack) => runEdits(r, calc(r, id), pack(id))
 const codes = (r: CostReport, id?: string) => edits(r, id).map((f) => `${f.level}:${f.code}`).sort()
 
-describe('Level I / II edits on fixtures', () => {
-  it('hospital ships with exactly the two documented local edits', () => {
-    expect(codes(load(HOSP).parsed.report)).toEqual(['I:HFSO-1000S', 'II:HFSO-2050G'])
+describe('CMS regulation-only edit catalog', () => {
+  it('contains zero HFSO demo edit codes', () => {
+    expect(EDIT_CATALOG.some((e) => e.code.startsWith('HFSO-'))).toBe(false)
+  })
+  it('hospital fixture ships with officer certification (413.24-CERT) and balance sheet (20000G)', () => {
+    expect(codes(load(HOSP).parsed.report)).toEqual(['I:413.24-CERT', 'II:20000G'])
   })
   it('confirming certification and setting G L3 = 13000000 clears both', () => {
     let r = load(HOSP).parsed.report
@@ -18,79 +21,84 @@ describe('Level I / II edits on fixtures', () => {
     r = setCell(r, k('G', '0', 3, 1), '13000000')
     expect(codes(r)).toEqual([])
   })
-  it('SNF fixture: no Level I/II, but the Chapter 49 filing gate is raised independent of pack', () => {
+  it('SNF fixture raises Chapter 49 CMS-2540-24 filing gate across all fiscal-year packs', () => {
     const r = load(SNF).parsed.report
-    expect(codes(r)).toEqual(['GATE:GATE-CH49'])
-    expect(codes(setHeader(r, { rulePack: 'v2026.1' }), 'v2026.1')).toEqual(['GATE:GATE-CH49'])
+    expect(codes(r)).toEqual(['GATE:CH49-2540-24'])
+    expect(codes(setHeader(r, { rulePack: 'FY2026' }), 'FY2026')).toEqual(['GATE:CH49-2540-24'])
+    expect(codes(setHeader(r, { rulePack: 'FY2027' }), 'FY2027')).toEqual(['GATE:CH49-2540-24'])
   })
 })
 
-describe('individual edits', () => {
+describe('individual CMS regulatory edits', () => {
   const base = load(HOSP).parsed.report
   const has = (r: CostReport, code: string, id?: string) => edits(r, id).find((f) => f.code === code)
+
   it('10200S FYB ≥ FYE (hospital)', () => {
     const f = has(setHeader(base, { fyb: '2026-01-01' }), '10200S')
     expect(f?.level).toBe('I')
     expect(f?.address).toBe(k('S-2', 'I', 20, 1))
   })
-  it('10250S identification subset incl. REH flag gating', () => {
+  it('10250S identification & REH FYB ≥ 2023-01-01 gating (Ch. 40 T20)', () => {
     expect(has(setCell(base, k('S-2', 'I', 3, 7), 'X'), '10250S')?.address).toBe(k('S-2', 'I', 3, 7))
     expect(has(setCell(base, k('S-2', 'I', 3, 3), '417'), '10250S')).toBeTruthy()
     const reh = setCell(base, k('S-2', 'I', 3, 4), '12')
-    expect(has(reh, '10250S', 'v2025.1')).toBeTruthy()
-    expect(has(setHeader(reh, { rulePack: 'v2025.2' }), '10250S', 'v2025.2')).toBeUndefined()
+    expect(has(reh, '10250S', 'FY2025')).toBeUndefined()
+    const rehPre2023 = setCell(reh, k('S-2', 'I', 20, 1), '2022-01-01')
+    expect(has(rehPre2023, '10250S', 'FY2025')).toBeTruthy()
   })
-  it('HFSO-1015S header differs from S-2 projection', () => {
+  it('413.24-SYNC header differs from S-2 projection', () => {
     const r = { ...base, header: { ...base.header, providerName: 'Other' } }
-    expect(has(r, 'HFSO-1015S')?.address).toBe(k('S-2', 'I', 3, 1))
+    expect(has(r, '413.24-SYNC')?.address).toBe(k('S-2', 'I', 3, 1))
   })
-  it('HFSO-1020S days exceed total (Level II)', () => {
-    expect(has(setCell(base, k('S-3', 'I', 1, 4), '30000'), 'HFSO-1020S')?.level).toBe('II')
+  it('412.106-DSH payer days exceed total and DSH ratios outside [0, 1]', () => {
+    expect(has(setCell(base, k('S-3', 'I', 1, 4), '30000'), '412.106-DSH')?.level).toBe('I')
+    expect(has(setCell(base, k('E', 'A', 7, 1), '1.5'), '412.106-DSH')?.address).toBe(k('E', 'A', 7, 1))
   })
-  it('HFSO-1050A invalid A-6 transfer', () => {
-    expect(has(setCell(base, k('A-6', '0', 1, 3), '-5'), 'HFSO-1050A')?.address).toBe(k('A-6', '0', 1, 3))
-    expect(has(setCell(base, k('A-6', '0', 1, 2), '099.00'), 'HFSO-1050A')).toBeTruthy()
+  it('10400A invalid A-6 transfer', () => {
+    expect(has(setCell(base, k('A-6', '0', 1, 3), '-5'), '10400A')?.address).toBe(k('A-6', '0', 1, 3))
+    expect(has(setCell(base, k('A-6', '0', 1, 2), '099.00'), '10400A')).toBeTruthy()
   })
-  it('HFSO-2010A A-8 without basis', () => {
-    expect(has(setCell(base, k('A-8', '0', 1, 3), ''), 'HFSO-2010A')?.level).toBe('II')
+  it('20000A A-8 without basis', () => {
+    expect(has(setCell(base, k('A-8', '0', 1, 3), ''), '20000A')?.level).toBe('II')
   })
-  it('HFSO-1100B negative statistic', () => {
-    expect(has(setCell(base, k('B-1', '0', 30, 1), '-1'), 'HFSO-1100B')?.address).toBe(k('B-1', '0', 30, 1))
+  it('10000B negative B-1 statistic', () => {
+    expect(has(setCell(base, k('B-1', '0', 30, 1), '-1'), '10000B')?.address).toBe(k('B-1', '0', 30, 1))
   })
-  it('HFSO-1200C zero gross charges with positive cost; HFSO-2020C CCR > 1', () => {
-    expect(has(setCell(base, k('C', 'I', 60, 2), '0'), 'HFSO-1200C')).toBeTruthy()
-    expect(has(setCell(base, k('C', 'I', 60, 2), '1000000'), 'HFSO-2020C')?.level).toBe('II')
+  it('413.53-CCR zero gross charges with positive cost', () => {
+    expect(has(setCell(base, k('C', 'I', 60, 2), '0'), '413.53-CCR')).toBeTruthy()
   })
-  it('HFSO-1300E negative bad debt; FTE with zero beds', () => {
-    expect(has(setCell(base, k('E', 'A', 2, 1), '-1'), 'HFSO-1300E')).toBeTruthy()
-    expect(has(setCell(base, k('E', 'A', 11, 1), '0'), 'HFSO-1300E')?.address).toBe(k('E', 'A', 11, 1))
+  it('413.89-BD negative bad debt & 412.105-IME FTE with zero beds', () => {
+    expect(has(setCell(base, k('E', 'A', 2, 1), '-1'), '413.89-BD')).toBeTruthy()
+    expect(has(setCell(base, k('E', 'A', 11, 1), '0'), '412.105-IME')?.address).toBe(k('E', 'A', 11, 1))
   })
-  it('HFSO-1310E reports only the first invalid address', () => {
-    const r = setCell(setCell(base, k('E', 'A', 13, 1), null), k('E', 'A', 1, 1), null)
-    const f = edits(r).filter((x) => x.code === 'HFSO-1310E')
-    expect(f.length).toBe(1)
-    expect(f[0].address).toBe(k('E', 'A', 1, 1))
-    expect(has(setCell(base, k('E', 'A', 7, 1), '1.5'), 'HFSO-1310E')?.address).toBe(k('E', 'A', 7, 1))
-  })
-  it('HFSO-2100M UPL proposal over headroom; payer review flag under FY2026', () => {
-    expect(has(setCell(base, k('MEDICAID', 'STATE', 8, 1), '2000000'), 'HFSO-2100M')).toBeTruthy()
-    const noSrc = setHeader(setCell(base, k('MEDICAID', 'STATE', 13, 1), ''), { rulePack: 'v2026.1' })
-    expect(has(noSrc, 'HFSO-2100M', 'v2026.1')?.address).toBe(k('MEDICAID', 'STATE', 13, 1))
-    expect(has(setHeader(setCell(base, k('MEDICAID', 'STATE', 13, 1), ''), {}), 'HFSO-2100M', 'v2025.1')).toBeUndefined()
+  it('447.272-UPL Medicaid UPL headroom & DSH third-party payer documentation', () => {
+    expect(has(setCell(base, k('MEDICAID', 'STATE', 8, 1), '2000000'), '447.272-UPL')).toBeTruthy()
+    const noSrc = setCell(base, k('MEDICAID', 'STATE', 13, 1), '')
+    expect(has(noSrc, '447.272-UPL', 'FY2026')?.address).toBe(k('MEDICAID', 'STATE', 13, 1))
   })
 })
 
-describe('hash-bound Level II acknowledgments', () => {
+describe('sheet badge normalization & hash-bound Level II acknowledgments', () => {
+  it('maps -CMS findings to their Navigator worksheet entries while keeping component instances separate', () => {
+    expect(normalizeSheetPart('0-CMS')).toBe('0')
+    expect(normalizeSheetPart('I-CMS')).toBe('I')
+    expect(normalizeSheetPart('0-CMS-A6000E0')).toBe('0-CMS-A6000E0')
+    const summary = summarizeBySheet([
+      { code: '10000C', level: 'I', address: 'C/I-CMS/030.00/006.00', values: {}, source: 'Table 6', message: 'neg', remediation: '' },
+      { code: '20000G', level: 'II', address: 'G/0-CMS/036.00/001.00', values: {}, source: 'Table 6', message: 'bal', remediation: '' },
+    ])
+    expect(summary.get('C/I')).toEqual({ I: 1, II: 0 })
+    expect(summary.get('G/0')).toEqual({ I: 0, II: 1 })
+  })
   it('acknowledgment is invalidated when offending values change on recalculation', () => {
     const r = load(HOSP).parsed.report
-    const f = edits(r).find((x) => x.code === 'HFSO-2050G')!
-    const acks = { [ackHash('v2025.1', f)]: { hash: ackHash('v2025.1', f), reason: 'Reviewed', at: 'now' } }
-    expect(isAcknowledged(acks, 'v2025.1', f)).toBe(true)
+    const f = edits(r).find((x) => x.code === '20000G')!
+    const acks = { [ackHash('FY2025', f)]: { hash: ackHash('FY2025', f), reason: 'Reviewed', at: 'now' } }
+    expect(isAcknowledged(acks, 'FY2025', f)).toBe(true)
     const r2 = setCell(r, k('G', '0', 1, 1), '22000100')
-    const f2 = edits(r2).find((x) => x.code === 'HFSO-2050G')!
-    expect(isAcknowledged(acks, 'v2025.1', f2)).toBe(false)
-    expect(pruneAcks(acks, 'v2025.1', edits(r2))).toEqual({})
-    // pack change also invalidates
-    expect(isAcknowledged(acks, 'v2026.1', f)).toBe(false)
+    const f2 = edits(r2).find((x) => x.code === '20000G')!
+    expect(isAcknowledged(acks, 'FY2025', f2)).toBe(false)
+    expect(pruneAcks(acks, 'FY2025', edits(r2))).toEqual({})
+    expect(isAcknowledged(acks, 'FY2026', f)).toBe(false)
   })
 })

@@ -160,12 +160,22 @@ export function buildCmsGrid(form: Form, sheet: CmsWorksheet, cells: ReadonlyMap
     }
     const kind = imported?.kind ?? field.kind
     const key = imported ? keyOf(imported) : rawKey
+    const isDerived = derived.has(key)
+    const isRatio = isDerived && (
+      (sheet.sheet === 'C' && ['009.00', '010.00', '011.00'].includes(column.col))
+      || (sheet.sheet === 'D' && column.col === '001.00')
+      || (sheet.sheet === 'B-1' && row.line === '203.00')
+      || (sheet.sheet === 'E' && ['019.00', '021.00', '032.00'].includes(row.line))
+    )
     return {
       def: {
-        key, kind, label: field.label, role: imported?.role ?? (field.role === 'derived' ? 'derived' : 'input'),
-        unit: kind === 'decimal' ? 'count' : kind === 'boolean' ? 'bool' : kind,
+        key,
+        kind: isDerived ? 'decimal' : kind,
+        label: field.label,
+        role: isDerived ? 'derived' : (imported?.role ?? (field.role === 'derived' ? 'derived' : 'input')),
+        unit: isDerived ? (isRatio ? 'ccr' : 'count') : (kind === 'decimal' ? 'count' : kind === 'boolean' ? 'bool' : kind),
       },
-      value: imported?.value ?? null,
+      value: isDerived ? (derived.get(key) ?? null) : (imported?.value ?? null),
     }
   }
   const countValues = (): number => {

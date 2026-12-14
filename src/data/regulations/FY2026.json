@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "id": "FY2026",
+  "title": "FY 2026 CMS Final Rules (CMS-1833-F / CMS-1827-F)",
+  "published": "2025-08-04",
+  "mode": "cms-regulation",
+  "supersedes": "FY2025",
+  "contexts": {
+    "paymentDate": {
+      "from": "2025-10-01",
+      "to": "2026-09-30"
+    },
+    "rehFybFrom": "2023-01-01",
+    "state": "US"
+  },
+  "rates": {
+    "badDebtRate": "0.65",
+    "traditionalDshShare": "0.25",
+    "ucPool": "12412500000",
+    "ucFactor2": "0.6214",
+    "imeMultiplier": "1.35",
+    "sequestrationRate": "0.02",
+    "snfPpsUpdateFactor": "1.032",
+    "snfLaborShare": "0.719",
+    "snfWageIndex": "1",
+    "fmap": "0.50",
+    "uplCapFactor": "1"
+  },
+  "flags": {
+    "allowReh": true,
+    "reviewDshPrimaryPayer": true
+  },
+  "formulaChanges": [
+    {
+      "target": "UC",
+      "summary": "FY 2026 IPPS Final Rule (CMS-1833-F, FR 2025-14681): Factor 1 = $12,412,500,000, Factor 2 = 0.6214 (national UC pool $7,713,127,500); Factor 3 uses 3-year average of FY 2020–2022 audited S-10 data.",
+      "sources": [
+        "IP26",
+        "PPS"
+      ]
+    },
+    {
+      "target": "IDENTITY",
+      "summary": "CMS PRM-2 Ch. 40 Transmittals 25 & 26 (Worksheet S-12 MAO median negotiated charges for FYE ≥ 2025-12-31; S-2/I L124.01 trigger for FYE ≥ 2026-06-30) and Ch. 49 CMS-2540-24 for SNF FYE ≥ 2025-09-30.",
+      "sources": [
+        "T25",
+        "T26",
+        "S49"
+      ]
+    },
+    {
+      "target": "SNF_SENSITIVITY",
+      "summary": "FY 2026 SNF PPS Final Rule (CMS-1827-F, FR 2025-14679): +3.2% net SNF market basket update and 71.9% labor-related share.",
+      "sources": [
+        "SN26"
+      ]
+    },
+    {
+      "target": "DSH_EVIDENCE",
+      "summary": "42 CFR §§447.295, 447.299 (FR 2024-03542): Medicaid DSH hospital-specific limit third-party payer cohort documentation required when Medicaid DSH is claimed.",
+      "sources": [
+        "MD"
+      ]
+    }
+  ],
+  "changelog": [
+    "IPPS FY 2026 (CMS-1833-F): Factor 1 $12,412,500,000, Factor 2 0.6214 ($7,713,127,500 UC pool).",
+    "SNF PPS FY 2026 (CMS-1827-F): +3.2% net market basket update, 71.9% labor-related share; CMS-2540-24 applies for SNF FYE ≥ 2025-09-30.",
+    "CMS-2552-10 Transmittals 25 & 26 add Worksheet S-12 and S-2/I L124.01."
+  ],
+  "sources": [
+    "PART413",
+    "PRM1",
+    "PRM2",
+    "H20",
+    "T25",
+    "T26",
+    "S49",
+    "PPS",
+    "IP26",
+    "SN26",
+    "MD"
+  ]
+}

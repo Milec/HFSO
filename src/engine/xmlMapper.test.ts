@@ -95,7 +95,7 @@ describe('normalization', () => {
 
   it('infers header fields from the filename convention with editable assumptions', () => {
     const g = inferHeader(dom('<mcrx/>'), 'A0_100001_12312025.mcrx', 'CMS-2552-10')
-    expect(g.header).toMatchObject({ ccn: '100001', fye: '2025-12-31', fyb: '2025-01-01', status: 'A0', form: 'CMS-2552-10', rulePack: 'v2025.1' })
+    expect(g.header).toMatchObject({ ccn: '100001', fye: '2025-12-31', fyb: '2025-01-01', status: 'A0', form: 'CMS-2552-10', rulePack: 'FY2025' })
     expect(g.sources).toMatchObject({ ccn: 'filename', fye: 'filename', fyb: 'assumption', status: 'filename' })
     expect(inferHeader(dom('<mcrx/>'), 'F0_100001_06302025.000001.mcrx', 'CMS-2552-10').header).toMatchObject({ status: 'F0', fyb: '2024-07-01' })
     expect(dayAfterPriorYearEnd('2024-02-29')).toBeNull() // ambiguous leap date requires explicit choice
@@ -177,7 +177,7 @@ describe('heuristic auto-detection', () => {
     expect(getValueOf(st.cells, k('E', 'A', 4, 1))).toBe('0.08')
   })
 
-  it('maps a native-shaped rendering of the hospital fixture to the 175168.48 settlement', () => {
+  it('maps a native-shaped rendering of the hospital fixture to the 172225.91 settlement', () => {
     const xml = load(HOSP).parsed.report
     const rows = xml.cells.filter((c) => c.role === 'input').map((c) => {
       const v = (c.value ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
@@ -193,7 +193,7 @@ describe('heuristic auto-detection', () => {
     const g = inferHeader(doc, 'native.xml', 'CMS-2552-10', st.cells)
     const { report, errors } = buildMappedReport(st, g.header)
     expect(errors).toEqual([])
-    expect(calc(report!, 'v2025.1').settlement).toBe('175168.48')
+    expect(calc(report!, 'FY2025').settlement).toBe('172225.91')
   })
 })
 

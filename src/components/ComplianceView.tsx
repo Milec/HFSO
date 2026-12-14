@@ -130,7 +130,7 @@ function EditConsole() {
           </table>
         )}
       </Panel>
-      <Panel title="Edit catalog (demo subset of CMS Ch. 40 §4095 Table 6 + HFSO readiness checks)" dense>
+      <Panel title="CMS Regulatory Edit Catalog (PRM-2 Ch. 40 §4095 Table 6 & 42 CFR Parts 412, 413, 447)" dense>
         <table className="w-full text-xs">
           <thead>
             <tr>
@@ -153,9 +153,6 @@ function EditConsole() {
             ))}
           </tbody>
         </table>
-        <div className="px-3 py-2 text-[11px] text-slate-500">
-          Native-adapter CMS checks (10025S, 10050S, 10100S, 10300S, 10000A, 10200A, 10425A, 10050B, 10100B, 10000C) are marked unevaluated: the portable HFSO catalog does not carry the Table 3 fields they require.
-        </div>
       </Panel>
     </div>
   )

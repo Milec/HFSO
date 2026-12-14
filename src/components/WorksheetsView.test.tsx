@@ -81,7 +81,26 @@ describe('WorksheetsView', () => {
       editor.dispatchEvent(new Event('input', { bubbles: true }))
     })
     act(() => editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))
-    expect(container.querySelector('output')?.textContent).toBe('179168.68')
+    expect(container.querySelector('output')?.textContent).toBe('176226.11')
     expect(a.querySelectorAll('input,select')).toHaveLength(0)
+  }, 60000)
+
+  it('shows Fed by and Feeds into cell lineage in the inspector and allows jumping', () => {
+    open()
+    const a = worksheet('A')
+    // Select derived cell A/0 L060.00 C007.00 (CMS C7 = engine A/0 L60 C8, fed by engine C6 & C7, feeds B/I L60 C0)
+    click(a.querySelector<HTMLTableCellElement>('td[aria-label^="A/0 L060.00 C007.00"]'))
+    const fedBy = container.querySelector('[aria-label="Fed by (upstream cells)"]')
+    const feedsInto = container.querySelector('[aria-label="Feeds into (downstream cells)"]')
+    expect(fedBy?.textContent).toContain('A/0 L60 C6')
+    expect(fedBy?.textContent).toContain('A/0 L60 C7')
+    expect(feedsInto?.textContent).toContain('B/I L60 C1')
+    // Upstream cell on the same sheet (CMS C5 = engine C6) gets emerald highlight
+    const upstreamCell = a.querySelector<HTMLTableCellElement>('td[aria-label^="A/0 L060.00 C005.00"]')
+    expect(upstreamCell?.className).toContain('bg-emerald-50')
+    // Clicking a downstream link jumps to Worksheet B/I
+    const jumpBtn = [...feedsInto!.querySelectorAll('button')].find((b) => b.textContent?.includes('B/I L60 C1'))
+    click(jumpBtn)
+    expect(container.querySelector('table[aria-label="CMS worksheet B/I"]')).toBeTruthy()
   }, 60000)
 })

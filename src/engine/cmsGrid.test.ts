@@ -44,7 +44,7 @@ describe('full CMS grids', () => {
     expect(a.cell(a.rows.find((r) => r.line === '060.00')!, a.columns[1]).value).toBe('680000')
     expect(stats.columns.find((c) => c.col === '005.00')?.label).toBe('ADMINISTRATIVE & GENERAL SERVICE UNITS')
     expect(s.cell(s.rows[0], s.columns[0]).value).not.toBeNull()
-    expect(calculated.settlement).toBe('175168.48')
+    expect(calculated.settlement).toBe('172225.91')
     expect(serializeXml(buildFreshDom(report))).toContain('cmsAddress="A/0/060.00/001.00"')
   })
 
@@ -80,7 +80,7 @@ describe('full CMS grids', () => {
     expect(other).toMatchObject({ def: { key: k('A', '0', 60, 3), role: 'input' }, value: '320000' })
     expect(lettered).toMatchObject({ def: { role: 'input' }, value: '12' })
     const edited = setCell(setCell(report, other.def.key, '340000'), lettered.def.key, '14')
-    expect(calc(edited).settlement).toBe('179168.68')
+    expect(calc(edited).settlement).toBe('176226.11')
     const sidecar = makeSidecar('source.mcrx', new TextEncoder().encode(text), text, doc, discovery, staged, hospital)
     const patched = patchSourceXml(sidecar, { ...edited, cells: edited.cells.filter((c) => stagedMap.has(k(c.sheet, c.part, c.line, c.col))) })
     expect(patched.errors).toEqual([])

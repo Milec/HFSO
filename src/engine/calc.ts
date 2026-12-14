@@ -6,6 +6,7 @@ import { canonical, D, dec, type Dec, round2, round6, sum, ZERO } from './decima
 import { rowLines } from './report'
 import type { RulePack, RateKey } from './rulepack'
 import { cmsView } from './cmsView'
+import { calculateFullCms2552 } from './cmsCalc'
 import type { Cell, CostReport } from './types'
 
 export interface Provenance {
@@ -322,7 +323,7 @@ export function calculate(report: CostReport, pack: RulePack, opts: CalcOptions 
 
   let snfSensitivity: CalcResult['snfSensitivity'] = null
   if (!H) {
-    const base = dec(opts.snfSensitivity?.base), ls = dec(opts.snfSensitivity?.laborShare)
+    const base = dec(opts.snfSensitivity?.base), ls = dec(opts.snfSensitivity?.laborShare) ?? rate('snfLaborShare')
     const formula = `round2(base × ${pack.rates.snfPpsUpdateFactor} × ((1 − laborShare) + laborShare × ${pack.rates.snfWageIndex}))`
     snfSensitivity = {
       formula,
@@ -363,10 +364,13 @@ export function calculate(report: CostReport, pack: RulePack, opts: CalcOptions 
   // Ensure every derived catalog cell has an entry.
   for (const def of catalogFor(form).cells.values()) if (def.role === 'derived' && !derived.has(def.key)) derived.set(def.key, null)
 
+  // Full CMS-2552-10 calculation over all CMS coordinates when CMS filing data is present.
+  const full = calculateFullCms2552(report, pack, derived, prov, structural)
+
   return {
     packId: pack.id, derived, prov, structural, reh, snfSensitivity,
-    settlement: e15 === null ? null : canonical(e15),
-    totals: {
+    settlement: full.settlement !== undefined ? full.settlement : (e15 === null ? null : canonical(e15)),
+    totals: full.totals ?? {
       aPre: sumAll(aPreVals) ? canonical(sumAll(aPreVals)!) : null,
       aAdjusted: aAdjusted ? canonical(aAdjusted) : null,
       bAllocated: bAllocated ? canonical(bAllocated) : null,
@@ -379,6 +383,35 @@ export function cellValue(report: CostReport, calc: CalcResult, key: string): st
   if (calc.derived.has(key)) return calc.derived.get(key) ?? null
   const c = report.cells.find((x) => k(x.sheet, x.part, x.line, x.col) === key)
   return c ? c.value : null
+}
+
+/** All calc keys that share the exact same Provenance object (e.g. CMS + engine mirror keys). */
+export function cellAliases(calc: CalcResult, key: string): Set<string> {
+  const aliases = new Set<string>([key])
+  const selfProv = calc.prov.get(key)
+  if (selfProv) {
+    for (const [k2, p] of calc.prov.entries()) {
+      if (p === selfProv) aliases.add(k2)
+    }
+  }
+  return aliases
+}
+
+/** Direct upstream (fedBy) and downstream (feedsInto) formula lineage for any cell. */
+export function cellLineage(calc: CalcResult, key: string): { fedBy: string[]; feedsInto: string[] } {
+  const selfProv = calc.prov.get(key)
+  const aliases = cellAliases(calc, key)
+  const fedBy = [...new Set(selfProv?.deps ?? [])].filter((d) => !aliases.has(d))
+  const seenProv = new Set<Provenance>()
+  if (selfProv) seenProv.add(selfProv)
+  const feedsInto: string[] = []
+  for (const [target, p] of calc.prov.entries()) {
+    if (aliases.has(target) || seenProv.has(p)) continue
+    if (!p.deps.some((d) => aliases.has(d))) continue
+    seenProv.add(p)
+    feedsInto.push(target)
+  }
+  return { fedBy, feedsInto }
 }
 
 /** Imported derived snapshots that disagree with recomputation (inspector drift). */

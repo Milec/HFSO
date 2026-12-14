@@ -541,7 +541,8 @@ function SheetGrid({ sheet }: { sheet: SheetDef }) {
                   if (!def) return <td key={c.col} className="bg-[repeating-linear-gradient(45deg,#f8fafc,#f8fafc_4px,#eef2f7_4px,#eef2f7_8px)]" />
                   const value = cellValue(report, calc!, key)
                   const aliases = cellAliases(calc!, key)
-  const cf = findings.filter((f) => findingAddresses(f).some((addr) => aliases.has(addr)))
+                  const cf = findings.filter((f) => findingAddresses(f).some((addr) => aliases.has(addr)))
+                  const hasL1 = cf.some((f) => f.level === 'I')
                   const active = activeSet.has(key)
                   const isFedBy = !active && fedBySet.has(key)
                   const isFeedsInto = !active && feedsIntoSet.has(key)
@@ -549,11 +550,13 @@ function SheetGrid({ sheet }: { sheet: SheetDef }) {
                     <td
                       key={c.col}
                       id={`cell-${key}`}
+                      data-edit-level={cf.length ? (hasL1 ? 'I' : 'II') : undefined}
                       className={cx(
                         'relative p-0',
                         active && 'outline-2 -outline-offset-2 outline-sky-600',
                         isFedBy && 'bg-emerald-50 ring-1 ring-inset ring-emerald-300',
                         isFeedsInto && 'bg-indigo-50 ring-1 ring-inset ring-indigo-300',
+                        !isFedBy && !isFeedsInto && cf.length > 0 && (hasL1 ? 'bg-red-50/60' : 'bg-amber-50/70'),
                       )}
                       onClick={() => ws.setSelection({ ...selection, key })}
                     >

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { calc, pack, sampleText } from '../test/fixtures'
 import { cmsView, lineRef } from './cmsView'
 import { ecrToReport, parseEcr } from './ecr'
-import { runEdits, summarizeBySheet } from './edits'
+import { findingAddresses, runEdits, summarizeBySheet } from './edits'
 import { setCell, setHeader } from './report'
 import type { CostReport } from './types'
 
@@ -229,11 +229,33 @@ describe('CMS Table 6 acceptance edits on live + filed CMS coordinates', () => {
     expect(v.get('A-8', '0', '010.00', '001.00')).toBeNull()
     expect(find(real, '20000A')).toHaveLength(0)
   })
-  it('20000G editing Worksheet G cash breaks balance sheet equality live', () => {
+  it('20000G editing Worksheet G cash breaks balance sheet equality live and flags both L36 and L60', () => {
     const r = set(real, 'G', '0', '001.00', '001.00', '7012445')
-    expect(find(r, '20000G')).toHaveLength(1)
-    expect(find(r, '20000G')[0].values.difference).toBe('1000')
+    const f = find(r, '20000G')
+    expect(f).toHaveLength(1)
+    expect(f[0].values.difference).toBe('1000')
+    expect(findingAddresses(f[0])).toEqual(['G/0-CMS/036.00/001.00', 'G/0-CMS/060.00/001.00'])
     expect(summarizeBySheet(edits(r)).get('G/0')?.II).toBe(1)
+  })
+  it('multi-cell edits flag every applicable cell via findingAddresses', () => {
+    // 20000C flags both C3 and C8
+    let rC = set(real, 'C', 'I', '051.00', '006.00', '0')
+    rC = set(rC, 'C', 'I', '051.00', '007.00', '0')
+    const fC = find(rC, '20000C').find((x) => x.address === 'C/I-CMS/051.00/008.00')!
+    expect(findingAddresses(fC)).toEqual(['C/I-CMS/051.00/008.00', 'C/I-CMS/051.00/003.00'])
+    // 20100S flags both L3 C5 (cert date) and L20 C1 (FYB)
+    const fS = find(setCell(real, 'S-2/I/003.00/005.00', '2025-06-01'), '20100S')[0]
+    expect(findingAddresses(fS)).toEqual(['S-2/I/003.00/005.00', 'S-2/I/020.00/001.00'])
+    // 412.106-DSH on S-3/I flags C6, C7, and C8
+    const fDsh = find(set(real, 'S-3', 'I', '014.00', '006.00', '90000'), '412.106-DSH')[0]
+    expect(findingAddresses(fDsh)).toEqual(['S-3/I-CMS/014.00/006.00', 'S-3/I-CMS/014.00/007.00', 'S-3/I-CMS/014.00/008.00'])
+    // 10350A flags A-7/III C15, populated C9–C14, and A/0 C7
+    const fA7 = find(set(real, 'A-7', 'III', '001.00', '009.00', '10000000'), '10350A')[0]
+    expect(findingAddresses(fA7)).toEqual(expect.arrayContaining([
+      'A-7/III-CMS/001.00/015.00',
+      'A-7/III-CMS/001.00/009.00',
+      'A/0-CMS/001.00/007.00',
+    ]))
   })
   it('abbreviated no-utilization filing without worksheet data skips the financial checks', () => {
     let r = set(real, 'S', 'I', '004.00', '001.00', 'N')

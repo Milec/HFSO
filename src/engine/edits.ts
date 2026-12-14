@@ -94,9 +94,10 @@ export function runEdits(report: CostReport, calc: CalcResult, pack: RulePack): 
   const val = (key: string) => (calc.derived.has(key) ? calc.derived.get(key) ?? null : raw.get(key) ?? null)
   const emit = (code: string, address: string, message: string, values: Record<string, string | null>, relatedAddresses?: string[]) => {
     const m = meta(code)
+    const rel = relatedAddresses ? [...new Set(relatedAddresses.filter((a) => a && a !== address))] : undefined
     out.push({
       code, level: m.level, address,
-      ...(relatedAddresses?.length ? { relatedAddresses } : {}),
+      ...(rel?.length ? { relatedAddresses: rel } : {}),
       values, source: m.source, message, remediation: m.remediation,
     })
   }
@@ -116,8 +117,8 @@ export function runEdits(report: CostReport, calc: CalcResult, pack: RulePack): 
   const periodBad = !fyb || !fye || !isIsoDate(fyb) || !isIsoDate(fye) || fyb >= fye
   if (periodBad) {
     const msg = !fyb || !fye ? 'FYB/FYE missing' : !isIsoDate(fyb) || !isIsoDate(fye) ? 'FYB/FYE not valid dates' : `FYB ${fyb} is not before FYE ${fye}`
-    if (H) emit('10200S', S2(20, 1), msg, { fyb, fye })
-    else emit('413.24-SYNC', S2(20, 1), `SNF period: ${msg}`, { fyb, fye })
+    if (H) emit('10200S', S2(20, 1), msg, { fyb, fye }, [S2(20, 2)])
+    else emit('413.24-SYNC', S2(20, 1), `SNF period: ${msg}`, { fyb, fye }, [S2(20, 2)])
   }
   if (H && fyb && isIsoDate(fyb) && fyb < '2010-05-01') {
     emit('10050S', S2(20, 1), `FYB ${fyb} predates 2010-05-01 (CMS-2552-10 effective date)`, { fyb })
@@ -171,7 +172,7 @@ export function runEdits(report: CostReport, calc: CalcResult, pack: RulePack): 
   const s3 = (c: number) => dec(raw.get(k('S-3', 'I', 1, c)) ?? null)
   const totalDays = s3(2), mcrDays = s3(3), mcdDays = s3(4)
   if (totalDays && mcrDays && mcdDays && mcrDays.plus(mcdDays).gt(totalDays)) {
-    emit('412.106-DSH', k('S-3', 'I', 1, 3), `Medicare ${canonical(mcrDays)} + Medicaid ${canonical(mcdDays)} days exceed total ${canonical(totalDays)}`, { medicare: canonical(mcrDays), medicaid: canonical(mcdDays), total: canonical(totalDays) })
+    emit('412.106-DSH', k('S-3', 'I', 1, 3), `Medicare ${canonical(mcrDays)} + Medicaid ${canonical(mcdDays)} days exceed total ${canonical(totalDays)}`, { medicare: canonical(mcrDays), medicaid: canonical(mcdDays), total: canonical(totalDays) }, [k('S-3', 'I', 1, 4), k('S-3', 'I', 1, 2)])
   }
   if (H && cms.present && !abbreviated) {
     const s3Lines = [...new Set(cms.cells('S-3', 'I').map(([line]) => line))].sort()
@@ -182,7 +183,8 @@ export function runEdits(report: CostReport, calc: CalcResult, pack: RulePack): 
       if (c8 && c6 && c7 && c6.plus(c7).gt(c8)) {
         emit('412.106-DSH', cms.where('S-3', 'I', line, '006.00'),
           `S-3/I line ${Number(line)}: Title XVIII (${canonical(c6)}) + Title XIX (${canonical(c7)}) days exceed total days (${canonical(c8)})`,
-          { medicare: canonical(c6), medicaid: canonical(c7), total: canonical(c8) })
+          { medicare: canonical(c6), medicaid: canonical(c7), total: canonical(c8) },
+          [cms.where('S-3', 'I', line, '007.00'), cms.where('S-3', 'I', line, '008.00')])
       }
       const c13 = num(liveCms('S-3', 'I', line, '013.00'))
       const c14 = num(liveCms('S-3', 'I', line, '014.00'))
@@ -190,7 +192,8 @@ export function runEdits(report: CostReport, calc: CalcResult, pack: RulePack): 
       if (c15 && c13 && c14 && c13.plus(c14).gt(c15)) {
         emit('412.106-DSH', cms.where('S-3', 'I', line, '013.00'),
           `S-3/I line ${Number(line)}: Title XVIII (${canonical(c13)}) + Title XIX (${canonical(c14)}) discharges exceed total discharges (${canonical(c15)})`,
-          { medicare: canonical(c13), medicaid: canonical(c14), total: canonical(c15) })
+          { medicare: canonical(c13), medicaid: canonical(c14), total: canonical(c15) },
+          [cms.where('S-3', 'I', line, '014.00'), cms.where('S-3', 'I', line, '015.00')])
       }
     }
   }
@@ -220,8 +223,8 @@ export function runEdits(report: CostReport, calc: CalcResult, pack: RulePack): 
       const mcdCharges = dec(raw.get(k('MEDICAID', 'STATE', 3, 1)) ?? null)
       if (charges && charges.isNegative()) emit('413.53-CCR', cKey(2), 'Gross charges are negative', { charges: canonical(charges) })
       else if (charges && charges.isZero()) {
-        const pos = [['allocated cost', c1], ['Medicare ancillary charges', dCharges], ['Medicaid ancillary charges', mcdCharges]].filter(([, v]) => v && (v as Dec).gt(0))
-        if (pos.length) emit('413.53-CCR', cKey(2), `Gross charges zero with positive ${pos.map(([n]) => n).join(', ')}`, Object.fromEntries(pos.map(([n, v]) => [n as string, canonical(v as Dec)])))
+        const pos = [['allocated cost', c1, cKey(1)], ['Medicare ancillary charges', dCharges, k('D', 'I', anc, 1)], ['Medicaid ancillary charges', mcdCharges, k('MEDICAID', 'STATE', 3, 1)]].filter(([, v]) => v && (v as Dec).gt(0))
+        if (pos.length) emit('413.53-CCR', cKey(2), `Gross charges zero with positive ${pos.map(([n]) => n).join(', ')}`, Object.fromEntries(pos.map(([n, v]) => [n as string, canonical(v as Dec)])), pos.map(([, , addr]) => addr as string))
       }
     }
   } else {
@@ -248,7 +251,7 @@ export function runEdits(report: CostReport, calc: CalcResult, pack: RulePack): 
     const fte = dec(cms.present ? (liveCms('E', 'A', '018.00', '001.00') ?? raw.get(E(10)) ?? null) : (raw.get(E(10)) ?? null))
     const beds = dec(cms.present ? (liveCms('E', 'A', '004.00', '001.00') ?? raw.get(E(11)) ?? null) : (raw.get(E(11)) ?? null))
     if (fte && fte.isNegative()) emit('412.105-IME', fteKey, 'Resident FTE count is negative', { fte: canonical(fte) })
-    if (fte && fte.gt(0) && (!beds || beds.lte(0))) emit('412.105-IME', bedsKey, 'Resident FTEs positive with nonpositive available beds', { fte: canonical(fte), beds: beds ? canonical(beds) : null })
+    if (fte && fte.gt(0) && (!beds || beds.lte(0))) emit('412.105-IME', bedsKey, 'Resident FTEs positive with nonpositive available beds', { fte: canonical(fte), beds: beds ? canonical(beds) : null }, [fteKey])
 
     // Ratios in [0, 1]: SSI (L30 / E4), Medicaid % (L31), DSH adj (L33 / E7), UC Factor 3 (L35.01 / E17)
     const ratioChecks: [string, string, string | null][] = cms.present
@@ -269,7 +272,7 @@ export function runEdits(report: CostReport, calc: CalcResult, pack: RulePack): 
     }
     const e5 = dec(raw.get(E(5)) ?? null)
     if (e5 && (e5.lt(0) || (totalDays && e5.gt(totalDays)))) {
-      emit('412.106-DSH', E(5), `Medicaid days ${canonical(e5)} outside [0, total days]`, { value: canonical(e5) })
+      emit('412.106-DSH', E(5), `Medicaid days ${canonical(e5)} outside [0, total days]`, { value: canonical(e5) }, totalDays && e5.gt(totalDays) ? [k('S-3', 'I', 1, 2)] : undefined)
     }
   }
 
@@ -284,16 +287,17 @@ export function runEdits(report: CostReport, calc: CalcResult, pack: RulePack): 
         if (assets !== null && liabEq !== null && assets.minus(liabEq).abs().gt(ROUNDING)) {
           emit('20000G', cms.where('G', '0', '036.00', col),
             `Worksheet G C${Number(col)} total assets (${canonical(assets)}) ≠ total liabilities & fund balances (${canonical(liabEq)}), diff ${canonical(assets.minus(liabEq))}`,
-            { assets: canonical(assets), liabilitiesAndFundBalances: canonical(liabEq), difference: canonical(assets.minus(liabEq)) })
+            { assets: canonical(assets), liabilitiesAndFundBalances: canonical(liabEq), difference: canonical(assets.minus(liabEq)) },
+            [cms.where('G', '0', '060.00', col)])
         }
       }
     } else {
       const g4 = dec(val(k('G', '0', 4, 1)))
-      if (g4 && g4.abs().gt(1)) emit('20000G', k('G', '0', 3, 1), `Balance sheet difference ${canonical(g4)} exceeds $1`, { difference: canonical(g4) })
+      if (g4 && g4.abs().gt(1)) emit('20000G', k('G', '0', 3, 1), `Balance sheet difference ${canonical(g4)} exceeds $1`, { difference: canonical(g4) }, [k('G', '0', 1, 1), k('G', '0', 2, 1), k('G', '0', 4, 1)])
     }
   } else {
     const g4 = dec(val(k('G', '0', 4, 1)))
-    if (g4 && g4.abs().gt(1)) emit('20000G', k('G', '0', 3, 1), `Balance sheet difference ${canonical(g4)} exceeds $1`, { difference: canonical(g4) })
+    if (g4 && g4.abs().gt(1)) emit('20000G', k('G', '0', 3, 1), `Balance sheet difference ${canonical(g4)} exceeds $1`, { difference: canonical(g4) }, [k('G', '0', 1, 1), k('G', '0', 2, 1), k('G', '0', 4, 1)])
   }
 
   // ---- Medicaid UPL & DSH third-party payer checks (42 CFR Part 447) — only when Medicaid worksheet has data
@@ -305,7 +309,7 @@ export function runEdits(report: CostReport, calc: CalcResult, pack: RulePack): 
   if (hasMedicaidData) {
     const m8 = dec(raw.get(M(8)) ?? null), m10 = dec(val(M(10)))
     if (m8 && m10 && m8.gt(m10)) {
-      emit('447.272-UPL', M(8), `Proposed Medicaid supplemental ${canonical(m8)} exceeds UPL headroom ${canonical(m10)}`, { proposal: canonical(m8), headroom: canonical(m10) })
+      emit('447.272-UPL', M(8), `Proposed Medicaid supplemental ${canonical(m8)} exceeds UPL headroom ${canonical(m10)}`, { proposal: canonical(m8), headroom: canonical(m10) }, [M(10)])
     }
     if (H && pack.flags.reviewDshPrimaryPayer) {
       const src = raw.get(M(13)) ?? null
@@ -356,21 +360,22 @@ function cmsWorksheetAEdits(cms: CmsView, liveCms: LiveCms, emit: Emit) {
       if (rc && !/^[A-Za-z]{1,2}$/.test(rc)) {
         emit('20000A', cms.where('A-6', '0', line, '001.00', inst), `A-6 ${code} line ${Number(line)}: reclassification code "${rc}" must be alphabetic`, { code: rc })
       }
-      let touchesCapital = false
+      const capCols: string[] = []
       for (const [col, side] of [['003.00', 'increase'], ['007.00', 'decrease']] as const) {
         const ref = cols.get(col) ?? null
         if (ref !== null && !known(ref)) {
           emit('10400A', cms.where('A-6', '0', line, col, inst), `A-6 ${code} line ${Number(line)}: ${side} line ${ref} is not a cost center reported on Worksheet A`, { reference: ref, code })
         }
-        if (isCapitalLine(ref)) touchesCapital = true
+        if (isCapitalLine(ref)) capCols.push(cms.where('A-6', '0', line, col, inst))
       }
       // 10600A: A-6 C10 must contain 9–14 when C3 or C7 references capital line 1 or 2 (or subscripts)
-      if (touchesCapital) {
+      if (capCols.length) {
         const c10 = num(cols.get('010.00') ?? null)
         if (!c10 || !c10.isInteger() || c10.lt(9) || c10.gt(14)) {
           emit('10600A', cms.where('A-6', '0', line, '010.00', inst),
             `A-6 ${code} line ${Number(line)}: capital reclassification requires A-7 Part III column reference 9–14 in column 10`,
-            { c10: cols.get('010.00') ?? null, code })
+            { c10: cols.get('010.00') ?? null, code },
+            capCols)
         }
       }
     }
@@ -387,23 +392,25 @@ function cmsWorksheetAEdits(cms: CmsView, liveCms: LiveCms, emit: Emit) {
     if (c1 !== null && c2 !== null && c2.gt(c1)) {
       emit('20050A', cms.where('A-7', 'III', line, '002.00'),
         `A-7 Part III line ${Number(line)} column 2 (${canonical(c2)}) exceeds column 1 (${canonical(c1)})`,
-        { c1: canonical(c1), c2: canonical(c2) })
+        { c1: canonical(c1), c2: canonical(c2) },
+        [cms.where('A-7', 'III', line, '001.00')])
     }
     let sum9to14 = new D(0)
-    let any9to14 = false
+    const a7Cols: string[] = []
     for (let col = 9; col <= 14; col++) {
-      const v = num(liveCms('A-7', 'III', line, ln(col)))
+      const colStr = ln(col)
+      const v = num(liveCms('A-7', 'III', line, colStr))
       if (v !== null) {
         sum9to14 = sum9to14.plus(v)
-        any9to14 = true
+        a7Cols.push(cms.where('A-7', 'III', line, colStr))
       }
     }
     const aC7 = num(liveCms('A', '0', line, '007.00'))
-    if (any9to14 && aC7 !== null && sum9to14.minus(aC7).abs().gt(ROUNDING)) {
+    if (a7Cols.length && aC7 !== null && sum9to14.minus(aC7).abs().gt(ROUNDING)) {
       emit('10350A', cms.where('A-7', 'III', line, '015.00'),
         `A-7 Part III line ${Number(line)} sum of C9–C14 (${canonical(sum9to14)}) ≠ Worksheet A line ${Number(line)} C7 (${canonical(aC7)})`,
         { a7Total: canonical(sum9to14), aC7: canonical(aC7), difference: canonical(sum9to14.minus(aC7)) },
-        [cms.where('A', '0', line, '007.00')])
+        [...a7Cols, cms.where('A', '0', line, '007.00')])
     }
   }
   const a8 = new Map<string, Map<string, string>>()
@@ -421,15 +428,17 @@ function cmsWorksheetAEdits(cms: CmsView, liveCms: LiveCms, emit: Emit) {
     if (!nz(amt)) continue
     const base = Math.trunc(Number(line))
     const basis = (cols.get('001.00') ?? '').trim()
-    const problems: string[] = []
-    if (!A8_SUPPORTING_LINES.includes(base) && basis !== 'A' && basis !== 'B') problems.push(basis ? `basis code "${basis}" is not A or B` : 'no basis code')
+    const problems: [string, string][] = []
+    if (!A8_SUPPORTING_LINES.includes(base) && basis !== 'A' && basis !== 'B') problems.push(['001.00', basis ? `basis code "${basis}" is not A or B` : 'no basis code'])
     if (!A8_UNREFERENCED_LINES.includes(base) && ref === null && !nz(num(cols.get('005.00') ?? null)) && !(cols.get('005.00') ?? '').trim()) {
-      problems.push('no Worksheet A line or A-7 reference')
+      problems.push(['004.00', 'no Worksheet A line or A-7 reference'])
     }
     if (problems.length) {
-      emit('20000A', cms.where('A-8', '0', line, problems[0].includes('basis') ? '001.00' : '004.00'),
-        `A-8 line ${Number(line)} adjustment ${canonical(amt!)}: ${problems.join('; ')}`,
-        { amount: canonical(amt!), basis: basis || null, reference: ref })
+      const addrs = problems.map(([col]) => cms.where('A-8', '0', line, col))
+      emit('20000A', addrs[0],
+        `A-8 line ${Number(line)} adjustment ${canonical(amt!)}: ${problems.map(([, msg]) => msg).join('; ')}`,
+        { amount: canonical(amt!), basis: basis || null, reference: ref },
+        [...addrs.slice(1), cms.where('A-8', '0', line, '002.00')])
     }
   }
   // 10450A: Worksheet A-8-1 Part A lines 1–4 with non-zero C4 or C5 require C1 Worksheet A line
@@ -446,9 +455,13 @@ function cmsWorksheetAEdits(cms: CmsView, liveCms: LiveCms, emit: Emit) {
       const c5 = num(cols.get('005.00') ?? null)
       const c1 = (cols.get('001.00') ?? '').trim()
       if ((nz(c4) || nz(c5)) && !c1) {
+        const rel: string[] = []
+        if (nz(c4)) rel.push(cms.where('A-8-1', '0', line, '004.00', inst))
+        if (nz(c5)) rel.push(cms.where('A-8-1', '0', line, '005.00', inst))
         emit('10450A', cms.where('A-8-1', '0', line, '001.00', inst),
           `A-8-1 Part A line ${Number(line)} has related-organization amounts without a Worksheet A line in column 1`,
-          { line, c4: c4 ? canonical(c4) : null, c5: c5 ? canonical(c5) : null })
+          { line, c4: c4 ? canonical(c4) : null, c5: c5 ? canonical(c5) : null },
+          rel)
       }
     }
   }
@@ -475,7 +488,7 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
     const ccn = (cms.get('S-2', 'I', ln(l), '002.00') ?? '').trim()
     const v = cms.get('S-2', 'I', ln(l), '003.00')
     if (l !== 11 && ccn && !(v ?? '').trim()) {
-      emit('10400S', cms.where('S-2', 'I', ln(l), '003.00'), `S-2/I line ${l} has CCN "${ccn}" in column 2 without a CBSA in column 3`, { ccn, cbsa: v })
+      emit('10400S', cms.where('S-2', 'I', ln(l), '003.00'), `S-2/I line ${l} has CCN "${ccn}" in column 2 without a CBSA in column 3`, { ccn, cbsa: v }, [cms.where('S-2', 'I', ln(l), '002.00')])
     } else if (v !== null && !/^[A-Za-z0-9]{5}$/.test(v.trim())) {
       emit('10025S', cms.where('S-2', 'I', ln(l), '003.00'), `S-2/I line ${l} CBSA "${v}" is not five alphanumeric characters`, { cbsa: v })
     }
@@ -502,11 +515,12 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
   const a1 = num(liveCms('A', '0', '200.00', '001.00'))
   const a2 = num(liveCms('A', '0', '200.00', '002.00'))
   if (!(a1?.gt(0) || a2?.gt(0))) {
-    emit('10000A', cms.where('A', '0', '200.00', '001.00'), 'Worksheet A line 200 has neither positive salaries (C1) nor other costs (C2)', { salaries: a1 ? canonical(a1) : null, other: a2 ? canonical(a2) : null })
+    emit('10000A', cms.where('A', '0', '200.00', '001.00'), 'Worksheet A line 200 has neither positive salaries (C1) nor other costs (C2)', { salaries: a1 ? canonical(a1) : null, other: a2 ? canonical(a2) : null }, [cms.where('A', '0', '200.00', '002.00')])
   }
 
   // 10200A: A-6 total increases equal decreases
   let inc = new D(0), dcr = new D(0), anyA6 = false
+  const a6Totals: string[] = []
   for (const inst of cms.instances('A-6', '0')) {
     for (const [line, col, v] of cms.cells('A-6', '0', inst)) {
       const d = num(v)
@@ -514,9 +528,10 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
       if (col === '004.00' || col === '005.00') (inc = inc.plus(d)), (anyA6 = true)
       if (col === '008.00' || col === '009.00') (dcr = dcr.plus(d)), (anyA6 = true)
     }
+    for (const col of ['004.00', '005.00', '008.00', '009.00']) a6Totals.push(cms.where('A-6', '0', '500.00', col, inst))
   }
   if (anyA6 && inc.minus(dcr).abs().gt(ROUNDING)) {
-    emit('10200A', cms.where('A-6', '0', '500.00', '004.00'), `A-6 increases (C4 + C5) ${canonical(inc)} ≠ decreases (C8 + C9) ${canonical(dcr)}`, { increases: canonical(inc), decreases: canonical(dcr) })
+    emit('10200A', cms.where('A-6', '0', '500.00', '004.00'), `A-6 increases (C4 + C5) ${canonical(inc)} ≠ decreases (C8 + C9) ${canonical(dcr)}`, { increases: canonical(inc), decreases: canonical(dcr) }, a6Totals)
   }
 
   // 10425A: A-8 L1, 2, 26, 27 capital adjustments complete
@@ -524,7 +539,8 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
     const fields = [['001.00', !!(cms.get('A-8', '0', ln(l), '001.00') ?? '').trim()], ['002.00', nz(num(cms.get('A-8', '0', ln(l), '002.00')))], ['005.00', !!(cms.get('A-8', '0', ln(l), '005.00') ?? '').trim()]] as const
     const missing = fields.filter(([, ok]) => !ok)
     if (missing.length && missing.length < fields.length) {
-      emit('10425A', cms.where('A-8', '0', ln(l), missing[0][0]), `A-8 line ${l}: column${missing.length > 1 ? 's' : ''} ${missing.map(([col]) => Number(col)).join(', ')} blank while the other capital adjustment fields are entered`, { line: String(l), missing: missing.map(([col]) => col).join(',') })
+      const missingAddrs = missing.map(([col]) => cms.where('A-8', '0', ln(l), col))
+      emit('10425A', missingAddrs[0], `A-8 line ${l}: column${missing.length > 1 ? 's' : ''} ${missing.map(([col]) => Number(col)).join(', ')} blank while the other capital adjustment fields are entered`, { line: String(l), missing: missing.map(([col]) => col).join(',') }, missingAddrs.slice(1))
     }
   }
 
@@ -553,7 +569,7 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
     const liveDiag = liveCms('B-1', '0', colStr, colStr)
     const stat = rawDiag !== null && num(rawDiag)?.lte(0) ? num(rawDiag) : num(liveDiag)
     if (!stat || stat.lte(0)) {
-      emit('10100B', cms.where('B-1', '0', colStr, colStr), `B-1 column ${col} allocates ${canonical(pool)} but its total statistic (line ${col}) is ${stat ? canonical(stat) : 'blank'}`, { cost: canonical(pool), statistic: stat ? canonical(stat) : null })
+      emit('10100B', cms.where('B-1', '0', colStr, colStr), `B-1 column ${col} allocates ${canonical(pool)} but its total statistic (line ${col}) is ${stat ? canonical(stat) : 'blank'}`, { cost: canonical(pool), statistic: stat ? canonical(stat) : null }, [cms.where('B-1', '0', '202.00', colStr)])
     }
   }
 
@@ -577,11 +593,13 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
       if (nz(cost) && !nz(charges)) {
         emit('20000C', cms.where('C', 'I', line, '008.00', inst),
           `C/I${label} line ${Number(line)} has costs (${canonical(cost!)}) in column 3 without gross charges in column 8`,
-          { cost: canonical(cost!), charges: charges ? canonical(charges) : null })
+          { cost: canonical(cost!), charges: charges ? canonical(charges) : null },
+          [cms.where('C', 'I', line, '003.00', inst)])
       } else if (!nz(cost) && nz(charges)) {
         emit('20000C', cms.where('C', 'I', line, '003.00', inst),
           `C/I${label} line ${Number(line)} has gross charges (${canonical(charges!)}) in column 8 without costs in column 3`,
-          { cost: cost ? canonical(cost) : null, charges: canonical(charges!) })
+          { cost: cost ? canonical(cost) : null, charges: canonical(charges!) },
+          [cms.where('C', 'I', line, '008.00', inst)])
       }
 
       const c11 = num(liveCms('C', 'I', line, '011.00', inst))
@@ -657,7 +675,7 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
       emit('10100E', cms.where('E', 'A', '040.00', '001.00'),
         `E/A line 40 column 1 (${canonical(eL40)}) exceeds S-3/I C13 lines 2 + 14 (${canonical(maxDischarges)})`,
         { eL40: canonical(eL40), s3Discharges: canonical(maxDischarges) },
-        [cms.where('S-3', 'I', '014.00', '013.00')])
+        [cms.where('S-3', 'I', '002.00', '013.00'), cms.where('S-3', 'I', '014.00', '013.00')])
     }
   }
 
@@ -671,7 +689,8 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
       if (g2c3.minus(expected).abs().gt(ROUNDING)) {
         emit('20050G', cms.where('G-2', g2Part, '028.00', '003.00'),
           `Worksheet G-2 L28 C3 (${canonical(g2c3)}) ≠ C1 + C2 (${canonical(expected)})`,
-          { c1: g2c1 ? canonical(g2c1) : null, c2: g2c2 ? canonical(g2c2) : null, c3: canonical(g2c3) })
+          { c1: g2c1 ? canonical(g2c1) : null, c2: g2c2 ? canonical(g2c2) : null, c3: canonical(g2c3) },
+          [cms.where('G-2', g2Part, '028.00', '001.00'), cms.where('G-2', g2Part, '028.00', '002.00')])
       }
     }
   }
@@ -694,11 +713,11 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
     const c4 = num(liveCms('S', 'III', '200.00', '004.00')) ?? new D(0)
     const c5 = num(liveCms('S', 'III', '200.00', '005.00')) ?? new D(0)
     if (c2.plus(c3).isZero()) {
-      emit('20000S', cms.where('S', 'III', '200.00', '002.00'), 'Worksheet S Part III line 200 Title XVIII (C2 + C3) is zero', { partA: canonical(c2), partB: canonical(c3) })
+      emit('20000S', cms.where('S', 'III', '200.00', '002.00'), 'Worksheet S Part III line 200 Title XVIII (C2 + C3) is zero', { partA: canonical(c2), partB: canonical(c3) }, [cms.where('S', 'III', '200.00', '003.00')])
     }
     const combined = c1.plus(c2).plus(c3).plus(c4).plus(c5)
     if (combined.isZero()) {
-      emit('20050S', cms.where('S', 'III', '200.00', '001.00'), 'Worksheet S Part III line 200 combined settlement (C1–C5) is zero', { combined: canonical(combined) })
+      emit('20050S', cms.where('S', 'III', '200.00', '001.00'), 'Worksheet S Part III line 200 combined settlement (C1–C5) is zero', { combined: canonical(combined) }, ['002.00', '003.00', '004.00', '005.00'].map((col) => cms.where('S', 'III', '200.00', col)))
     }
   }
 
@@ -708,7 +727,8 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
   if (certDate && fybDate && isIsoDate(certDate) && isIsoDate(fybDate) && certDate > fybDate) {
     emit('20100S', cms.where('S-2', 'I', '003.00', '005.00'),
       `S-2/I line 3 certification date (${certDate}) is after FYB (${fybDate})`,
-      { certificationDate: certDate, fyb: fybDate })
+      { certificationDate: certDate, fyb: fybDate },
+      [cms.where('S-2', 'I', '020.00', '001.00')])
   }
 }
 

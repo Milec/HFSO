@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { isAcknowledged } from '../engine/edits'
 import { useWs, type ViewId } from '../state/workspace'
-import { exportEdits, exportMcax, exportMcrx } from './exports'
+import { exportCostReportPdf, exportEdits, exportMcax, exportMcrx } from './exports'
 import { Button, cx, readFile } from './ui'
 
 const VIEWS: { id: ViewId; label: string; hint: string }[] = [
@@ -84,8 +84,12 @@ export function CommandBar() {
               Export ▾
             </button>
             {menu && doc && ws.calc && (
-              <div className="absolute right-0 z-40 mt-1 w-60 rounded-md border border-slate-200 bg-white py-1 text-xs text-slate-700 shadow-xl" onMouseLeave={() => setMenu(false)}>
+              <div className="absolute right-0 z-40 mt-1 w-64 rounded-md border border-slate-200 bg-white py-1 text-xs text-slate-700 shadow-xl" onMouseLeave={() => setMenu(false)}>
                 {[
+                  ['Full Cost Report PDF (.pdf)', () => {
+                    const res = exportCostReportPdf(doc, ws.calc!, pack, findings, ws.originalCalc)
+                    ws.toast('ok', `Exported filled cost report PDF (${res.pageCount} pages, ${res.scheduleCount} schedules).`)
+                  }],
                   ['Workspace .mcrx (recalculated)', () => exportMcrx(doc, ws.calc!)],
                   ['Workspace .mcrx as ZIP', () => exportMcrx(doc, ws.calc!, true)],
                   ...(doc.audit ? [['Audit overlay .mcax', () => exportMcax(doc)] as const] : []),

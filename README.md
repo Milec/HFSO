@@ -17,8 +17,8 @@ The Full CMS Grid covers all 753 worksheet indicators observed in FY2025 HCRIS w
 
 | View | What you can do |
 | --- | --- |
-| **Worksheets** | Edit inputs from Worksheet S through Medicaid, inspect formula provenance and drift, and undo or redo changes. |
-| **MCRX Workbench** | Open Hospital or SNF samples or a real filed hospital report, convert any hospital in the public CMS HCRIS release into an ECR file, inspect XML and metadata, import portable CSV, and export workspace files or edit reports. |
+| **Worksheets** | Edit inputs from Worksheet S through Medicaid, trace bidirectional cell lineage (**Fed by** / **Feeds into**) with live grid highlighting and jump links, inspect formula provenance and drift, and undo or redo changes. |
+| **MCRX Workbench** | Open Hospital or SNF samples or a real filed hospital report, convert any hospital in the public CMS HCRIS release into an ECR file, inspect XML and metadata, import portable CSV, and export a full filled cost report PDF, workspace `.mcrx`/ZIP files, or edit reports. |
 | **Dynamic Updates** | Compare bundled or custom rule packs, preview settlement and Medicaid impact, and apply or roll back a pack. |
 | **Regulations & Edits** | Browse regulatory references, resolve fatal edits, acknowledge warnings with reasons, and review SaFE / MCReF readiness. |
 | **AAI · PS&R · Auditor** | Map trial balance data, reconcile PS&R variances, and compare original and adjusted reports with HFSO audit overlays. |

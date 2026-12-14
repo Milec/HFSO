@@ -1,6 +1,7 @@
 // Full CMS-2552-10 live calculation tests on the real CentraState Medical Center FY2025 HCRIS filing.
 import { describe, expect, it } from 'vitest'
 import { calc, pack, sampleText } from '../test/fixtures'
+import { cellLineage } from './calc'
 import { cmsView } from './cmsView'
 import { ecrToReport, parseEcr } from './ecr'
 import { setCell } from './report'
@@ -96,5 +97,47 @@ describe('Full CMS-2552-10 live calculation on CentraState Medical Center (FY202
     // FY2025 UC = 570,574; FY2026 UC = 771,313 (+200,739 before 2% seq → +196,724 net); FY2027 UC = 793,947 (+223,373 before 2% seq → +218,906 net)
     expect(Number(imp26.settlementDelta)).toBeGreaterThan(190_000)
     expect(Number(imp27.settlementDelta)).toBeGreaterThan(Number(imp26.settlementDelta))
+  })
+
+  it('reports bidirectional cellLineage (fedBy and feedsInto) across inputs, derived cells, and mirror keys', () => {
+    // Direct input: Operating Room salaries (A L50 C1) has no upstream cells and feeds A L50 C3 and A L200 C1
+    const orSal = v.where('A', '0', '050.00', '001.00')
+    const linSal = cellLineage(c, orSal)
+    expect(linSal.fedBy).toEqual([])
+    expect(linSal.feedsInto).toContain(v.where('A', '0', '050.00', '003.00'))
+    expect(linSal.feedsInto).toContain(v.where('A', '0', '200.00', '001.00'))
+
+    // Intermediate derived cell: A L50 C7 is fed by L50 C5 & C6 and feeds A L118 C7 (subtotal) and B/I L50 C0
+    const orNet = v.where('A', '0', '050.00', '007.00')
+    const linNet = cellLineage(c, orNet)
+    expect(linNet.fedBy).toContain(v.where('A', '0', '050.00', '005.00'))
+    expect(linNet.fedBy).toContain(v.where('A', '0', '050.00', '006.00'))
+    expect(linNet.feedsInto).toContain(v.where('A', '0', '118.00', '007.00'))
+    expect(linNet.feedsInto).toContain(v.where('B', 'I', '050.00', '000.00'))
+    // And A L200 C7 is fed by A L200 C5 & A L200 C6
+    const linA200 = cellLineage(c, v.where('A', '0', '200.00', '007.00'))
+    expect(linA200.fedBy).toContain(v.where('A', '0', '200.00', '005.00'))
+    expect(linA200.fedBy).toContain(v.where('A', '0', '200.00', '006.00'))
+
+    // Step-down allocation: B/I L50 C24 is fed by B/I L50 C0 and feeds B/I L50 C26 & L202 C24
+    const b50c24 = v.where('B', 'I', '050.00', '024.00')
+    const linB24 = cellLineage(c, b50c24)
+    expect(linB24.fedBy).toContain(v.where('B', 'I', '050.00', '000.00'))
+    expect(linB24.feedsInto).toContain(v.where('B', 'I', '050.00', '026.00'))
+    expect(linB24.feedsInto).toContain(v.where('B', 'I', '202.00', '024.00'))
+
+    // Mirror key: E/A L74 queried via EITHER CMS key or engine mirror E/A/015.00/001.00 shows both upstream & downstream S/III
+    for (const settleKey of [v.where('E', 'A', '074.00', '001.00'), 'E/A/015.00/001.00']) {
+      const linE74 = cellLineage(c, settleKey)
+      expect(linE74.fedBy).toContain(v.where('E', 'A', '071.00', '001.00'))
+      expect(linE74.fedBy).toContain(v.where('E', 'A', '071.01', '001.00'))
+      expect(linE74.fedBy).toContain(v.where('E', 'A', '072.00', '001.00'))
+      expect(linE74.feedsInto).toContain(v.where('S', 'III', '001.00', '002.00'))
+    }
+
+    // G-3 L4 queried via engine mirror G-3/0/002.00/001.00 chains from G-2/II L43 and feeds G-3 L5
+    const linG3L4 = cellLineage(c, 'G-3/0/002.00/001.00')
+    expect(linG3L4.fedBy).toContain(v.where('G-2', 'II', '043.00', '002.00'))
+    expect(linG3L4.feedsInto).toContain(v.where('G-3', '0', '005.00', '001.00'))
   })
 })

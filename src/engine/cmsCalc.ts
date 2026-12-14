@@ -294,8 +294,12 @@ export function calculateFullCms2552(
   }
 
   if (isFullA && cms.cells('A', '0').some(([l]) => l === '118.00')) {
+    const subLines = aLines.filter((l) => isLineInRange(l, 30, 118))
     const pairs: [string, Dec][] = [['001.00', aColsSub118.c1], ['002.00', aColsSub118.c2], ['003.00', aColsSub118.c3], ['004.00', aColsSub118.c4], ['005.00', aColsSub118.c5], ['006.00', aColsSub118.c6], ['007.00', aColsSub118.c7]]
-    for (const [col, v] of pairs) putCms('A', '0', '118.00', col, v, { formula: `Subtotal lines 30–117 C${Number(col)}`, deps: [] })
+    for (const [col, v] of pairs) {
+      const deps = subLines.filter((l) => read('A', '0', l, col) !== null && !read('A', '0', l, col)!.isZero()).map((l) => where('A', '0', l, col))
+      putCms('A', '0', '118.00', col, v, { formula: `Subtotal lines 30–117 C${Number(col)}`, deps })
+    }
   }
   const hasAExpenses = aDepsTot.c1.length > 0 || aDepsTot.c2.length > 0 || hasRaw('A', '0', '200.00', '001.00') || hasRaw('A', '0', '200.00', '002.00')
   if (hasAExpenses) {
@@ -333,20 +337,24 @@ export function calculateFullCms2552(
     if (Number.isInteger(n) && n >= 1 && n <= 23) b1PoolCols.add(col)
   }
   const activePools = [...b1PoolCols].sort()
+  const bReceivedDeps = new Map<string, string[]>()
   let c4aDone = false
 
   const emitC4A = () => {
     if (c4aDone || !isFullA) return
     c4aDone = true
     let tot4a = ZERO
+    const tot4aDeps: string[] = []
     for (const line of bLines) {
       const v = running.get(line) ?? ZERO
       if (!v.isZero() || hasRaw('B', 'I', line, '04A.00')) {
-        putCms('B', 'I', line, '04A.00', v, { formula: 'Subtotal after capital & employee benefits (C0 + C1 + C2 + C4)', deps: [where('B', 'I', line, '000.00')] })
+        const deps = [where('B', 'I', line, '000.00'), ...(bReceivedDeps.get(line) ?? [])]
+        putCms('B', 'I', line, '04A.00', v, { formula: 'Subtotal after capital & employee benefits (C0 + C1 + C2 + C4)', deps })
+        tot4aDeps.push(where('B', 'I', line, '04A.00'))
       }
       tot4a = tot4a.plus(v)
     }
-    putCms('B', 'I', '202.00', '04A.00', tot4a, { formula: 'Σ B Part I C4A subtotal', deps: [] })
+    putCms('B', 'I', '202.00', '04A.00', tot4a, { formula: 'Σ B Part I C4A subtotal', deps: tot4aDeps })
   }
 
   for (const col of activePools) {
@@ -376,29 +384,34 @@ export function calculateFullCms2552(
       }
       continue
     }
+    const poolCostDeps = [where('B', 'I', poolLine, '000.00'), ...(bReceivedDeps.get(poolLine) ?? [])]
     const ucm = round6(poolCost.div(totalStat))
     if (isFullA) {
-      putCms('B-1', '0', '202.00', col, poolCost, { formula: `Accumulated cost of pool line ${Number(poolLine)}`, deps: [where('B', 'I', poolLine, '000.00')] })
+      putCms('B-1', '0', '202.00', col, poolCost, { formula: `Accumulated cost of pool line ${Number(poolLine)}`, deps: poolCostDeps })
       if (hasRaw('B-1', '0', '203.00', col)) {
         putCms('B-1', '0', '203.00', col, ucm, { formula: `Unit cost multiplier (L202 ÷ L${Number(poolLine)})`, deps: [where('B-1', '0', '202.00', col), where('B-1', '0', poolLine, col)] })
       }
     }
     const last = stats[stats.length - 1]
     let allocated = ZERO
+    const allocTargetKeys: string[] = []
     for (const s of stats) {
       const amt = s === last ? poolCost.minus(allocated) : (isFullA ? round0(poolCost.times(s.stat).div(totalStat)) : round2(poolCost.times(s.stat).div(totalStat)))
       allocated = allocated.plus(amt)
       running.set(s.line, (running.get(s.line) ?? ZERO).plus(amt))
       const isModelTransfer = col === '005.00' && ['030.00', '060.00'].includes(s.line)
+      const cellKey = where('B', 'I', s.line, col)
+      bReceivedDeps.set(s.line, [...(bReceivedDeps.get(s.line) ?? []), cellKey])
+      allocTargetKeys.push(cellKey)
       putCms('B', 'I', s.line, col, amt, {
         formula: `Pool L${Number(poolLine)} × (B-1 C${Number(col)} ÷ Σ stats)`,
-        deps: [s.dep, where('B', 'I', poolLine, '000.00')],
+        deps: isFullA ? [s.dep, where('B-1', '0', poolLine, col), where('B-1', '0', '202.00', col)] : [s.dep, where('B', 'I', poolLine, '000.00')],
       }, '', isModelTransfer ? [k('B', 'I', s.line, 2)] : [])
     }
     running.set(poolLine, ZERO)
     putCms('B', 'I', poolLine, col, poolCost.neg(), {
       formula: `−Σ allocations out of pool L${Number(poolLine)} (closes at zero)`,
-      deps: stats.map((s) => s.dep),
+      deps: isFullA ? [where('B-1', '0', '202.00', col), ...allocTargetKeys] : stats.map((s) => s.dep),
     }, '', col === '005.00' ? [k('B', 'I', poolLine, 2)] : [])
     if (isFullA) {
       putCms('B', 'I', '202.00', col, poolCost, { formula: `Total allocated from pool L${Number(poolLine)}`, deps: [where('B', 'I', poolLine, col)] })
@@ -417,7 +430,7 @@ export function calculateFullCms2552(
     bFinalC26.set(line, c26)
     const isModelCenter = ['005.00', '030.00', '060.00'].includes(line)
     if (!c24.isZero() || hasRaw('B', 'I', line, '024.00')) {
-      putCms('B', 'I', line, '024.00', c24, { formula: 'Direct cost (C0) + Σ step-down allocations (C1–C23)', deps: [where('B', 'I', line, '000.00')] })
+      putCms('B', 'I', line, '024.00', c24, { formula: 'Direct cost (C0) + Σ step-down allocations (C1–C23)', deps: [where('B', 'I', line, '000.00'), ...(bReceivedDeps.get(line) ?? [])] })
     }
     if (!c26.isZero() || hasRaw('B', 'I', line, '026.00') || isModelCenter) {
       const deps = [where('B', 'I', line, '024.00')]
@@ -434,16 +447,22 @@ export function calculateFullCms2552(
     }
   }
   if (isFullA) {
+    const b118Lines = bLines.filter((l) => isLineInRange(l, 30, 118))
     if (cms.cells('B', 'I').some(([l]) => l === '118.00')) {
-      putCms('B', 'I', '118.00', '024.00', bSub118C24, { formula: 'Subtotal lines 30–117 C24', deps: [] })
-      if (!bSub118C25.isZero() || hasRaw('B', 'I', '118.00', '025.00')) putCms('B', 'I', '118.00', '025.00', bSub118C25, { formula: 'Subtotal lines 30–117 C25', deps: [] })
-      putCms('B', 'I', '118.00', '026.00', bSub118C26, { formula: 'Subtotal lines 30–117 C26', deps: [] })
+      putCms('B', 'I', '118.00', '024.00', bSub118C24, { formula: 'Subtotal lines 30–117 C24', deps: b118Lines.map((l) => where('B', 'I', l, '024.00')) })
+      if (!bSub118C25.isZero() || hasRaw('B', 'I', '118.00', '025.00')) putCms('B', 'I', '118.00', '025.00', bSub118C25, { formula: 'Subtotal lines 30–117 C25', deps: b118Lines.filter((l) => hasRaw('B', 'I', l, '025.00')).map((l) => where('B', 'I', l, '025.00')) })
+      putCms('B', 'I', '118.00', '026.00', bSub118C26, { formula: 'Subtotal lines 30–117 C26', deps: b118Lines.map((l) => where('B', 'I', l, '026.00')) })
     }
-    putCms('B', 'I', '202.00', '024.00', bTot24, { formula: 'Σ B Part I C24 (conserved with Worksheet A L200 C7)', deps: [where('B', 'I', '202.00', '000.00')] })
+    const b24Deps = bLines.filter((l) => !(running.get(l) ?? ZERO).isZero()).map((l) => where('B', 'I', l, '024.00'))
+    const b25Deps = bLines.filter((l) => hasRaw('B', 'I', l, '025.00')).map((l) => where('B', 'I', l, '025.00'))
+    putCms('B', 'I', '202.00', '024.00', bTot24, { formula: 'Σ B Part I C24 (conserved with Worksheet A L200 C7)', deps: b24Deps })
     if (!bTot25.isZero() || hasRaw('B', 'I', '202.00', '025.00')) {
-      putCms('B', 'I', '202.00', '025.00', bTot25, { formula: 'Σ B Part I C25 post step-down adjustments', deps: [] })
+      putCms('B', 'I', '202.00', '025.00', bTot25, { formula: 'Σ B Part I C25 post step-down adjustments', deps: b25Deps })
     }
-    putCms('B', 'I', '202.00', '026.00', bTot26, { formula: 'L202 C24 + L202 C25 (total allocated cost)', deps: [where('B', 'I', '202.00', '024.00')] })
+    putCms('B', 'I', '202.00', '026.00', bTot26, {
+      formula: 'L202 C24 + L202 C25 (total allocated cost)',
+      deps: [where('B', 'I', '202.00', '024.00'), ...(!bTot25.isZero() || hasRaw('B', 'I', '202.00', '025.00') ? [where('B', 'I', '202.00', '025.00')] : [])],
+    })
   }
 
   // ---- 6. Worksheet C Part I: all cost center CCRs + L200 / L202 totals
@@ -504,12 +523,13 @@ export function calculateFullCms2552(
     cTot.c8 = cTot.c8.plus(c8)
   }
   if (isFullA && cLines.length > 0) {
-    putCms('C', 'I', '200.00', '001.00', cTot.c1, { formula: 'Subtotal C Part I C1 (lines < 200)', deps: [] })
-    putCms('C', 'I', '200.00', '003.00', cTot.c3, { formula: 'Subtotal C Part I C3', deps: [] })
-    if (!cTot.c4.isZero() || hasRaw('C', 'I', '200.00', '004.00')) putCms('C', 'I', '200.00', '004.00', cTot.c4, { formula: 'Subtotal C Part I C4', deps: [] })
-    putCms('C', 'I', '200.00', '005.00', cTot.c5, { formula: 'Subtotal C Part I C5', deps: [] })
-    putCms('C', 'I', '200.00', '006.00', cTot.c6, { formula: 'Subtotal C Part I C6 inpatient charges', deps: [] })
-    putCms('C', 'I', '200.00', '007.00', cTot.c7, { formula: 'Subtotal C Part I C7 outpatient charges', deps: [] })
+    const cDeps = (col: string) => cLines.filter((l) => read('C', 'I', l, col) !== null && !read('C', 'I', l, col)!.isZero()).map((l) => where('C', 'I', l, col))
+    putCms('C', 'I', '200.00', '001.00', cTot.c1, { formula: 'Subtotal C Part I C1 (lines < 200)', deps: cDeps('001.00') })
+    putCms('C', 'I', '200.00', '003.00', cTot.c3, { formula: 'Subtotal C Part I C3', deps: cDeps('003.00') })
+    if (!cTot.c4.isZero() || hasRaw('C', 'I', '200.00', '004.00')) putCms('C', 'I', '200.00', '004.00', cTot.c4, { formula: 'Subtotal C Part I C4', deps: cDeps('004.00') })
+    putCms('C', 'I', '200.00', '005.00', cTot.c5, { formula: 'Subtotal C Part I C5', deps: cDeps('005.00') })
+    putCms('C', 'I', '200.00', '006.00', cTot.c6, { formula: 'Subtotal C Part I C6 inpatient charges', deps: cDeps('006.00') })
+    putCms('C', 'I', '200.00', '007.00', cTot.c7, { formula: 'Subtotal C Part I C7 outpatient charges', deps: cDeps('007.00') })
     putCms('C', 'I', '200.00', '008.00', cTot.c8, { formula: 'L200 C6 + L200 C7 total charges', deps: [where('C', 'I', '200.00', '006.00'), where('C', 'I', '200.00', '007.00')] })
     const obs1 = read('C', 'I', '092.00', '001.00') ?? ZERO
     const obs3 = read('C', 'I', '092.00', '003.00') ?? obs1
@@ -562,8 +582,9 @@ export function calculateFullCms2552(
       }
     }
     for (const [col, v] of [['002.00', dvTot.c2], ['003.00', dvTot.c3], ['004.00', dvTot.c4], ['005.00', dvTot.c5], ['006.00', dvTot.c6], ['007.00', dvTot.c7]] as [string, Dec][]) {
+      const colDeps = dvLines.filter((l) => read('D', 'V', l, col) !== null && !read('D', 'V', l, col)!.isZero()).map((l) => where('D', 'V', l, col))
       if (!v.isZero() || hasRaw('D', 'V', '200.00', col)) {
-        putCms('D', 'V', '200.00', col, v, { formula: `Subtotal D Part V C${Number(col)}`, deps: [] })
+        putCms('D', 'V', '200.00', col, v, { formula: `Subtotal D Part V C${Number(col)}`, deps: colDeps })
       }
       if (!v.isZero() || hasRaw('D', 'V', '202.00', col)) {
         putCms('D', 'V', '202.00', col, v, { formula: `Total D Part V C${Number(col)}`, deps: [where('D', 'V', '200.00', col)] })
@@ -774,15 +795,18 @@ export function calculateFullCms2552(
       putCms('G-2', 'I', line, '003.00', c1.plus(c2), { formula: 'Inpatient (C1) + Outpatient (C2)', deps: [where('G-2', 'I', line, '001.00'), where('G-2', 'I', line, '002.00')] })
     }
     for (const col of ['001.00', '002.00', '003.00']) {
-      const s10 = sum(g2iLines.filter((l) => isLineInRange(l, 1, 10)).map((l) => read('G-2', 'I', l, col) ?? ZERO))
-      const s16 = sum(g2iLines.filter((l) => isLineInRange(l, 11, 16)).map((l) => read('G-2', 'I', l, col) ?? ZERO))
+      const l10Lines = g2iLines.filter((l) => isLineInRange(l, 1, 10))
+      const l16Lines = g2iLines.filter((l) => isLineInRange(l, 11, 16))
+      const lOtherLines = g2iLines.filter((l) => isLineInRange(l, 18, 28))
+      const s10 = sum(l10Lines.map((l) => read('G-2', 'I', l, col) ?? ZERO))
+      const s16 = sum(l16Lines.map((l) => read('G-2', 'I', l, col) ?? ZERO))
       const s17 = s10.plus(s16)
-      const sOther = sum(g2iLines.filter((l) => isLineInRange(l, 18, 28)).map((l) => read('G-2', 'I', l, col) ?? ZERO))
+      const sOther = sum(lOtherLines.map((l) => read('G-2', 'I', l, col) ?? ZERO))
       const s28 = s17.plus(sOther)
-      if (!s10.isZero() || hasRaw('G-2', 'I', '010.00', col)) putCms('G-2', 'I', '010.00', col, s10, { formula: `Subtotal general inpatient routine (L1–L9 C${Number(col)})`, deps: [] })
-      if (!s16.isZero() || hasRaw('G-2', 'I', '016.00', col)) putCms('G-2', 'I', '016.00', col, s16, { formula: `Subtotal intensive care (L11–L15 C${Number(col)})`, deps: [] })
+      if (!s10.isZero() || hasRaw('G-2', 'I', '010.00', col)) putCms('G-2', 'I', '010.00', col, s10, { formula: `Subtotal general inpatient routine (L1–L9 C${Number(col)})`, deps: l10Lines.map((l) => where('G-2', 'I', l, col)) })
+      if (!s16.isZero() || hasRaw('G-2', 'I', '016.00', col)) putCms('G-2', 'I', '016.00', col, s16, { formula: `Subtotal intensive care (L11–L15 C${Number(col)})`, deps: l16Lines.map((l) => where('G-2', 'I', l, col)) })
       if (!s17.isZero() || hasRaw('G-2', 'I', '017.00', col)) putCms('G-2', 'I', '017.00', col, s17, { formula: `Total inpatient routine (L10 + L16 C${Number(col)})`, deps: [where('G-2', 'I', '010.00', col), where('G-2', 'I', '016.00', col)] })
-      if (!s28.isZero() || hasRaw('G-2', 'I', '028.00', col)) putCms('G-2', 'I', '028.00', col, s28, { formula: `Total patient revenues (L17 + L18–L27 C${Number(col)})`, deps: [where('G-2', 'I', '017.00', col)] })
+      if (!s28.isZero() || hasRaw('G-2', 'I', '028.00', col)) putCms('G-2', 'I', '028.00', col, s28, { formula: `Total patient revenues (L17 + L18–L27 C${Number(col)})`, deps: [where('G-2', 'I', '017.00', col), ...lOtherLines.map((l) => where('G-2', 'I', l, col))] })
     }
   }
   const g2iiCells = cms.cells('G-2', 'II')
@@ -809,7 +833,8 @@ export function calculateFullCms2552(
     const g3L3 = g3L1.minus(g3L2)
     putCms('G-3', '0', '003.00', '001.00', g3L3, { formula: 'Total patient revenues (L1) − Contractual allowances (L2)', deps: [where('G-3', '0', '001.00', '001.00'), where('G-3', '0', '002.00', '001.00')] }, '', [k('G-3', '0', 1, 1)])
     const g3L4 = read('G-2', 'II', '043.00', '002.00') ?? (isFullA ? aColsTotals.c3 : (read('G-3', '0', '004.00', '001.00') ?? ZERO))
-    putCms('G-3', '0', '004.00', '001.00', g3L4, { formula: 'Total operating expenses (from G-2 Part II L43 / Wkst A L200 C3)', deps: [where('A', '0', '200.00', '003.00')] }, '', [k('G-3', '0', 2, 1)])
+    const g3L4Dep = g2iiCells.length > 0 && isFullA ? where('G-2', 'II', '043.00', '002.00') : where('A', '0', '200.00', '003.00')
+    putCms('G-3', '0', '004.00', '001.00', g3L4, { formula: 'Total operating expenses (from G-2 Part II L43 / Wkst A L200 C3)', deps: [g3L4Dep] }, '', [k('G-3', '0', 2, 1)])
     const g3L5 = g3L3.minus(g3L4)
     putCms('G-3', '0', '005.00', '001.00', g3L5, { formula: 'Net patient revenues (L3) − Total operating expenses (L4)', deps: [where('G-3', '0', '003.00', '001.00'), where('G-3', '0', '004.00', '001.00')] })
     const otherIncLines = [...new Set(g3Cells.filter(([l, c]) => c === '001.00' && isLineInRange(l, 6, 25)).map(([l]) => l))]

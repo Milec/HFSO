@@ -3,6 +3,8 @@ import { editsToCsv, type EditFinding } from '../engine/edits'
 import { exportPortableCsv } from '../engine/fallback'
 import { serializeOverlay } from '../engine/mcax'
 import { exportReportBytes, suggestFileName } from '../engine/mcrx'
+import { exportCostReportPdfBytes, type PdfExportResult } from '../engine/pdfExport'
+import type { RulePack } from '../engine/rulepack'
 import { patchSourceXml } from '../engine/xmlMapper'
 import type { DocState } from '../state/workspace'
 import { download } from './ui'
@@ -45,4 +47,20 @@ export function exportEdits(doc: DocState, findings: EditFinding[], format: 'csv
 export function exportPortable(doc: DocState, calc: CalcResult) {
   const base = suggestFileName(doc.report.header).replace(/\.mcrx$/i, '')
   download(`${base}_portable.csv`, exportPortableCsv(withDerived(doc.report, calc)), 'text/csv')
+}
+
+export function exportCostReportPdf(
+  doc: DocState,
+  calc: CalcResult,
+  pack: RulePack,
+  findings: EditFinding[],
+  originalCalc?: CalcResult | null,
+): PdfExportResult {
+  const base = suggestFileName(doc.report.header).replace(/\.mcrx$/i, '')
+  const result = exportCostReportPdfBytes(doc.report, calc, pack, findings, {
+    acks: doc.acks,
+    audit: doc.audit ? { ...doc.audit, originalCalc } : null,
+  })
+  download(`${base}_cost_report.pdf`, result.bytes, 'application/pdf')
+  return result
 }

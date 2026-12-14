@@ -385,6 +385,35 @@ export function cellValue(report: CostReport, calc: CalcResult, key: string): st
   return c ? c.value : null
 }
 
+/** All calc keys that share the exact same Provenance object (e.g. CMS + engine mirror keys). */
+export function cellAliases(calc: CalcResult, key: string): Set<string> {
+  const aliases = new Set<string>([key])
+  const selfProv = calc.prov.get(key)
+  if (selfProv) {
+    for (const [k2, p] of calc.prov.entries()) {
+      if (p === selfProv) aliases.add(k2)
+    }
+  }
+  return aliases
+}
+
+/** Direct upstream (fedBy) and downstream (feedsInto) formula lineage for any cell. */
+export function cellLineage(calc: CalcResult, key: string): { fedBy: string[]; feedsInto: string[] } {
+  const selfProv = calc.prov.get(key)
+  const aliases = cellAliases(calc, key)
+  const fedBy = [...new Set(selfProv?.deps ?? [])].filter((d) => !aliases.has(d))
+  const seenProv = new Set<Provenance>()
+  if (selfProv) seenProv.add(selfProv)
+  const feedsInto: string[] = []
+  for (const [target, p] of calc.prov.entries()) {
+    if (aliases.has(target) || seenProv.has(p)) continue
+    if (!p.deps.some((d) => aliases.has(d))) continue
+    seenProv.add(p)
+    feedsInto.push(target)
+  }
+  return { fedBy, feedsInto }
+}
+
 /** Imported derived snapshots that disagree with recomputation (inspector drift). */
 export function detectDrift(report: CostReport, calc: CalcResult): { key: string; label: string; imported: string | null; computed: string | null }[] {
   const out: { key: string; label: string; imported: string | null; computed: string | null }[] = []

@@ -8,7 +8,7 @@ import { cloneReport, setHeader } from '../engine/report'
 import { FORMS, type Form, type Header } from '../engine/types'
 import { SAMPLES } from '../data/samples'
 import { useWs } from '../state/workspace'
-import { exportEdits, exportMcrx, exportOriginal, exportPatchedXml, exportPortable } from './exports'
+import { exportCostReportPdf, exportEdits, exportMcrx, exportOriginal, exportPatchedXml, exportPortable } from './exports'
 import { EcrPanel } from './EcrPanel'
 import { HcrisConverterPanel, isHcrisFile, sourceFromFiles } from './HcrisConverterPanel'
 import { XmlMapperPanel } from './XmlMapperPanel'
@@ -167,7 +167,16 @@ function MetaPanel() {
       <Panel title="Export">
         <div className="space-y-2 text-xs">
           <div className="flex flex-wrap gap-1.5">
-            <Button variant="primary" onClick={() => exportMcrx(doc, ws.calc!)}>Export workspace .mcrx</Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                const res = exportCostReportPdf(doc, ws.calc!, ws.pack, ws.findings, ws.originalCalc)
+                ws.toast('ok', `Exported filled cost report PDF (${res.pageCount} pages, ${res.scheduleCount} schedules).`)
+              }}
+            >
+              Export Full Cost Report PDF
+            </Button>
+            <Button onClick={() => exportMcrx(doc, ws.calc!)}>Export workspace .mcrx</Button>
             <Button onClick={() => exportMcrx(doc, ws.calc!, true)}>Export as ZIP</Button>
             {doc.source?.kind === 'xml-mapper' && <Button onClick={() => setPatchErrors(exportPatchedXml(doc))}>Export patched XML (.mcrx)</Button>}
             <Button onClick={() => exportOriginal(doc)} disabled={!doc.original.bytes.length}>Original bytes</Button>

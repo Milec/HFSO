@@ -1,17 +1,27 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { ecrToReport, parseEcr } from '../engine/ecr'
 import { WorkspaceProvider, useWs } from '../state/workspace'
-import { HOSP, load, SNF } from '../test/fixtures'
+import { HOSP, load, sampleText, SNF } from '../test/fixtures'
 import { WorksheetsView } from './WorksheetsView'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
-function Fixture({ snf }: { snf?: boolean }) {
+function Fixture({ mode = 'hosp' }: { mode?: 'hosp' | 'snf' | 'real' }) {
   const ws = useWs()
+  const openReport = () => {
+    if (mode === 'real') {
+      const name = 'HCRIS_310111_12312025_836258.ecr'
+      const { report } = ecrToReport(parseEcr(sampleText(name), name), { fullGrid: true })
+      ws.openReport(name, report!, [])
+    } else {
+      ws.openReport('fixture.mcrx', load(mode === 'snf' ? SNF : HOSP).parsed.report, [])
+    }
+  }
   return ws.doc
     ? <><output aria-label="Settlement">{ws.calc?.settlement}</output><WorksheetsView /></>
-    : <button onClick={() => ws.openReport('fixture.mcrx', load(snf ? SNF : HOSP).parsed.report, [])}>Open fixture</button>
+    : <button onClick={openReport}>Open fixture</button>
 }
 
 describe('WorksheetsView', () => {
@@ -32,8 +42,8 @@ describe('WorksheetsView', () => {
     act(() => button!.click())
   }
 
-  function open(snf?: boolean) {
-    act(() => root.render(<WorkspaceProvider><Fixture snf={snf} /></WorkspaceProvider>))
+  function open(mode: 'hosp' | 'snf' | 'real' = 'hosp') {
+    act(() => root.render(<WorkspaceProvider><Fixture mode={mode} /></WorkspaceProvider>))
     click(container.querySelector('button'))
   }
 
@@ -65,7 +75,7 @@ describe('WorksheetsView', () => {
   }, 60000)
 
   it('shows SNF column 3A and baseline settlement', () => {
-    open(true)
+    open('snf')
     expect(worksheet('B/I').querySelector('[data-column="03A.00"]')?.textContent).toContain('C3A')
     expect(container.querySelector('output')?.textContent).toBe('15999.96')
   })
@@ -102,5 +112,20 @@ describe('WorksheetsView', () => {
     const jumpBtn = [...feedsInto!.querySelectorAll('button')].find((b) => b.textContent?.includes('B/I L60 C1'))
     click(jumpBtn)
     expect(container.querySelector('table[aria-label="CMS worksheet B/I"]')).toBeTruthy()
+  }, 60000)
+
+  it('displays Level II edit 20300 on Worksheet C Part I row 51 column 11 for the real hospital filing', () => {
+    open('real')
+    const cNav = container.querySelector<HTMLElement>('aside[aria-label="Worksheet Navigator"] [title="C/I"]')?.closest('button')
+    expect(cNav?.querySelector('[title="Level II findings"]')?.textContent).toBe('5')
+    const c = worksheet('C/I')
+    const cell = c.querySelector<HTMLTableCellElement>('td[aria-label^="C/I L051.00 C011.00"]')
+    expect(cell).toBeTruthy()
+    expect(cell?.dataset.editLevel).toBe('II')
+    expect(cell?.title).toContain('20300')
+    expect(container.textContent).toContain('Edits on this worksheet (5)')
+    click(cell)
+    expect(container.textContent).toContain('20300')
+    expect(container.textContent).toContain('exceeds 100% (1.0)')
   }, 60000)
 })

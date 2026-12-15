@@ -12,7 +12,7 @@ const VIEWS: { id: ViewId; label: string; hint: string }[] = [
   { id: 'auditor', label: 'AAI · PS&R · Auditor', hint: 'Imports, reconciliation and audit adjustments' },
 ]
 
-export function CommandBar() {
+export function CommandBar({ dark, onDarkChange }: { dark: boolean; onDarkChange: (enabled: boolean) => void }) {
   const ws = useWs()
   const { doc, findings, pack } = ws
   const [menu, setMenu] = useState(false)
@@ -25,7 +25,7 @@ export function CommandBar() {
 
   return (
     <header className="no-print bg-ink-800 text-slate-100 shadow">
-      <div className="flex items-center gap-3 px-3 py-1.5">
+      <div className="flex flex-wrap items-center gap-3 px-3 py-1.5">
         <div className="flex items-center gap-2 pr-2">
           <div className="flex h-7 w-7 items-center justify-center rounded bg-teal-400 text-sm font-black text-ink-900">H</div>
           <div className="leading-tight">
@@ -63,7 +63,11 @@ export function CommandBar() {
             ↷ Redo
           </Button>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <label className="flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-xs hover:bg-ink-700">
+            <input type="checkbox" className="accent-teal-400" checked={dark} onChange={(e) => onDarkChange(e.target.checked)} />
+            Dark mode
+          </label>
           <button
             onClick={() => ws.setView('updates')}
             className={cx('relative rounded px-2 py-1 text-xs', ws.updateAvailable ? 'bg-amber-400 font-semibold text-ink-900' : 'text-slate-300 hover:bg-ink-700')}

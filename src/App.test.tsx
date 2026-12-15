@@ -34,6 +34,26 @@ const button = (text: string | RegExp) => {
 const click = async (el: Element) => act(async () => (el as HTMLElement).click())
 
 describe('HFSO workstation UI smoke test', () => {
+  it('remembers dark mode across launches and can return to light mode', async () => {
+    let root = await mount()
+    const toggle = () => host.querySelector<HTMLInputElement>('header input[type="checkbox"]')!
+    try {
+      expect(host.querySelector('[data-theme="light"]')).toBeTruthy()
+      await click(toggle())
+      expect(host.querySelector('[data-theme="dark"]')).toBeTruthy()
+      await act(async () => root.unmount())
+      host.remove()
+      root = await mount()
+      expect(toggle().checked).toBe(true)
+      expect(host.querySelector('[data-theme="dark"]')).toBeTruthy()
+      await click(toggle())
+      expect(host.querySelector('[data-theme="light"]')).toBeTruthy()
+    } finally {
+      await act(async () => root.unmount())
+      localStorage.removeItem('hfso.theme')
+    }
+  })
+
   it('opens the hospital sample, recalculates, navigates all views and applies FY2027', async () => {
     await mount()
     expect(host.textContent).toContain('HFSO Cost Report Workstation')

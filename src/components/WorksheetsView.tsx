@@ -114,33 +114,51 @@ function Navigator({ entries, current }: { entries: WorksheetEntry[]; current: W
       return [entry, count]
     }))
   }, [doc, calc, entries])
-  const groups = [...new Set(entries.map((s) => s.group))]
+  const [hideEmpty, setHideEmpty] = useState(false)
+  const [collapsed, setCollapsed] = useState<string[]>([])
+  const visible = hideEmpty ? entries.filter((entry) => valueCounts.get(entry)) : entries
+  const groups = [...new Set(visible.map((entry) => entry.group))]
   return (
     <aside className="scroll-thin overflow-auto border-r border-slate-300 bg-white" aria-label="Worksheet Navigator">
-      <div className="border-b border-slate-200 px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Worksheet Navigator</div>
-      {groups.map((group) => (
-        <div key={group} className="py-1">
-          <div className="px-3 pt-1.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">{group}</div>
-          {entries.filter((entry) => entry.group === group).map((entry) => {
-            const c = counts.get(sheetKey({ sheet: entry.id, part: entry.part }))
-            const address = `${entry.id}${entry.part === '0' ? '' : `/${entry.part}`}`
-            return (
-              <button key={address} type="button" aria-current={entry === current ? 'true' : undefined}
-                onClick={() => ws.setSelection({ sheet: entry.id, part: entry.part })}
-                title={entry.group === 'Retained worksheets' ? `${valueCounts.get(entry)} populated cells` : undefined}
-                className={cx('flex w-full items-center gap-1.5 px-3 py-1 text-left text-xs', entry === current ? 'bg-sky-100 font-semibold text-sky-900' : 'text-slate-700 hover:bg-slate-100')}>
-                <span className="mono w-14 shrink-0 truncate text-[11px]" title={address}>{address}</span>
-                {entry.group !== 'Retained worksheets' && <>
-                  <span className="min-w-0 flex-1 truncate" title={entry.title}>{entry.navigationTitle ?? entry.title}</span>
-                  <span className="mono text-slate-600" title="Populated cells">{valueCounts.get(entry)}</span>
-                </>}
-                {!!c?.I && <span title="Level I findings" className="rounded bg-red-600 px-1 text-[10px] font-bold text-white">{c.I}</span>}
-                {!!c?.II && <span title="Level II findings" className="rounded bg-amber-400 px-1 text-[10px] font-bold text-ink-900">{c.II}</span>}
-              </button>
-            )
-          })}
-        </div>
-      ))}
+      <div className="sticky top-0 border-b border-slate-200 bg-white px-3 py-2">
+        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Worksheet Navigator</div>
+        <label className="mt-1 flex cursor-pointer items-center gap-1.5 text-xs">
+          <input type="checkbox" className="accent-sky-600" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
+          Hide empty worksheets
+        </label>
+      </div>
+      {!visible.length && <p className="p-3 text-xs text-slate-600">No populated worksheets.</p>}
+      {groups.map((group) => {
+        const expanded = !collapsed.includes(group)
+        return (
+          <div key={group} className="py-1">
+            <button type="button" aria-expanded={expanded}
+              onClick={() => setCollapsed((prev) => prev.includes(group) ? prev.filter((g) => g !== group) : [...prev, group])}
+              className="flex w-full items-center gap-1 px-2 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wider text-slate-600 hover:bg-slate-100">
+              <span aria-hidden="true" className="w-3 text-center">{expanded ? '▾' : '▸'}</span>
+              {group}
+            </button>
+            {expanded && visible.filter((entry) => entry.group === group).map((entry) => {
+              const c = counts.get(sheetKey({ sheet: entry.id, part: entry.part }))
+              const address = `${entry.id}${entry.part === '0' ? '' : `/${entry.part}`}`
+              return (
+                <button key={address} type="button" aria-current={entry === current ? 'true' : undefined}
+                  onClick={() => ws.setSelection({ sheet: entry.id, part: entry.part })}
+                  title={entry.group === 'Retained worksheets' ? `${valueCounts.get(entry)} populated cells` : undefined}
+                  className={cx('flex w-full items-center gap-1.5 px-3 py-1 text-left text-xs', entry === current ? 'bg-sky-100 font-semibold text-sky-900' : 'text-slate-700 hover:bg-slate-100')}>
+                  <span className="mono w-14 shrink-0 truncate text-[11px]" title={address}>{address}</span>
+                  {entry.group !== 'Retained worksheets' && <>
+                    <span className="min-w-0 flex-1 truncate" title={entry.title}>{entry.navigationTitle ?? entry.title}</span>
+                    <span className="mono text-slate-600" title="Populated cells">{valueCounts.get(entry)}</span>
+                  </>}
+                  {!!c?.I && <span title="Level I findings" className="rounded bg-red-600 px-1 text-[10px] font-bold text-white">{c.I}</span>}
+                  {!!c?.II && <span title="Level II findings" className="rounded bg-amber-400 px-1 text-[10px] font-bold text-ink-900">{c.II}</span>}
+                </button>
+              )
+            })}
+          </div>
+        )
+      })}
     </aside>
   )
 }
@@ -538,7 +556,7 @@ function SheetGrid({ sheet }: { sheet: SheetDef }) {
                 {sheet.cols.map((c, ci) => {
                   const key = k(sheet.id, sheet.part, r.line, c.col)
                   const def = lookupCell(form, key)
-                  if (!def) return <td key={c.col} className="bg-[repeating-linear-gradient(45deg,#f8fafc,#f8fafc_4px,#eef2f7_4px,#eef2f7_8px)]" />
+                  if (!def) return <td key={c.col} className="cell-unavailable" />
                   const value = cellValue(report, calc!, key)
                   const aliases = cellAliases(calc!, key)
                   const cf = findings.filter((f) => findingAddresses(f).some((addr) => aliases.has(addr)))

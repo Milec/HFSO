@@ -52,6 +52,30 @@ describe('WorksheetsView', () => {
     return container.querySelector<HTMLTableElement>('table[aria-label^="CMS worksheet"]')!
   }
 
+  it('collapses categories independently and hides only empty worksheets without changing the grid', () => {
+    open()
+    const nav = container.querySelector('aside[aria-label="Worksheet Navigator"]')!
+    const category = [...nav.querySelectorAll('button[aria-expanded]')].find((b) => b.textContent?.includes('Trial Balance')) as HTMLButtonElement
+    const hideEmpty = nav.querySelector<HTMLInputElement>('input[type="checkbox"]')
+    const counts = () => [...nav.querySelectorAll('[title="Populated cells"]')].map((el) => Number(el.textContent))
+    const before = counts()
+    expect(before).toContain(0)
+    const grid = worksheet('A')
+    click(category)
+    expect(category.getAttribute('aria-expanded')).toBe('false')
+    expect(nav.querySelector('[title="A"]')).toBeNull()
+    expect(nav.querySelector('[title="S/I"]')).toBeTruthy()
+    click(hideEmpty)
+    expect(category.getAttribute('aria-expanded')).toBe('false')
+    click(category)
+    expect(category.getAttribute('aria-expanded')).toBe('true')
+    expect(counts()).toEqual(before.filter((n) => n > 0))
+    expect(nav.querySelector('[aria-current] [title="A"]')).toBeTruthy()
+    expect(grid.isConnected).toBe(true)
+    click(hideEmpty)
+    expect(counts()).toEqual(before)
+  }, 60000)
+
   it('opens the complete hospital layout and can return from Populated only', () => {
     open()
     const a = worksheet('A')

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { AuditorView } from './components/AuditorView'
 import { CommandBar } from './components/CommandBar'
 import { ComplianceView } from './components/ComplianceView'
@@ -14,6 +14,22 @@ import { useWs } from './state/workspace'
 export default function App() {
   const ws = useWs()
   const { doc, view } = ws
+  const [dark, setDark] = useState(() => {
+    try {
+      return localStorage.getItem('hfso.theme') === 'dark'
+    } catch {
+      return false
+    }
+  })
+
+  function changeTheme(enabled: boolean) {
+    setDark(enabled)
+    try {
+      localStorage.setItem('hfso.theme', enabled ? 'dark' : 'light')
+    } catch {
+      // Keep the toggle usable when browser storage is disabled.
+    }
+  }
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -49,8 +65,8 @@ export default function App() {
   })()
 
   return (
-    <div className="flex h-full flex-col">
-      <CommandBar />
+    <div data-theme={dark ? 'dark' : 'light'} className="flex h-full flex-col bg-slate-100 text-slate-800 print:bg-white">
+      <CommandBar dark={dark} onDarkChange={changeTheme} />
       {doc && ws.updateAvailable && ws.dismissedUpdate !== ws.newest.id && view !== 'updates' && (
         <div className="no-print flex items-center gap-3 border-b border-amber-300 bg-amber-50 px-4 py-1.5 text-xs text-amber-900">
           <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-[11px] font-bold text-white">!</span>

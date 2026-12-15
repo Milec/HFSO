@@ -2,6 +2,8 @@
 
 Start with either bundled cost report. Use a separate working copy for each scenario you want to compare. Open reports and edits are kept in memory, so export your work before refreshing or closing the browser tab.
 
+Select **Dark mode** in the command bar to switch themes. Your browser remembers this setting when local storage is available. Printing and PDF exports keep their light backgrounds.
+
 ## 1. Open a report in MCRX Workbench
 
 - Under **Bundled samples**, select **Open** for **Hospital (CMS-2552-10)** or **SNF (CMS-2540-10)**. The samples are synthetic and both have a December 31, 2025 fiscal year end.
@@ -36,6 +38,8 @@ The current fixed-width ECR option displays raw records. Download the [synthetic
 The sample uses CMS-2552-10 and the December 31, 2025 specification date. With the documented crosswalk and rule pack `v2025.1`, its working copy should show a Medicare settlement of **$175,168.48**. For historical CMS-2540-10, use the Chapter 41 layout and review the form-period gate. The sample has no CMS integrity trailer and is for analytical import testing. [ECR layout and fixture crosswalk](MCRX_FORMAT_SPEC.md#public-cms-ecr--ec-fixed-width-specification-prm-part-2-ch-40-4095--ch-41)
 
 ## 2. Review and edit Worksheets
+
+In the **Worksheet Navigator**, select a category heading to collapse or expand it. **Hide empty worksheets** hides sheets with no populated cells and any categories left empty. Zero counts as a value. Neither control changes the open worksheet. To filter rows and columns within that worksheet, use **Populated only**.
 
 1. Use the worksheet tree to move from **S** and **S-2** through **A**, **A-6**, **A-8**, **B**, **C**, **D**, **E**, **G**, and **Medicaid**. The sheets and available inputs follow the active report's form profile.
 2. Type in an input cell and press Enter or leave the cell to commit. Use the dropdown for Boolean inputs. You can paste a tab-separated block into editable cells. The whole paste is rejected if it contains an invalid value or targets a non-input cell.

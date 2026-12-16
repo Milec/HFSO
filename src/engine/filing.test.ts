@@ -72,6 +72,7 @@ describe('CMS filing package: ECR + Print Image + Worksheet S synchronization', 
 
   it('produces an ECR that has exactly four record types', () => {
     const pkg = generateFilingPackage(report, calc, [], { at: AT })
+    expect(pkg.issues.filter(i => i.level === 'error').slice(0, 5)).toEqual([])
     const rows = pkg.ecr.text.split('\r\n')
     expect(rows.pop()).toBe('')
     expect(pkg.ecr.text.includes('\n') && !/[^\r]\n/.test(pkg.ecr.text)).toBe(true)
@@ -133,5 +134,25 @@ describe('CMS filing package: ECR + Print Image + Worksheet S synchronization', 
     expect(SHA256_SEAL.cmsIssued).toBe(false)
     const pkg = generateFilingPackage(report, calc, [], { at: AT })
     expect(pkg.issues.some((i) => i.level === 'info' && i.message.includes('CMS-issued encryption module'))).toBe(true)
+  })
+})
+
+describe('Independent checks on serialized drafts', () => {
+  const pkg = generateFilingPackage(realReport(), null, [], { at: AT, vendorInfo: 'Mixed case' })
+  const { text } = pkg.ecr
+  const fails = (input: string) => verifyFilingPair(input, pkg.pi.text).filter(x => !x.ok).map(x => x.id)
+  it('rejects malformed trailer order, dates and provider even if content hashes agree', () => {
+    expect(fails(text.replace('MCRW-SHA256', 'OTHER'))).toContain('provider')
+    expect(fails(text.replace('14:30:05', '14:30:99'))).toContain('type4')
+    const rows = text.trimEnd().split('\r\n')
+    const trailers = rows.splice(-3).reverse()
+    expect(fails([...rows, ...trailers].join('\r\n') + '\r\n')).toContain('type4')
+    expect(fails(text.slice(0, -2))).toContain('lines')
+  })
+  it('uses the period specification and blocks unapproved output without any worksheet findings', () => {
+    expect(pkg.fileable).toBe(false)
+    expect(pkg.ecr.name).toMatch(/^DRAFT_/)
+    expect(pkg.pi.text).toContain('DRAFT - MCR WORKSTATION')
+    expect(fails(text)).toEqual([])
   })
 })

@@ -1,3 +1,4 @@
+import { checkFields, checkRecords } from './cms2552/fileEdits'
 // CMS filing package: the ECR (.ECR, ECNNNNNN.YYLC) and Print Image (.PI, PINNNNNN.YYLC) generated together from one
 // record set and one creation instant, so the Type 1 creation date/time, the Type 4 encryption records, and the
 // Worksheet S date/time and encryption block of the Print Image always agree.
@@ -56,7 +57,7 @@ export function generateFilingPackage(report: CostReport, calc: CalcResult | nul
   const seal: Type4Seal = { ecrCode, piCode, stamp, providerId: provider.id }
   const ecrText = body.body + type4Records(seal).join('\r\n') + '\r\n'
 
-  const issues = [...body.issues]
+  const issues = [...body.issues, ...checkRecords(ecrText, stamp.date), ...checkFields(body.records)]
   const parsed = parseEcr(ecrText, body.name)
   for (const d of parsed.diagnostics) if (d.level === 'error') issues.push({ level: 'error', message: `Self-check row ${d.row ?? '?'}: ${d.message}` })
   if (!provider.cmsIssued) issues.push({ level: 'info', message: `Sealed with ${provider.label}. A MAC accepts only files sealed with the CMS-issued encryption module available to approved vendors.` })
@@ -99,6 +100,9 @@ export function verifyFilingPair(ecrText: string, piText: string, provider: Seal
   const firstT4 = rows.findIndex((r) => r.startsWith('4'))
   const body = firstT4 < 0 ? ecrText : rows.slice(0, firstT4).join('\r\n') + '\r\n'
   const seal = parseType4(t4)
+  const errors = checkRecords(ecrText, seal.stamp?.date ?? stampOf(new Date()).date)
+  push('records', 'Record format and identifier checks', !errors.length, errors[0]?.message ?? 'Passed')
+  push('provider', 'Trailer identifies the selected integrity algorithm', seal.providerId === provider.id, seal.providerId ?? '')
   push('type4', 'Type 4 records 1, 1.01, 1.02 present at end of file', seal.errors.length === 0 && t4.length === 3 && firstT4 === rows.length - 3,
     seal.errors.join('; ') || `${t4.length} Type 4 record(s)`)
   push('lines', 'Every ECR record ≤ 60 characters, CRLF terminated', ecrText.endsWith('\r\n') && rows.every((r) => /^[ -~]{1,60}$/.test(r)),

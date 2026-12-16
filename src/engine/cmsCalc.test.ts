@@ -161,3 +161,21 @@ it('carries the E-4 weighted cap, MA reduction and apportioned DGME into hospita
   expect(result.derived.get(v.where('E', 'A', '052.00', '001.00'))).toBe(updated('049.00'))
   expect(result.derived.get(v.where('E', 'B', '028.00', '001.00'))).toBe(updated('050.00'))
 })
+
+it('keeps Title XIX charges separate and transfers D-3 to the matching capital and pass-through instances', () => {
+  const changed = setCell(real, v.where('D-3', '0', '050.00', '002.00', 'D30A190'), '500000')
+  const out = calc(changed)
+  const d = (p: string, col: string, inst = '') => out.derived.get(v.where('D', p, '050.00', col, inst))
+  expect(d('II', '004.00')).toBe('13262948')
+  expect(d('II', '004.00', 'D00A192')).toBe('500000')
+  expect(d('II', '005.00', 'D00A192')).toBe('12476')
+  expect(d('IV', '010.00', 'D00A194')).toBe('500000')
+})
+
+it('calculates subscripted PPS outpatient charges and cost totals separately', () => {
+  const changed = setCell(real, 'D/V-CMS/050.00/002.01', '1000000')
+  const out = calc(changed)
+  expect(out.derived.get('D/V-CMS/050.00/005.01')).toBe('197897')
+  expect(out.derived.get('D/V-CMS/200.00/005.01')).toBe('197897')
+  expect(out.derived.get('D/V-CMS/200.00/005.00')).toBe('46129657')
+})

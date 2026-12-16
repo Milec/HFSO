@@ -648,7 +648,7 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
   const dvOutpatient = new Map<string, { sum: Dec; cells: string[] }>()
   for (const inst of cms.instances('D', 'V')) {
     for (const [line, col] of cms.cells('D', 'V', inst)) {
-      if (line >= '200.00' || !['002.00', '003.00', '004.00'].includes(col)) continue
+      if (line >= '200.00' || !(Number(col) >= 2 && Number(col) < 5)) continue
       const v = num(liveCms('D', 'V', line, col, inst))
       if (v && !v.isZero()) {
         const cur = dvOutpatient.get(line) ?? { sum: new D(0), cells: [] }

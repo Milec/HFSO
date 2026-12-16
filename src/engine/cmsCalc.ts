@@ -1,3 +1,5 @@
+import { inpatient } from './cms2552/inpatient'
+import { outpatient } from './cms2552/outpatient'
 import { directGme } from './cms2552/gme'
 // Full CMS-2552-10 live calculation engine over CMS coordinates (PRM Part 2, Chapter 40).
 // Runs whenever a CMS-2552-10 report carries CMS-coordinate data (ECR / HCRIS import):
@@ -424,50 +426,8 @@ export function calculateFullCms2552(
   }
 
   // ---- 7. Worksheet D Part V (Outpatient / Ancillary Apportionment): C1 from C/I C9, C5/C6/C7 = round(charges × CCR)
-  const dvLineSet = new Set<string>()
-  for (const [line] of cms.cells('D', 'V')) if (line < '200.00') dvLineSet.add(line)
-  const dvLines = [...dvLineSet].sort()
-  if (isFullA && dvLines.length > 0) {
-    const dvTot = { c2: ZERO, c3: ZERO, c4: ZERO, c5: ZERO, c6: ZERO, c7: ZERO }
-    for (const line of dvLines) {
-      const ccr = ccrByLine.get(line) ?? read('D', 'V', line, '001.00')
-      if (ccr !== null && ccrByLine.has(line)) {
-        putCms('D', 'V', line, '001.00', ccr, { formula: 'Carried from Worksheet C Part I C9 CCR', deps: [where('C', 'I', line, '009.00')] })
-      }
-      const c2 = read('D', 'V', line, '002.00')
-      const c3 = read('D', 'V', line, '003.00')
-      const c4 = read('D', 'V', line, '004.00')
-      if (c2 !== null) dvTot.c2 = dvTot.c2.plus(c2)
-      if (c3 !== null) dvTot.c3 = dvTot.c3.plus(c3)
-      if (c4 !== null) dvTot.c4 = dvTot.c4.plus(c4)
-      if (ccr !== null) {
-        if (c2 !== null) {
-          const v = round0(c2.times(ccr))
-          dvTot.c5 = dvTot.c5.plus(v)
-          putCms('D', 'V', line, '005.00', v, { formula: 'round(C2 charges × C1 CCR)', deps: [where('D', 'V', line, '002.00'), where('D', 'V', line, '001.00')] })
-        }
-        if (c3 !== null) {
-          const v = round0(c3.times(ccr))
-          dvTot.c6 = dvTot.c6.plus(v)
-          putCms('D', 'V', line, '006.00', v, { formula: 'round(C3 charges × C1 CCR)', deps: [where('D', 'V', line, '003.00'), where('D', 'V', line, '001.00')] })
-        }
-        if (c4 !== null) {
-          const v = round0(c4.times(ccr))
-          dvTot.c7 = dvTot.c7.plus(v)
-          putCms('D', 'V', line, '007.00', v, { formula: 'round(C4 charges × C1 CCR)', deps: [where('D', 'V', line, '004.00'), where('D', 'V', line, '001.00')] })
-        }
-      }
-    }
-    for (const [col, v] of [['002.00', dvTot.c2], ['003.00', dvTot.c3], ['004.00', dvTot.c4], ['005.00', dvTot.c5], ['006.00', dvTot.c6], ['007.00', dvTot.c7]] as [string, Dec][]) {
-      const colDeps = dvLines.filter((l) => read('D', 'V', l, col) !== null && !read('D', 'V', l, col)!.isZero()).map((l) => where('D', 'V', l, col))
-      if (!v.isZero() || hasRaw('D', 'V', '200.00', col)) {
-        putCms('D', 'V', '200.00', col, v, { formula: `Subtotal D Part V C${Number(col)}`, deps: colDeps })
-      }
-      if (!v.isZero() || hasRaw('D', 'V', '202.00', col)) {
-        putCms('D', 'V', '202.00', col, v, { formula: `Total D Part V C${Number(col)}`, deps: [where('D', 'V', '200.00', col)] })
-      }
-    }
-  }
+  if (isFullA) inpatient(ctx)
+  if (isFullA) outpatient(ctx, ccrByLine, bFinalC26)
 
   directGme(ctx, report.header.fyb)
   // ---- 8. Worksheet E Part A (Full CMS-2552-10 Medicare Part A PPS Settlement) & Worksheet S Part III

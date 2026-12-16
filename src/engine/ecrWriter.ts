@@ -1,3 +1,4 @@
+import { isIsoDate } from './rulepack'
 // CMS-2552-10 Electronic Cost Report (ECR) writer — PRM-II Ch. 40 §4095 Table 1 record specifications.
 // Builds the fixed-width file from the workspace at its CMS coordinates (ECR/HCRIS imports and Full CMS Grid entries),
 // with live calculated values, so the ECR, the Print Image (printImage.ts) and Worksheet S share one record set.
@@ -185,6 +186,9 @@ export function collectFilingRecords(report: CostReport, calc: CalcResult | null
       issues.push({ level: 'error', address, message: `${coordKey}: line/column cannot be expressed in ECR positions 11–20` })
       return
     }
+    if (cell.kind === 'decimal' && !isDecimalLexical(value.trim())) issues.push({ level: 'error', address, message: '10850: Expected a numeric field at ' + address })
+    if (cell.kind === 'boolean' && !['true', 'false', 'Y', 'N'].includes(value)) issues.push({ level: 'error', address, message: '10550: Expected Y or N at ' + address })
+    if (cell.kind === 'date' && !isIsoDate(value)) issues.push({ level: 'error', address, message: '11000: Invalid date at ' + address })
     const type: '2' | '3' = c.kind === 'data' ? '3' : '2'
     let payload: string, valueType: FilingRecord['valueType'], printed: string
     if (c.kind === 'label') {
@@ -225,7 +229,7 @@ export function collectFilingRecords(report: CostReport, calc: CalcResult | null
       if (cell.kind === 'boolean') text = text === 'true' ? 'Y' : text === 'false' ? 'N' : text
       else if (cell.kind === 'date' || isoDate.test(text)) text = isoDate.test(text) ? isoToMdy(text) : text
       text = ascii(text).toUpperCase()
-      if (text.length > 36) issues.push({ level: 'warning', address, message: `${code} L${Number(c.line)} C${ct.token}: alpha value truncated to 36 characters` })
+      if (text.length > 36) issues.push({ level: 'error', address, message: `${code} L${Number(c.line)} C${ct.token}: alpha value truncated to 36 characters` })
       payload = text.slice(0, 36)
       valueType = 'alpha'
       printed = payload.trim()
@@ -235,7 +239,7 @@ export function collectFilingRecords(report: CostReport, calc: CalcResult | null
     const prior = records.get(id)
     if (prior) {
       if (prior.payload.trim() !== payload.trim())
-        issues.push({ level: 'warning', address, message: `Duplicate record identifier ${id.trim()}: kept "${prior.value}" from ${prior.address}, ignored "${printed}"` })
+        issues.push({ level: 'error', address, message: `10500: Duplicate record identifier ${id.trim()}: kept "${prior.value}" from ${prior.address}, ignored "${printed}"` })
       return
     }
     if (isA(rec)) labelCodes.set(rec.line, payload.slice(0, 5))
@@ -312,9 +316,9 @@ export function buildType1(report: CostReport, stamp: FilingStamp, opts: EcrWrit
   const spec = opts.specDate ?? specForPeriod(h.fye)
   if (!(ECR_SPEC_DATES_2552_10 as readonly string[]).includes(spec)) issues.push({ level: 'error', message: `ECR specification date ${spec} is not one listed in Ch. 40 §4095 Table 1` })
   if (!/^[0-9]{6}$/.test(h.ccn)) issues.push({ level: 'error', message: `CCN "${h.ccn}" must be six digits (positions 17–22)` })
-  if (!isoDate.test(h.fyb) || !isoDate.test(h.fye) || h.fyb >= h.fye) issues.push({ level: 'error', message: `Fiscal period ${h.fyb} – ${h.fye} must be two valid dates with FYB before FYE` })
+  if (!isIsoDate(h.fyb) || !isIsoDate(h.fye) || h.fyb >= h.fye) issues.push({ level: 'error', message: `Fiscal period ${h.fyb} – ${h.fye} must be two valid dates with FYB before FYE` })
   const ccn = h.ccn.padStart(6, '0').slice(-6)
-  const julian = (iso: string) => (isoDate.test(iso) ? isoToJulian(iso) : '0000000')
+  const julian = (iso: string) => (isIsoDate(iso) ? isoToJulian(iso) : '0000000')
   const rec1 = `1${'0'.repeat(10)} 1   ${ccn}${julian(h.fyb)}${julian(h.fye)}${digit ?? '?'}${vendor.padEnd(3).slice(0, 3)}${opts.equipment ?? 'P'}${version.padStart(3, '0').slice(-3)}${isoToJulian(stamp.date)}${spec}`
   const records = [rec1]
   const info = (opts.vendorInfo ?? '').replace(/[^\x20-\x7e]/g, ' ').trim()

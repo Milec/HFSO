@@ -58,7 +58,7 @@ describe('MCRX parsing', () => {
     expect(() => loadBytes('s.mcrx', enc(u16))).toThrow(/conflicts/)
   })
   it('routes unknown roots to escaped inspection', () => {
-    const l = loadBytes('vendor.xml', enc('<?xml version="1.0"?><HfsReport xmlns="urn:vendor:x" version="9"><a/></HfsReport>'))
+    const l = loadBytes('vendor.xml', enc('<?xml version="1.0"?><ExternalReport xmlns="urn:vendor:x" version="9"><a/></ExternalReport>'))
     expect(l.type).toBe('unsupported')
   })
 })

@@ -207,7 +207,7 @@ export function computeStepdown(ctx: CmsCtx, { aNet, isFullA }: StepdownInput): 
     // edit) are carried as an other post step-down adjustment so the column stays live as columns 21/22 change.
     const rawNum = (col: string) => { const t = ctx.text('B', 'I', line, col); return t !== null && /^-?\d*\.?\d+$/.test(t.trim()) ? new D(t.trim()) : ZERO }
     const explained = (eliminateIR && Number(line) >= 24 ? rawNum('021.00').plus(rawNum('022.00')).neg() : ZERO).plus(total(adj.map((a) => a.amount)))
-    const other = ctx.hasRaw('B', 'I', line, '025.00') ? rawNum('025.00').minus(explained) : ZERO
+    const other = !adj.length && ctx.hasRaw('B', 'I', line, '025.00') ? rawNum('025.00').minus(explained) : ZERO
     const c25 = ir.neg().plus(total(adj.map((a) => a.amount))).plus(other)
     col25.set(line, c25)
     const v26 = c24.plus(c25)
@@ -337,7 +337,7 @@ function computePartII(
     const adj = b2.filter((a) => a.code === '2' && a.line === line)
     const t25 = ctx.text('B', 'II', line, '025.00')
     const b2Sum = total(adj.map((a) => a.amount))
-    const other = t25 !== null && /^-?\d*\.?\d+$/.test(t25.trim()) ? new D(t25.trim()).minus(b2Sum) : ZERO
+    const other = !adj.length && t25 !== null && /^-?\d*\.?\d+$/.test(t25.trim()) ? new D(t25.trim()).minus(b2Sum) : ZERO
     const c25 = b2Sum.plus(other)
     const c26 = c24.plus(c25)
     setCell('024.00', line, c24)

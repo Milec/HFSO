@@ -1,3 +1,4 @@
+import { isIsoDate } from './rulepack'
 // File encryption and date/time stamp for the CMS ECR (Type 4 records 1, 1.01, 1.02) and the matching Print Image.
 // PRM-II Ch. 40 §4095 Table 1: "The encryption coding at the end of the ECR file, records 1, 1.01, and 1.02 are type 4
 // records … created at the point in which the ECR file has been completed and saved … to ensure the integrity of the file."
@@ -76,16 +77,21 @@ export function type4Records(s: Type4Seal): string[] {
 export function parseType4(records: string[]): Partial<Type4Seal> & { errors: string[] } {
   const errors: string[] = []
   const out: Partial<Type4Seal> & { errors: string[] } = { errors }
+  if (records.length !== 3 || !['', '1', '2'].every((sub, i) => records[i]?.startsWith(type4Id(sub as '' | '1' | '2'))))
+    errors.push('Incorrect order or identifier in draft trailer')
   const byId = new Map(records.map((r) => [r.slice(10, 15).replace(/ /g, ''), r]))
   const r1 = byId.get('1'), r101 = byId.get('11'), r102 = byId.get('12')
   if (!r1 || !r101 || !r102) errors.push('Type 4 records 1, 1.01 and 1.02 must all be present')
   if (r1) out.ecrCode = r1.slice(20, 60)
   if (r102) out.piCode = r102.slice(20, 60)
+  if (r1?.length !== 60 || r102?.length !== 60) errors.push('Expected two 40-character codes')
   if (r101) {
-    const m = /^([0-9]{2})\/([0-9]{2})\/([0-9]{4}) ([0-9]{2}:[0-9]{2}:[0-9]{2}) (\S+)/.exec(r101.slice(20))
+    const m = /^([0-9]{2})\/([0-9]{2})\/([0-9]{4}) ([0-9]{2}:[0-9]{2}:[0-9]{2}) (\S+)$/.exec(r101.slice(20))
     if (!m) errors.push('Type 4 record 1.01 must hold MM/DD/YYYY HH:MM:SS and the seal provider id')
     else {
       out.stamp = { date: `${m[3]}-${m[1]}-${m[2]}`, time: m[4] }
+      if (!isIsoDate(out.stamp.date) || !/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(out.stamp.time))
+        errors.push('Invalid date or time in trailer')
       out.providerId = m[5]
     }
   }

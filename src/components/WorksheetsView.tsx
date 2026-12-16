@@ -241,7 +241,7 @@ function CmsSheetGrid({ entry, grid, populated }: { entry: WorksheetEntry; grid:
         <input aria-label="Find worksheet lines" placeholder="Find line or description" className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
           value={search} onChange={(event) => { setSearch(event.target.value); setEditing(undefined) }} />
       </div>
-      {readOnly && <p className="text-xs text-violet-900">F0 filing snapshot. Clone to A0 in the MCRX Workbench to edit.</p>}
+      {readOnly && <p className="text-xs text-violet-900">F0 filing snapshot. Clone to A0 in the MCR Workbench to edit.</p>}
       {ws.doc!.audit && <label className="flex items-center gap-2 text-xs">Audit adjustment reason
         <input className="rounded border border-slate-300 bg-white px-2 py-1" value={reason} onChange={(event) => setReason(event.target.value)} />
       </label>}
@@ -530,7 +530,7 @@ function SheetGrid({ sheet }: { sheet: SheetDef }) {
           <input className="w-80 rounded border border-fuchsia-300 bg-white px-2 py-0.5" value={reason} onChange={(e) => setReason(e.target.value)} />
         </div>
       )}
-      {readOnly && <div className="rounded border border-violet-300 bg-violet-50 px-3 py-1.5 text-xs text-violet-900">F0 filing snapshot — immutable. Clone to A0 in the MCRX Workbench to edit.</div>}
+      {readOnly && <div className="rounded border border-violet-300 bg-violet-50 px-3 py-1.5 text-xs text-violet-900">F0 filing snapshot — immutable. Clone to A0 in the MCR Workbench to edit.</div>}
       {sheet.id === 'S-2' && <div className="text-[11px] text-slate-500">L3 C1/C2 and L20 C1/C2 alias the file header (provider name, CCN, FYB, FYE) and stay synchronized on edit.</div>}
 
       <div className="scroll-thin overflow-auto rounded-md border border-slate-200 bg-white shadow-sm">

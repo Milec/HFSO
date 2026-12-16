@@ -10,7 +10,7 @@ import { cloneReport, setHeader } from '../engine/report'
 import { FORMS, type Form, type Header } from '../engine/types'
 import { SAMPLES } from '../data/samples'
 import { useWs } from '../state/workspace'
-import { exportCostReportPdf, exportEdits, exportMcrx, exportOriginal, exportPatchedXml, exportPortable } from './exports'
+import { exportCostReportPdf, exportEcr, exportEdits, exportOriginal, exportPortable } from './exports'
 import { FilingPanel } from './FilingPanel'
 import { EcrPanel } from './EcrPanel'
 import { HcrisConverterPanel, isHcrisFile, sourceFromFiles } from './HcrisConverterPanel'
@@ -115,7 +115,6 @@ function MetaPanel() {
   const ws = useWs()
   const doc = ws.doc!
   const h = doc.report.header
-  const [patchErrors, setPatchErrors] = useState<string[]>([])
   const digest = useMemo(() => baseDigest(doc.report), [doc.report])
   const fields: [keyof Header, string][] = [
     ['providerName', 'Provider name'], ['ccn', 'CCN'], ['form', 'Form'], ['fyb', 'FYB'], ['fye', 'FYE'], ['mac', 'MAC'], ['state', 'State'],
@@ -183,9 +182,14 @@ function MetaPanel() {
             >
               Export Full Cost Report PDF
             </Button>
-            <Button onClick={() => exportMcrx(doc, ws.calc!)}>Export workspace .mcrx</Button>
-            <Button onClick={() => exportMcrx(doc, ws.calc!, true)}>Export as ZIP</Button>
-            {doc.source?.kind === 'xml-mapper' && <Button onClick={() => setPatchErrors(exportPatchedXml(doc))}>Export patched XML (.mcrx)</Button>}
+            <Button
+              onClick={() => {
+                const pkg = exportEcr(doc, ws.calc!, ws.findings)
+                ws.toast('ok', `Exported ECR review draft ${pkg.ecr.name} (${pkg.records.length} records).`)
+              }}
+            >
+              Export ECR (.ecr)
+            </Button>
             <Button onClick={() => exportOriginal(doc)} disabled={!doc.original.bytes.length}>Original bytes</Button>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -194,11 +198,8 @@ function MetaPanel() {
             <Button onClick={() => exportEdits(doc, ws.findings, 'json')}>Edit report JSON</Button>
           </div>
           <p className="text-[11px] text-slate-500">
-            {doc.source?.kind === 'xml-mapper'
-              ? 'Patched XML writes edits to mapped values in the original structure. Workspace export includes the current worksheet calculation and header.'
-              : 'Workspace export includes the current calculation and report status.'}
+            ECR export writes the current recalculated worksheet values in CMS fixed-width Type 1–4 draft format.
           </p>
-          {patchErrors.length > 0 && <ul role="alert" className="text-red-800">{patchErrors.map((error) => <li key={error}>{error}</li>)}</ul>}
           <div className="border-t border-slate-200 pt-2">
             {h.status === 'A0' ? (
               <Button variant="accent" onClick={snapshot}>Create F0 filing snapshot…</Button>

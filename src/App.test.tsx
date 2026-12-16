@@ -63,7 +63,7 @@ describe('MCR Workstation UI smoke test', () => {
     // jump to S/I via navigator and confirm Level I badge source
     await click(button('Certification & Settlement Summary'))
     expect(host.textContent).toContain('413.24-CERT')
-    for (const v of ['MCRX Workbench', 'Regulations & Edits', 'AAI · PS&R · Auditor', 'Dynamic Updates']) {
+    for (const v of ['MCR Workbench', 'Regulations & Edits', 'AAI · PS&R · Auditor', 'Dynamic Updates']) {
       await click(button(v))
       expect(host.querySelector('main')!.textContent!.length).toBeGreaterThan(100)
     }
@@ -92,14 +92,14 @@ describe('Workbench clean-room imports', () => {
   it('previews the bundled ECR, imports it, and recalculates the settlement', async () => {
     const root = await mount()
     try {
-      await click(button('MCRX Workbench'))
+      await click(button('MCR Workbench'))
       await click(button(/^Preview ECR$/))
       expect(host.textContent).toContain('2025365')
       await click(button(/Type 2 labels/))
       expect(host.textContent).toContain('ADULTS & PEDIATRICS')
       await click(button('Import into Worksheets'))
       expect(host.textContent).toContain('172,225.91')
-      await click(button('MCRX Workbench'))
+      await click(button('MCR Workbench'))
       await click(button('CMS ECR Inspector'))
       expect(host.textContent).toContain('Imported CMS ECR')
       await click(button('Supporting exhibits'))
@@ -135,7 +135,7 @@ describe('Workbench clean-room imports', () => {
   it('opens native XML from the file picker, explores its tree, and imports it', async () => {
     const root = await mount()
     try {
-      await click(button('MCRX Workbench'))
+      await click(button('MCR Workbench'))
       const xml = '<mcrx><Provider state="CA" mac="01112" providerName="Test Hospital"/><!-- preserve --><Row sheet="A" line="5" col="2" value="600000"/><Row sheet="E00A18A" line="1" col="1" value="1600000"/></mcrx>'
       const file = new File([xml], 'A0_100001_12312025.mcrx')
       Object.defineProperty(file, 'arrayBuffer', { value: async () => new TextEncoder().encode(xml).buffer })
@@ -150,8 +150,9 @@ describe('Workbench clean-room imports', () => {
       await click(button('Visual Field Mapper'))
       await click(button('Import into Worksheets'))
       expect(host.textContent).toContain('Test Hospital')
-      await click(button('MCRX Workbench'))
-      expect(button('Export patched XML (.mcrx)')).toBeTruthy()
+      await click(button('MCR Workbench'))
+      expect(button('Export ECR (.ecr)')).toBeTruthy()
+      expect([...host.querySelectorAll('button')].some((b) => /\.mcrx/i.test(b.textContent ?? ''))).toBe(false)
     } finally {
       await act(async () => root.unmount())
     }
@@ -162,7 +163,7 @@ describe('Adaptive XML mapper preview', () => {
   it('selects the detected form, previews all rows and shows retained cells after import', async () => {
     const root = await mount()
     try {
-      await click(button('MCRX Workbench'))
+      await click(button('MCR Workbench'))
       const cells = Array.from({ length: 205 }, (_, i) => `<Cell sheet="A" line="${i + 1}" col="9" value="${i}"/>`).join('')
       const xml = `<mcrx><Report reportName="Valley Skilled Nursing" form="2540-10" ccn="10-0001" fy="FY2025" mac="01112" state="New Mexico"/>${cells}
         <Cell sheet="A-8-1" line="1" col="1" value="Retained provider note"/></mcrx>`

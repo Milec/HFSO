@@ -1,35 +1,23 @@
 import { withDerived, type CalcResult } from '../engine/calc'
 import { editsToCsv, type EditFinding } from '../engine/edits'
 import { exportPortableCsv } from '../engine/fallback'
+import { generateFilingPackage, type FilingPackage } from '../engine/filing'
 import { serializeOverlay } from '../engine/mcax'
-import { exportReportBytes, suggestFileName } from '../engine/mcrx'
+import { suggestFileName } from '../engine/mcrx'
 import { exportCostReportPdfBytes, type PdfExportResult } from '../engine/pdfExport'
 import type { RulePack } from '../engine/rulepack'
-import { patchSourceXml } from '../engine/xmlMapper'
 import type { DocState } from '../state/workspace'
 import { download } from './ui'
 
-export function exportMcrx(doc: DocState, calc: CalcResult, zip = false) {
-  const report = withDerived(doc.report, calc)
-  const name = suggestFileName(report.header)
-  const bytes = exportReportBytes(report, doc.original.dom, zip, name)
-  download(zip ? name.replace(/\.mcrx$/i, '.zip') : name, bytes, zip ? 'application/zip' : 'application/xml')
+export function exportEcr(doc: DocState, calc: CalcResult, findings: EditFinding[]): FilingPackage {
+  const pkg = generateFilingPackage(doc.report, calc, findings)
+  download(pkg.ecr.name, pkg.ecr.text, 'text/plain;charset=ascii')
+  return pkg
 }
 
 export function exportOriginal(doc: DocState) {
   const source = doc.source
   download(source?.kind === 'xml-mapper' ? source.sidecar.fileName : doc.fileName, doc.original.bytes)
-}
-
-export function exportPatchedXml(doc: DocState): string[] {
-  if (doc.source?.kind !== 'xml-mapper') return []
-  const { sidecar } = doc.source
-  const result = patchSourceXml(sidecar, doc.report)
-  if (result.xml !== null) {
-    const base = sidecar.fileName.replace(/\.(?:mcrx|xml|zip)$/i, '')
-    download(`${base}_patched.mcrx`, result.xml, 'application/xml;charset=utf-8')
-  }
-  return result.errors
 }
 
 export function exportMcax(doc: DocState) {

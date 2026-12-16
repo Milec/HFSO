@@ -9,11 +9,11 @@ Gemini designed the project orchestration, Codex researched the workflows and wr
 Run the [local quick start](#quick-start) or use the URL shown by your GitHub Pages deployment.
 
 - **Load a real hospital report.** On the Welcome page, select **Real hospital (CMS-2552-10, public HCRIS)** and then **Import into Worksheets**. The sample reconstructs CentraState Medical Center's FY2025 report (CCN 310111) from public CMS data. All 5,508 worksheet records map into the Full CMS Grid.
-- **Convert another hospital report.** In **MCRX Workbench**, open the **HCRIS → ECR converter** and drop in the CMS hospital release ZIP (`HOSPITAL-2010`) or its RPT, NMRC, and ALPHA CSV files. Select **Read report list**, choose a report, then select **Convert & preview ECR** to open it or **Download .ecr** to save it. The converter runs in your browser. [CMS Cost Reports by Fiscal Year](https://www.cms.gov/data-research/statistics-trends-and-reports/cost-reports/cost-reports-fiscal-year)
+- **Convert another hospital report.** In **MCR Workbench**, open the **HCRIS → ECR converter** and drop in the CMS hospital release ZIP (`HOSPITAL-2010`) or its RPT, NMRC, and ALPHA CSV files. Select **Read report list**, choose a report, then select **Convert & preview ECR** to open it or **Download .ecr** to save it. The converter runs in your browser. [CMS Cost Reports by Fiscal Year](https://www.cms.gov/data-research/statistics-trends-and-reports/cost-reports/cost-reports-fiscal-year)
 
 ## CMS-2552-10 coverage
 
-**For review only. Do not submit workstation output to CMS.** After importing a hospital report, open **MCRX Workbench → ECR + Print Image**. The paired text drafts use a shared timestamp and local SHA-256 integrity codes on Worksheet S. The Type 4 layout and Print Image format need verification against vendor specifications. The drafts lack CMS encryption and approval. The HCRIS converter reconstructs public report data for analysis.
+**For review only. Do not submit workstation output to CMS.** After importing a hospital report, open **MCR Workbench → ECR + Print Image**. The paired text drafts use a shared timestamp and local SHA-256 integrity codes on Worksheet S. The Type 4 layout and Print Image format need verification against vendor specifications. The drafts lack CMS encryption and approval. The HCRIS converter reconstructs public report data for analysis.
 
 [Chapter 40, Transmittal 26, §4095](https://www.cms.gov/files/document/r26p240i.pdf#page=607) defines four record types. Level 1 edit 10000 excludes Type 5. The draft writer limits ECR records to 60 bytes. The [CMS hospital acceptability checklist](https://www.cms.gov/files/document/r13891fm.pdf#page=87) calls for an approved vendor and current specifications.
 
@@ -21,14 +21,14 @@ The Full CMS Grid can display imported cells without having a calculation for ev
 
 **Regulations & Edits** indexes all 411 Transmittal 26 Table 6 identifiers and links each code to its CMS manual page. All **400 active edits** are mapped to local worksheet or serialized-record checks (**327 Level I**, **73 Level II**); the remaining 11 entries in the index are eliminated, moved, or redesignated historical codes. Passing local tests or clearing displayed findings does not replace CMS vendor certification or official acceptance testing.
 
-**MCRX Workbench → Supporting exhibits** bundles the official CMS Excel templates and local workbook checks for **Exhibits 2A, 3A, 3B, and 3C** (including the Chapter 40 FYB ≥ 10/01/2025 22-column / insurance status 4 layout for Exhibit 3B) alongside MCReF signature and encryption readiness guidance.
+**MCR Workbench → Supporting exhibits** bundles the official CMS Excel templates and local workbook checks for **Exhibits 2A, 3A, 3B, and 3C** (including the Chapter 40 FYB ≥ 10/01/2025 22-column / insurance status 4 layout for Exhibit 3B) alongside MCReF signature and encryption readiness guidance.
 
 ## Workstation views
 
 | View | What you can do |
 | --- | --- |
 | **Worksheets** | Edit inputs from Worksheet S through Medicaid, trace bidirectional cell lineage (**Fed by** / **Feeds into**) with live grid highlighting and jump links, inspect formula provenance and drift, and undo or redo changes. |
-| **MCRX Workbench** | Open Hospital or SNF samples or a real filed hospital report, convert any hospital in the public CMS HCRIS release into an ECR file, generate paired `.ECR`/`.PI` review drafts, validate supporting Exhibits 2A/3A/3B/3C, inspect XML and metadata, import portable CSV, and export a full filled cost report PDF, workspace `.mcrx`/ZIP files, or edit reports. |
+| **MCR Workbench** | Open Hospital or SNF samples or a real filed hospital report, convert any hospital in the public CMS HCRIS release into an ECR file, generate paired `.ECR`/`.PI` review drafts, validate supporting Exhibits 2A/3A/3B/3C, inspect XML and metadata, import portable CSV, and export a full filled cost report PDF, `.ECR` review drafts, or edit reports. |
 | **Dynamic Updates** | Compare bundled or custom rule packs, preview settlement and Medicaid impact, and apply or roll back a pack. |
 | **Regulations & Edits** | Browse regulatory references, resolve fatal edits, acknowledge warnings with reasons, and review gaps in Table 6 coverage. |
 | **AAI · PS&R · Auditor** | Map trial balance data, reconcile PS&R variances, and compare original and adjusted reports with MCR Workstation audit overlays. |

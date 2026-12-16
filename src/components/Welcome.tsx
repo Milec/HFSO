@@ -34,13 +34,13 @@ export function Welcome() {
             for (const f of files) {
               if (isHcrisFile(f.name)) {
                 ws.setView('workbench')
-                ws.toast('warn', `${f.name} is an HCRIS release table — drop it on the HCRIS → ECR converter in the MCRX Workbench.`)
+                ws.toast('warn', `${f.name} is an HCRIS release table — drop it on the HCRIS → ECR converter in the MCR Workbench.`)
               } else ws.openBytes(f.name, await readFile(f))
             }
           }}
         >
           <div className="text-sm font-semibold text-slate-700">Drop a .mcrx, .mcax, .xml, ECR / EC or ZIP-wrapped report here</div>
-          <div className="mt-1 text-xs text-slate-500">Or use Import… in the command bar. The MCRX Workbench also converts any hospital in the public CMS HCRIS release (HOSP10FYyyyy.ZIP) into an ECR file.</div>
+          <div className="mt-1 text-xs text-slate-500">Or use Import… in the command bar. The MCR Workbench also converts any hospital in the public CMS HCRIS release (HOSP10FYyyyy.ZIP) into an ECR file.</div>
         </DropZone>
         <div className="mt-6 grid gap-3 text-xs text-slate-600 md:grid-cols-3">
           <div className="rounded border border-slate-200 bg-white p-3">

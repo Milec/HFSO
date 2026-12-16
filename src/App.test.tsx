@@ -54,10 +54,20 @@ describe('MCR Workstation UI smoke test', () => {
     }
   })
 
+  it('shows only the real filed hospital report on the landing page and no synthetic samples', async () => {
+    await mount()
+    expect(host.textContent).toContain('Real hospital (CMS-2552-10, public HCRIS)')
+    expect(host.textContent).toContain('All 400 Active Table 6 Edits')
+    expect(host.textContent).not.toContain('Cypress Valley Medical Center')
+    expect(host.textContent).not.toContain('Cypress Valley Skilled Nursing')
+  })
+
   it('opens the hospital sample, recalculates, navigates all views and applies FY2027', async () => {
     await mount()
     expect(host.textContent).toContain('MCR Workstation')
-    await click(button('Hospital (CMS-2552-10)'))
+    await click(button('MCR Workbench'))
+    await click(button('Open'))
+    await click(button('Worksheets'))
     expect(host.textContent).toContain('172,225.91')
     expect(host.textContent).toContain('Regulatory Update Available')
     // jump to S/I via navigator and confirm Level I badge source
@@ -77,7 +87,8 @@ describe('MCR Workstation UI smoke test', () => {
 
   it('AAI sample preview shows zero deltas and PS&R variances', async () => {
     await mount()
-    await click(button('Hospital (CMS-2552-10)'))
+    await click(button('MCR Workbench'))
+    await click(button('Open'))
     await click(button('AAI · PS&R · Auditor'))
     await click(button('Load sample sample_trial_balance.csv'))
     expect(host.textContent).toContain('Zero deltas')

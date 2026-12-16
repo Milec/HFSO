@@ -1,3 +1,4 @@
+import { ExhibitsPanel } from './ExhibitsPanel'
 import { S12Panel } from './S12Panel'
 import { useMemo, useState, type ReactNode } from 'react'
 import { detectDrift, withDerived } from '../engine/calc'
@@ -19,7 +20,7 @@ import { Button, cx, download, DropZone, Empty, FilePick, Panel, Tabs, Td, Th, r
 export function WorkbenchView() {
   const ws = useWs()
   const { doc, calc, inspection } = ws
-  const [tab, setTab] = useState<'meta' | 's12' | 'filing' | 'xml' | 'drift' | 'fallback'>('meta')
+  const [tab, setTab] = useState<'meta' | 'exhibits' | 's12' | 'filing' | 'xml' | 'drift' | 'fallback'>('meta')
   const [hcris, setHcris] = useState<HcrisSource | null>(null)
 
   const onFiles = async (files: File[]) => {
@@ -87,13 +88,14 @@ export function WorkbenchView() {
               onChange={setTab}
               tabs={[
                 { id: 'meta', label: 'Metadata & Export' },
-                ...(doc.report.header.form === 'CMS-2552-10' ? [{ id: 'filing' as const, label: 'ECR + Print Image' }, { id: 's12' as const, label: 'S-12 charges' }] : []),
+                ...(doc.report.header.form === 'CMS-2552-10' ? [{ id: 'filing' as const, label: 'ECR + Print Image' }, { id: 'exhibits' as const, label: 'Supporting exhibits' }, { id: 's12' as const, label: 'S-12 charges' }] : []),
                 { id: 'xml', label: doc.source?.kind === 'ecr' ? 'CMS ECR Inspector' : 'Raw XML Inspector' },
                 { id: 'drift', label: `Drift detection (${detectDrift(doc.report, calc!).length})` },
                 { id: 'fallback', label: 'CSV · HCRIS · ECR fallback' },
               ]}
             />
             {tab === 'meta' && <MetaPanel key={doc.id} />}
+            {tab === 'exhibits' && doc.report.header.form === 'CMS-2552-10' && <ExhibitsPanel key={doc.id + baseDigest(doc.report)} />}
             {tab === 's12' && doc.report.header.form === 'CMS-2552-10' && <S12Panel key={doc.id} />}
             {tab === 'filing' && doc.report.header.form === 'CMS-2552-10' && <FilingPanel key={doc.id + baseDigest(doc.report)} />}
             {tab === 'xml' && (doc.source?.kind === 'ecr'

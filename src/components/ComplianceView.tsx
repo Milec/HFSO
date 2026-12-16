@@ -295,8 +295,18 @@ function Readiness() {
             </div>
           ))}
         </dl>
+        {doc!.report.header.form === 'CMS-2552-10' && <div className="mt-4 space-y-2 border-t border-slate-200 pt-3 text-xs leading-relaxed">
+          <h4 className="font-semibold">Before submitting in MCReF</h4>
+          <p>For electronic signature, mark the e-signature box and verify the authorized signature and matching ECR encryption code on the signed page. A scanned signed page can qualify when the box is checked.</p>
+          <p>MCReF allows one successful revision per provider and fiscal year end each day. For another correction, wait until the next day or request denial of the revision from your MAC in writing. Wait for denial before replacing it.</p>
+          <div className="flex flex-wrap gap-3 text-sky-800 underline">
+            <a href="https://www.cms.gov/medicare/compliance-and-audits/part-a-cost-report-audit-and-reimbursement/downloads/mcref-faq.pdf" target="_blank" rel="noreferrer">Signature FAQ ↗</a>
+            <a href="https://www.cms.gov/files/document/medicare-cost-reporting-e-filing-system-user-manual.pdf-0#page=95" target="_blank" rel="noreferrer">Revision rules ↗</a>
+            <a href="https://mcref.cms.gov/" target="_blank" rel="noreferrer">MCReF ↗</a>
+          </div>
+        </div>}
         <p className="mt-3 text-[11px] text-slate-500">
-          CMS MCReF is an external service; this prototype prepares a local checklist and files only — it never transmits data.
+          This checklist stays local. A receipt confirms submission. Your MAC communicates acceptance separately.
         </p>
       </Panel>
     </div>

@@ -102,6 +102,18 @@ describe('Workbench clean-room imports', () => {
       await click(button('MCRX Workbench'))
       await click(button('CMS ECR Inspector'))
       expect(host.textContent).toContain('Imported CMS ECR')
+      await click(button('Supporting exhibits'))
+      expect(host.textContent).toContain('MedicareBD_100001_20251231.xlsx')
+      await click(button('3C · Total bad debts'))
+      expect(host.textContent).toContain('TotalBD_100001_20251231.xlsx')
+      const workbook = host.querySelector<HTMLInputElement>('input[accept=".xlsx,.xlsm"]')!
+      const malformed = new File([], 'TotalBD.xlsx')
+      Object.defineProperty(malformed, 'arrayBuffer', { value: async () => new Uint8Array([0]).buffer })
+      Object.defineProperty(workbook, 'files', { value: [malformed], configurable: true })
+      await act(async () => { workbook.dispatchEvent(new Event('change', { bubbles: true })); await vi.dynamicImportSettled() })
+      expect(host.textContent).toContain('Cannot read this workbook')
+      await click(button('Clear results'))
+      expect(host.textContent).not.toContain('Cannot read this workbook')
       await click(button('S-12 charges'))
       const input = host.querySelector<HTMLInputElement>('input[accept=".csv"]')!
       const file = new File([], 'payers.csv')

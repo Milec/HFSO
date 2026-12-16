@@ -66,7 +66,8 @@ describe('Full CMS-2552-10 live calculation on CentraState Medical Center (FY202
     expect(c2.totals.aAdjusted).toBe('388448257')
     expect(c2.totals.bAllocated).toBe('388448257')
     // B Part I L50 and L202 increase by $1,000,000
-    expect(Number(live2('B', 'I', '050.00', '026.00')) - Number(live('B', 'I', '050.00', '026.00'))).toBe(1_000_000)
+    // (+$1M direct, plus its share of A&G, which is allocated on accumulated cost per §4020)
+    expect(Number(live2('B', 'I', '050.00', '026.00')) - Number(live('B', 'I', '050.00', '026.00'))).toBeGreaterThan(1_000_000)
     // C Part I L50 cost and CCR increase, and D Part V L50 cost increases
     expect(Number(live2('C', 'I', '050.00', '009.00'))).toBeGreaterThan(Number(live('C', 'I', '050.00', '009.00')))
     expect(Number(live2('D', 'V', '050.00', '005.00'))).toBeGreaterThan(Number(live('D', 'V', '050.00', '005.00')))

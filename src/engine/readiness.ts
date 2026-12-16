@@ -37,7 +37,7 @@ export function readiness(report: CostReport, findings: EditFinding[], acks: Rec
         : `${p.label}, FYB ${report.header.fyb} – FYE ${report.header.fye}.`,
     },
     { id: 'cert', label: 'Certification confirmed (S/I L1)', state: findings.some((f) => f.code === '413.24-CERT') ? 'fail' : 'pass', detail: 'Authorized officer certification recorded on Worksheet S (42 CFR §413.24(f)(4)(iv)).' },
-    { id: 'l1', label: 'Level I edits clear', state: l1.length ? 'fail' : 'pass', detail: l1.length ? `${l1.length} Level I edit(s) block local readiness.` : 'No Level I findings.' },
+    { id: 'l1', label: 'Level I edits clear', state: l1.length ? 'fail' : 'pass', detail: l1.length ? `${l1.length} Level I edit(s) block local readiness.` : 'No findings from the local Level I worksheet checks.' },
     { id: 'l2', label: 'Level II edits reviewed / acknowledged', state: unacked.length ? 'warn' : 'pass', detail: unacked.length ? `${unacked.length} of ${l2.length} Level II finding(s) need acknowledgment with reason.` : `${l2.length} Level II finding(s), all acknowledged.` },
     { id: 'exhibits', label: 'Current required exhibits attached', state: manual.exhibits ? 'pass' : 'manual', detail: 'Electronic cost report exhibit templates (CMS) reviewed and attached.', manual: true },
     {
@@ -48,7 +48,7 @@ export function readiness(report: CostReport, findings: EditFinding[], acks: Rec
     { id: 'mac', label: 'MAC receipt recorded', state: manual.macReceipt.trim() ? 'pass' : 'manual', detail: manual.macReceipt.trim() ? `Receipt: ${manual.macReceipt}` : 'Record the MCReF / MAC acknowledgment once filed.', manual: true },
     {
       id: 'adapter', label: 'Native filing package (vendor / CMS adapter)', state: 'unavailable',
-      detail: 'Unavailable: the CMS ECR (.ECR) and Print Image (.PI) files are generated locally, but CMS vendor approval and the CMS-issued encryption module are required before a MAC accepts them. Submit through MCReF.',
+      detail: 'Only hospital review drafts are available. Calculations and edit coverage are incomplete. The drafts lack CMS-approved encryption and must not be submitted.',
     },
   ]
   return { items, locallyReady: !gate && l1.length === 0 && unacked.length === 0 }

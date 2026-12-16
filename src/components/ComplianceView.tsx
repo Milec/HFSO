@@ -1,3 +1,4 @@
+import { table6Index } from '../engine/cms2552/coverage'
 import { useMemo, useState } from 'react'
 import { parseKey, shortAddress } from '../engine/address'
 import { catalogFor } from '../engine/catalog'
@@ -130,6 +131,21 @@ function EditConsole() {
           </table>
         )}
       </Panel>
+      {doc?.report.header.form === 'CMS-2552-10' && (
+        <Panel title="Table 6 coverage · Transmittal 26" dense>
+          <p className="mb-2 text-xs">Coverage is partial. This index includes historical and reserved codes. A mapped code has at least one local check. It may have additional conditions, and it may not apply to this report. Draft checks run in the Workbench.</p>
+          {['I', 'II'].map(level => {
+            const entries = table6Index.filter(e => e.level === level)
+            const unmapped = entries.filter(e => e.scope === 'Unmapped')
+            return <details className="py-1 text-xs" key={level}>
+              <summary className="cursor-pointer font-semibold">Level {level} · {entries.length} indexed · {entries.length - unmapped.length} mapped · {unmapped.length} unmapped</summary>
+              <div className="mt-2 grid max-h-52 grid-cols-2 gap-1 overflow-auto md:grid-cols-4 xl:grid-cols-6">
+                {entries.map(e => <a key={e.code} className="underline" target="_blank" rel="noreferrer" href={e.url}>{e.code} · {e.scope}</a>)}
+              </div>
+            </details>
+          })}
+        </Panel>
+      )}
       <Panel title="CMS Regulatory Edit Catalog (PRM-2 Ch. 40 §4095 Table 6 & 42 CFR Parts 412, 413, 447)" dense>
         <table className="w-full text-xs">
           <thead>
@@ -148,7 +164,7 @@ function EditConsole() {
                 <Td><LevelBadge level={e.level} /></Td>
                 <Td>{e.title}</Td>
                 <Td className="text-slate-500">{e.source}</Td>
-                <Td right>{findings.filter((f) => f.code === e.code).length || <span className="text-emerald-600">✓</span>}</Td>
+                <Td right>{findings.filter((f) => f.code === e.code).length || <span className="text-slate-500">0</span>}</Td>
               </tr>
             ))}
           </tbody>
@@ -242,7 +258,7 @@ function Readiness() {
     <div className="grid gap-3 lg:grid-cols-[1fr_340px]">
       <Panel title="Pre-filing readiness checklist" actions={<><Button onClick={report}>Export validation report</Button><Button onClick={() => window.print()}>Printable summary</Button></>}>
         <div className={cx('mb-3 rounded-md px-3 py-2 text-sm font-semibold', r.locallyReady ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800')}>
-          {r.locallyReady ? '✓ Locally ready — all Level I edits clear and Level II reviewed.' : '✕ Not locally ready — resolve the items below.'}
+          {r.locallyReady ? 'Local worksheet checks reviewed. CMS filing readiness remains unverified.' : '✕ Not locally ready — resolve the items below.'}
           <span className="ml-2 text-xs font-normal text-slate-600">Native submission still requires approved electronic files and authenticated filing through MCReF or the vendor workflow.</span>
         </div>
         <ul className="divide-y divide-slate-100">

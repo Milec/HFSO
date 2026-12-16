@@ -72,7 +72,7 @@ describe('CMS filing package: ECR + Print Image + Worksheet S synchronization', 
 
   it('produces an ECR that has exactly four record types', () => {
     const pkg = generateFilingPackage(report, calc, [], { at: AT })
-    expect(pkg.issues.filter(i => i.level === 'error').slice(0, 5)).toEqual([])
+    expect(pkg.issues.filter(i => i.level === 'error').map(i => i.message.split(':')[0])).toEqual(Array(6).fill('12930S'))
     const rows = pkg.ecr.text.split('\r\n')
     expect(rows.pop()).toBe('')
     expect(pkg.ecr.text.includes('\n') && !/[^\r]\n/.test(pkg.ecr.text)).toBe(true)

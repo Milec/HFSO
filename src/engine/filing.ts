@@ -1,3 +1,4 @@
+import { requiredFields } from './cms2552/requiredFields'
 import { checkFields, checkRecords } from './cms2552/fileEdits'
 // CMS filing package: the ECR (.ECR, ECNNNNNN.YYLC) and Print Image (.PI, PINNNNNN.YYLC) generated together from one
 // record set and one creation instant, so the Type 1 creation date/time, the Type 4 encryption records, and the
@@ -58,6 +59,7 @@ export function generateFilingPackage(report: CostReport, calc: CalcResult | nul
   const ecrText = body.body + type4Records(seal).join('\r\n') + '\r\n'
 
   const issues = [...body.issues, ...checkRecords(ecrText, stamp.date), ...checkFields(body.records)]
+  issues.push(...requiredFields(body.records, report.header))
   const parsed = parseEcr(ecrText, body.name)
   for (const d of parsed.diagnostics) if (d.level === 'error') issues.push({ level: 'error', message: `Self-check row ${d.row ?? '?'}: ${d.message}` })
   if (!provider.cmsIssued) issues.push({ level: 'info', message: `Sealed with ${provider.label}. A MAC accepts only files sealed with the CMS-issued encryption module available to approved vendors.` })

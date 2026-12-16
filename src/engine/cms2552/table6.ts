@@ -5,6 +5,24 @@ import type { Header } from '../types'
 import { lc, total } from './ctx'
 
 const titles = {
+  '10150S': 'Use a six-character alphanumeric component number',
+  '10500S': 'Check the psychiatric facility responses against provider numbers',
+  '10550S': 'Check the rehabilitation facility responses against provider numbers',
+  '10650S': 'Match the long-term care response to the hospital CCN',
+  '10700S': 'Enter Y, N or P for the PPS response on S-2 line 45',
+  '10710S': 'Report positive costs for freestanding psychiatric hospital services',
+  '11750S': 'Answer the teaching hospital follow-up on line 57',
+  '12000S': 'Check the 35% DSH adjustment on E Part A line 33',
+  '12005S': 'Report Medicaid days on line 24',
+  '12840S': 'Complete dialysis responses on line 145',
+  '12850S': 'Check the EHR reporting period start',
+  '12855S': 'Check reported EHR days against Medicare days',
+  '12906S': 'Reconcile CAH education expenses and teaching status',
+  '16500S': 'Report a weighted median charge for at least one MS-DRG on S-12',
+  '10050A': 'Review anesthesia costs against the rural CRNA exception',
+  '10100A': 'Remove residual expenses from A lines 3, 113 and 114',
+  '10150A': 'Other capital costs on line 3 must be zero',
+  '10160A': 'Enter delivery days on S-3 Part I line 32',
   '10000D': 'Reconcile outpatient charges on C and all D/V instances',
   '10000G': 'Balance assets against liabilities and fund balances',
   '10050G': 'Reconcile inpatient and outpatient patient revenue',
@@ -131,6 +149,45 @@ export function additionalChecks(cms: CmsView, h: Header, live: CmsView['get'], 
   }
 
   const e = sheet('E', 'A'), gme = sheet('E-4', '0'), l = sheet('L', 'I')
+  const a = sheet('A', '0')
+  for (const [line, col, value] of cms.cells('S-2', 'I')) {
+    const i = Math.floor(+line)
+    if (+col === 2 && ((i >= 3 && i <= 10) || (i >= 12 && i <= 19) || i === 140) && !/^[0-9A-Z]{6}$/i.test(value))
+      fail('10150S', s(+line, 2))
+  }
+  for (const [code, line, question, pattern] of [
+    ['10500S', 4, 70, /^..(?:4[0-4]\d\d|[SM]...)/],
+    ['10550S', 5, 75, /^..(?:30(?:2[5-9]|[3-9]\d)|[TR]...)/],
+  ] as const) {
+    const applies = cms.cells('S-2', 'I').some(([l, c, v]) => +c === 2 && (+l === 3 || Math.floor(+l) === line) && pattern.test(v))
+    if (!applies && s(question).flag !== 'N') fail(code, s(question), s(3, 2))
+    if (applies && s(question + 1).flag === 'N' && s(question + 1, 2).flag === 'Y' &&
+      !/^[1-6]$/.test(s(question + 1, 3).value ?? '')) fail(code, s(question + 1, 3), s(question + 1), s(question + 1, 2))
+  }
+  if (s(80).flag !== (/^..2[0-2]\d\d$/.test(h.ccn) ? 'Y' : 'N')) fail('10650S', s(80), s(3, 2))
+  if (s(3, 7).value === 'P' && !['Y', 'N', 'P'].includes(s(45, 2).flag ?? '')) fail('10700S', s(45, 2), s(3, 7))
+  if (fye >= '2018-08-31' && /^..4[0-4]\d\d$/.test(h.ccn) && s(115).flag !== 'Y')
+    for (const l of [60, 73]) if (!b(l, 26).n.gt(0)) fail('10710S', b(l, 26), s(3, 2))
+  if (s(56).flag === 'Y' && s(107).flag !== 'Y' && !['Y', 'N'].includes(s(57).flag ?? '')) fail('11750S', s(57), s(56))
+  if (s(22, 2).flag === 'Y' && !e(33).n.eq(0.35)) fail('12000S', e(33), s(22, 2))
+  if (fye >= '2012-06-30' && s(22).flag === 'Y' && +h.ccn.slice(2) >= 1 && +h.ccn.slice(2) <= 879 && stats(1, 7).n.gt(0) &&
+    !total([1, 2, 3, 4, 5, 6].map(c => s(24, c).n)).gt(0)) fail('12005S', s(24), s(22), stats(1, 7))
+  if (fye >= '2015-06-30' && a(74, 7).n.gt(0)) {
+    if (!['Y', 'N'].includes(s(145).flag ?? '')) fail('12840S', s(145), a(74, 7))
+    if (s(145).flag === 'N' && !['Y', 'N'].includes(s(145, 2).flag ?? '')) fail('12840S', s(145, 2), s(145))
+  }
+  if (s(167).flag === 'Y' && fyb < '2010-10-01') fail('12850S', s(20), s(167))
+  if (fyb >= '2015-10-01' && stats(2, 6).n.lt(s(171, 2).n)) fail('12855S', stats(2, 6), s(171, 2))
+  if (fye >= '2012-06-30' && cah && sheet('S-2', 'II')(9).flag === 'Y' &&
+    (s(56).flag !== 'Y' || !a(21, 7).n.plus(a(22, 7).n).gt(0))) fail('12906S', s(56), a(21, 7), a(22, 7))
+  if (fyb >= '2026-01-01' && s(124.01).flag === 'N' &&
+    !cms.cells('S-12', '0').some(([l, c, v]) => +l >= 1 && +l <= 997 && +c === 1 && dec(v)?.gt(0)))
+    fail('16500S', sheet('S-12', '0')(1), s(124.01))
+  if (s(108).flag === 'N' && !a(19, 7).n.isZero()) fail('10050A', a(19, 7), s(108))
+  for (const l of [3, 113, 114]) if (!a(l, 7).n.isZero()) fail('10100A', a(l, 7))
+  if (!a(3, 7).n.isZero()) fail('10150A', a(3, 7))
+  if (fye >= '2017-09-30' && s(3, 7).value === 'P' && a(52, 7).n.gt(0) && !stats(32, 8).n.gt(0))
+    fail('10160A', stats(32, 8), a(52, 7))
   if (e(30).value && l(7).value && !e(30).n.eq(l(7).n)) fail('10150E', e(30), l(7))
   if ((e(8.01).n.gt(0) || gme(4.01).n.gt(0)) && s(61).flag !== 'Y') fail('10825E', s(61), e(8.01), gme(4.01))
   const u = gme(6), w = gme(8, 3)

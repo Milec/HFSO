@@ -55,7 +55,7 @@ describe('real filing CMS regulatory rules', () => {
     expect(codes(certified)).toEqual(['II:20300', 'II:20300', 'II:20300', 'II:20300', 'II:20300'])
   })
   it('the synthetic ECR fixture reports certification, outpatient charge alignment (10000D), and balance sheet edits', () => {
-    expect(codes(fixture)).toEqual(['I:10000D', 'I:10000G', 'I:10100C', 'I:413.24-CERT', 'II:21100S'])
+    expect(codes(fixture)).toEqual(['I:10000D', 'I:10000G', 'I:10100C', 'I:10500S', 'I:10550S', 'I:10650S', 'I:10700S', 'I:413.24-CERT', 'II:21100S'])
   })
 })
 
@@ -284,4 +284,13 @@ describe('Transmittal 26 worksheet edits', () => {
     expect(findings[0]?.level).toBe(code.startsWith('1') ? 'I' : 'II')
     expect(findings.flatMap(findingAddresses)).toContain(v.where(sheet, part, l, c))
   })
+})
+
+it('16500S requires a negotiated charge only for applicable non-exempt periods', () => {
+  let r = set(real, 'S-2', 'I', '124.01', '001.00', 'N')
+  expect(find(r, '16500S')).toEqual([])
+  r = setHeader(r, { fyb: '2026-01-01', fye: '2026-12-31' })
+  expect(find(r, '16500S')).toHaveLength(1)
+  expect(find(set(r, 'S-12', '0', '123.00', '001.00', '7300'), '16500S')).toEqual([])
+  expect(find(set(r, 'S-2', 'I', '124.01', '001.00', 'Y'), '16500S')).toEqual([])
 })

@@ -179,3 +179,26 @@ it('calculates subscripted PPS outpatient charges and cost totals separately', (
   expect(out.derived.get('D/V-CMS/200.00/005.01')).toBe('197897')
   expect(out.derived.get('D/V-CMS/200.00/005.00')).toBe('46129657')
 })
+
+it('recalculates IME when the resident cap falls and adds allowable section 422 slots separately', () => {
+  const capped = setCell(real, v.where('E', 'A', '006.00', '001.00'), '14.03')
+  const c = calc(capped)
+  const adjusted = calc(setCell(capped, v.where('E', 'A', '023.00', '001.00'), '1'))
+  const at = (l: string) => v.where('E', 'A', l, '001.00')
+  expect(c.derived.get(at('009.00'))).toBe('10')
+  expect(c.derived.get(at('018.00'))).toBe('16.01')
+  expect(adjusted.derived.get(at('025.00'))).toBe('1')
+  expect(Number(adjusted.derived.get(at('029.00')))).toBeGreaterThan(Number(c.derived.get(at('029.00'))))
+})
+
+it('derives DSH from Medicaid days and SSI, including the special 35 percent factor', () => {
+  let r = setCell(real, v.where('S-2', 'I', '022.00', '001.00'), 'Y')
+  r = setCell(r, v.where('E', 'A', '030.00', '001.00'), '0.1064')
+  const at = (l: string) => v.where('E', 'A', l, '001.00')
+  const c = calc(r)
+  expect(c.derived.get(at('032.00'))).toBe('0.202')
+  expect(c.derived.get(at('033.00'))).toBe('0.0588')
+  expect(c.derived.get(at('034.00'))).toBe(String(Math.round(58405419 * 0.0588 * 0.25)))
+  const special = calc(setCell(r, v.where('S-2', 'I', '022.00', '002.00'), 'Y'))
+  expect(special.derived.get(at('033.00'))).toBe('0.35')
+})

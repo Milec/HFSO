@@ -1,3 +1,4 @@
+import { dshInputs, imeResidents } from './cms2552/pps'
 import { inpatient } from './cms2552/inpatient'
 import { outpatient } from './cms2552/outpatient'
 import { directGme } from './cms2552/gme'
@@ -446,6 +447,9 @@ export function calculateFullCms2552(
     const outliers = sum(outlierLines.map(e0))
 
     // Operating IME (42 CFR §412.105)
+    imeResidents(ctx, report.header.fyb)
+    const separateMc = report.header.fyb >= '2014-10-01'
+    const imeBase = separateMc ? drgBase.minus(e0('001.00')) : drgBase.plus(e0('003.00'))
     const beds = eGet('004.00')
     const fte = eGet('018.00')
     if (beds && beds.gt(0) && fte !== null) {
@@ -456,17 +460,17 @@ export function calculateFullCms2552(
       putCms('E', 'A', '021.00', '001.00', effRatio, { formula: priorRatio !== null ? 'min(L19 current ratio, L20 prior ratio)' : 'L19 current ratio', deps: priorRatio !== null ? [eW('019.00'), eW('020.00')] : [eW('019.00')] })
       const imeFactor = rate('imeMultiplier').times(new D(1).plus(effRatio).pow(new D('0.405')).minus(1)).toDecimalPlaces(5, D.ROUND_HALF_UP)
       if (eHas('022.00') || fte.gt(0)) {
-        const ime = round0(drgBase.times(imeFactor))
+        const ime = round0(imeBase.times(imeFactor))
         putCms('E', 'A', '022.00', '001.00', ime, {
           formula: 'round(DRG × imeMultiplier × ((1 + L21)^0.405 − 1))',
           deps: [...drgLines.map(eW), eW('021.00')],
           rates: [{ name: 'imeMultiplier', value: pack.rates.imeMultiplier }],
         })
         const l29 = ime.plus(e0('028.00'))
-        putCms('E', 'A', '029.00', '001.00', l29, { formula: 'L22 IME + L28 IME adjustment', deps: [eW('022.00')] })
+        putCms('E', 'A', '029.00', '001.00', l29, { formula: 'L22 IME + L28 IME adjustment', deps: [eW('022.00'), eW('028.00')] })
       }
       const mcSim = eGet('003.00')
-      if (mcSim && mcSim.gt(0) && eHas('022.01')) {
+      if (separateMc && mcSim && (mcSim.gt(0) || eHas('022.01'))) {
         const imeMc = round0(mcSim.times(imeFactor))
         putCms('E', 'A', '022.01', '001.00', imeMc, {
           formula: 'round(L3 managed care simulated × imeMultiplier × ((1 + L21)^0.405 − 1))',
@@ -474,20 +478,14 @@ export function calculateFullCms2552(
           rates: [{ name: 'imeMultiplier', value: pack.rates.imeMultiplier }],
         })
         const l2901 = imeMc.plus(e0('028.01'))
-        putCms('E', 'A', '029.01', '001.00', l2901, { formula: 'L22.01 Managed Care IME + L28.01', deps: [eW('022.01')] })
+        putCms('E', 'A', '029.01', '001.00', l2901, { formula: 'L22.01 Managed Care IME + L28.01', deps: [eW('022.01'), eW('028.01')] })
       }
     }
 
     // DSH & Uncompensated Care (42 CFR §412.106, IPPS Final Rule Factor 1 × Factor 2 × Factor 3)
-    const ssi = eGet('030.00'), mcdPct = eGet('031.00')
-    if (ssi !== null || mcdPct !== null) {
-      putCms('E', 'A', '032.00', '001.00', (ssi ?? ZERO).plus(mcdPct ?? ZERO), {
-        formula: 'L30 SSI percentage + L31 Medicaid percentage',
-        deps: [eW('030.00'), eW('031.00')],
-      })
-    }
+    dshInputs(ctx, report.header.fyb)
     const dshPct = eGet('033.00')
-    if (dshPct && dshPct.gt(0) && eHas('034.00')) {
+    if (dshPct && (eHas('034.00') || cms.get('S-2', 'I', '022.00', '001.00') === 'Y')) {
       putCms('E', 'A', '034.00', '001.00', round0(drgBase.times(dshPct).times(rate('traditionalDshShare'))), {
         formula: 'round(DRG × L33 DSH adjustment × traditionalDshShare)',
         deps: [...drgLines.map(eW), eW('033.00')],
@@ -513,15 +511,18 @@ export function calculateFullCms2552(
       }
     }
 
-    // L47 Subtotal: DRG + outliers + L29 IME + L34 DSH + L36 UC + any additional add-ons (L37..L46)
-    const addOnLines = cms.cells('E', 'A').map(([l]) => l).filter((l) => isLineInRange(l, 37, 47))
-    const l47Deps = [...drgLines, ...outlierLines, ...(eHas('029.00') || eGet('029.00') ? ['029.00'] : []), ...(eHas('034.00') ? ['034.00'] : []), ...(eHas('036.00') ? ['036.00'] : []), ...addOnLines]
-    const l47 = drgBase.plus(outliers).plus(e0('029.00')).plus(e0('034.00')).plus(e0('036.00')).plus(sum(addOnLines.map(e0)))
-    putCms('E', 'A', '047.00', '001.00', l47, { formula: 'DRG + Outliers + IME (L29) + DSH (L34) + UC (L36) + other add-ons', deps: l47Deps.map(eW) })
+    // §4030.1 line 47 excludes BPCI base payments and intermediate ESRD calculations.
+    const l47Deps = ['001.00', '001.01', '001.02', ...outlierLines, '029.00', '034.00', '036.00', '046.00']
+    const l47 = sum(l47Deps.map(e0))
+    putCms('E', 'A', '047.00', '001.00', l47, { formula: 'Operating DRGs + outliers + IME + DSH + UC + ESRD', deps: l47Deps.map(eW) })
 
-    // L49 Total payment for inpatient operating costs = L47 + L29.01 + L48
-    const l49 = l47.plus(e0('029.01')).plus(e0('048.00'))
-    putCms('E', 'A', '049.00', '001.00', l49, { formula: 'L47 Subtotal + L29.01 Managed Care IME + L48', deps: [eW('047.00'), ...(eHas('029.01') ? [eW('029.01')] : [])] })
+    const sch = Number(cms.get('S-2', 'I', '035.00', '001.00')) > 0
+    const mdh = Number(cms.get('S-2', 'I', '037.00', '001.00')) > 0
+    const excess = D.max(0, e0('048.00').minus(l47))
+    const bonus = sch ? excess : mdh ? round0(excess.times('0.75')) : ZERO
+    const l49 = l47.plus(bonus).plus(e0('029.01'))
+    putCms('E', 'A', '049.00', '001.00', l49, { formula: 'Federal rate + applicable hospital-specific bonus + managed care IME',
+      deps: [eW('047.00'), eW('048.00'), eW('029.01'), where('S-2', 'I', '035.00', '001.00'), where('S-2', 'I', '037.00', '001.00')] })
 
     // L59 Total = L49 + Σ(L50..L58.99)
     const l50s = [...new Set(cms.cells('E', 'A').map(([l]) => l).filter((l) => isLineInRange(l, 50, 59)))]

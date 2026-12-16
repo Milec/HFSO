@@ -1,6 +1,7 @@
 import { capitalPayment, partB, sequester, settlementSummary, statePrograms } from './cms2552/settlement'
 import { dshInputs, imeResidents } from './cms2552/pps'
 import { inpatient } from './cms2552/inpatient'
+import { inpatientRoutine } from './cms2552/d1'
 import { outpatient } from './cms2552/outpatient'
 import { directGme } from './cms2552/gme'
 // Full CMS-2552-10 live calculation engine over CMS coordinates (PRM Part 2, Chapter 40).
@@ -429,6 +430,7 @@ export function calculateFullCms2552(
 
   // ---- 7. Worksheet D Part V (Outpatient / Ancillary Apportionment): C1 from C/I C9, C5/C6/C7 = round(charges × CCR)
   if (isFullA) inpatient(ctx)
+  if (isFullA) inpatientRoutine(ctx)
   if (isFullA) outpatient(ctx, ccrByLine, bFinalC26)
 
   directGme(ctx, report.header.fyb)

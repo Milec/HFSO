@@ -1,5 +1,8 @@
 import { componentChecks, componentTitles } from './componentEdits'
 import { clinicChecks, clinicTitles } from './fqhc'
+import { reimbursementChecks, reimbursementTitles } from './reimbursementEdits'
+import { sChecks, sTitles } from './sEdits'
+import { scheduleChecks, scheduleTitles } from './scheduleEdits'
 // Additional PRM-II Ch. 40 §4095 Table 6 checks (Transmittal 26).
 import type { CmsView } from '../cmsView'
 import { dec, ZERO } from '../decimal'
@@ -10,6 +13,9 @@ import { instFor, lc, total } from './ctx'
 const titles = {
   ...clinicTitles,
   ...componentTitles,
+  ...reimbursementTitles,
+  ...sTitles,
+  ...scheduleTitles,
   '20200S': 'DRG payments should be positive and exceed outlier payments',
   '20350S': 'Enter a valid hospital type from Table 3B',
   '20400S': 'Enter a valid subprovider type from Table 3B',
@@ -114,6 +120,9 @@ export function additionalChecks(cms: CmsView, h: Header, live: CmsView['get'], 
   const { fyb, fye } = h
   clinicChecks(cms, fyb, live, emit)
   componentChecks(cms, h, sheet, fail)
+  reimbursementChecks(cms, h, sheet, fail)
+  sChecks(cms, h, sheet, fail)
+  scheduleChecks(cms, h, live, sheet, fail)
   const days = (Date.parse(fye) - Date.parse(fyb)) / 86400000 + 1
   const s = sheet('S-2', 'I'), stats = sheet('S-3', 'I'), b = sheet('B', 'I'), cost = sheet('C', 'I')
   if (days <= 27 || days >= 459) fail('20450', s(20), s(20, 2))

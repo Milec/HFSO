@@ -55,7 +55,7 @@ describe('real filing CMS regulatory rules', () => {
     expect(codes(certified)).toEqual(['II:20300', 'II:20300', 'II:20300', 'II:20300', 'II:20300'])
   })
   it('the synthetic ECR fixture reports certification, outpatient charge alignment (10000D), and balance sheet edits', () => {
-    expect(codes(fixture)).toEqual(['I:10000D', 'I:10000G', 'I:10100C', 'I:10500S', 'I:10550S', 'I:10650S', 'I:10700S', 'I:413.24-CERT', 'II:20200S', 'II:21000S', 'II:21000S', 'II:21000S', 'II:21100S'])
+    expect(codes(fixture)).toEqual(['I:10000D', 'I:10000E', 'I:10000G', 'I:10100C', 'I:10500S', 'I:10550S', 'I:10650S', 'I:10700S', 'I:13250S', 'I:413.24-CERT', 'II:20200S', 'II:21000S', 'II:21000S', 'II:21000S', 'II:21100S'])
   })
 })
 
@@ -68,7 +68,7 @@ describe('CMS Table 6 acceptance edits on live + filed CMS coordinates', () => {
   it('10025S CBSA format on S-2/I lines 4–19', () => {
     const r = setCell(real, 'S-2/I-CMS/004.00/003.00', '1234')
     expect(find(r, '10025S')[0]).toMatchObject({ level: 'I', address: 'S-2/I-CMS/004.00/003.00' })
-    expect(summarizeBySheet(edits(r)).get('S-2/I')?.I).toBe(1)
+    expect(summarizeBySheet(edits(r)).get('S-2/I')?.I).toBe(2)
   })
   it('10050S FYB before the form effective date', () => {
     expect(find(setHeader(real, { fyb: '2009-12-31' }), '10050S').length + find(setCell(real, 'S-2/I/020.00/001.00', '2009-12-31'), '10050S').length).toBeGreaterThan(0)

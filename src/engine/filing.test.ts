@@ -88,8 +88,8 @@ describe('CMS filing package: ECR + Print Image + Worksheet S synchronization', 
     const reparsed = parseEcr(pkg.ecr.text)
     expect(reparsed.diagnostics.filter((d) => d.level === 'error')).toEqual([])
     expect(reparsed.header).toMatchObject({ ccn: '310111', fyb: '2025-01-01', fye: '2025-12-31', created: '2026-12-16', creationTime: '14:30' })
-    expect(pkg.ecr.name).toBe('DRAFT_EC310111.25A1')
-    expect(pkg.pi.name).toBe('DRAFT_PI310111.25A1')
+    expect(pkg.ecr.name).toBe('DRAFT_EC310111.25A1.txt')
+    expect(pkg.pi.name).toBe('DRAFT_PI310111.25A1.txt')
   })
 
   it('synchronizes encryption codes, dates and times across the ECR Type 1/4 records and Worksheet S of the PI', () => {
@@ -126,8 +126,8 @@ describe('CMS filing package: ECR + Print Image + Worksheet S synchronization', 
     const pkg = generateFilingPackage(report, calc, [{ code: '10350', level: 'I', message: 'FYB must precede FYE' }], { at: AT })
     expect(pkg.fileable).toBe(false)
     expect(pkg.blockers[0]).toContain('10350')
-    expect(pkg.ecr.name).toBe('DRAFT_EC310111.25A1')
-    expect(pkg.pi.name).toBe('DRAFT_PI310111.25A1')
+    expect(pkg.ecr.name).toBe('DRAFT_EC310111.25A1.txt')
+    expect(pkg.pi.name).toBe('DRAFT_PI310111.25A1.txt')
   })
 
   it('labels the bundled seal as not CMS-issued', () => {

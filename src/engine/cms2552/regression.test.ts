@@ -7,6 +7,6 @@ it('compares each recomputed CMS coordinate with the FY2025 HCRIS filing', () =>
   const r = ecrToReport(parseEcr(sampleText(REAL), REAL), { fullGrid: true }).report!
   const res = regress(r, pack(r.header.rulePack))
   expect(res.diffs.filter(d => d.computed !== d.filed && d.filed !== null)).toEqual([])
-  expect(res.compared).toBeGreaterThanOrEqual(2650)
+  expect(res.compared).toBeGreaterThanOrEqual(2711)
   expect(res.diffs.filter(d => !d.match)).toEqual([])
 })

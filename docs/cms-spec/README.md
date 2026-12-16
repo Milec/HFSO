@@ -9,3 +9,5 @@ Plain-text extraction of CMS Provider Reimbursement Manual Part 2 (Pub. 15-2), C
 | `PRM2-CH40-4095-table6-edits.txt` | §4095 Table 6 Level 1 (10000-series reject) and Level 2 (20000-series) edits. |
 
 The text was extracted mechanically, page by page (`===== PAGE n =====` markers). Tables lose their column alignment, so check against the PDF when a layout matters.
+
+These files archive Transmittal 20. The workstation’s Table 6 index in `src/data/table6Pages.json` refers to [Transmittal 26](https://www.cms.gov/files/document/r26p240i.pdf#page=607). Check the applicable revision and effective dates before applying an edit.

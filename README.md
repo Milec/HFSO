@@ -6,12 +6,20 @@ Gemini designed the project orchestration, Codex researched the workflows and wr
 
 ## Try MCR Workstation
 
-Open the [live MCR Workstation workstation on GitHub Pages](https://milec.github.io/MCR Workstation/).
+Run the [local quick start](#quick-start) or use the URL shown by your GitHub Pages deployment.
 
 - **Load a real hospital report.** On the Welcome page, select **Real hospital (CMS-2552-10, public HCRIS)** and then **Import into Worksheets**. The sample reconstructs CentraState Medical Center's FY2025 report (CCN 310111) from public CMS data. All 5,508 worksheet records map into the Full CMS Grid.
 - **Convert another hospital report.** In **MCRX Workbench**, open the **HCRIS → ECR converter** and drop in the CMS hospital release ZIP (`HOSPITAL-2010`) or its RPT, NMRC, and ALPHA CSV files. Select **Read report list**, choose a report, then select **Convert & preview ECR** to open it or **Download .ecr** to save it. The converter runs in your browser. [CMS Cost Reports by Fiscal Year](https://www.cms.gov/data-research/statistics-trends-and-reports/cost-reports/cost-reports-fiscal-year)
 
-The Full CMS Grid covers all 753 worksheet indicators observed in FY2025 HCRIS with live CMS-2552-10 recalculation across Worksheets A, A-6, A-8, A-8-1, A-8-2, B-1, B Part I, C Part I, D Part V, E Part A, S Part III, G, G-2, and G-3. Validation uses official CMS PRM-2 Chapter 40 §4095 Table 6 and 42 CFR regulatory rules alongside the last 3 federal fiscal years of published CMS Final Rules (**FY 2025**, **FY 2026**, and **FY 2027**). Reconstructed ECR files are for auditing, updating, and analysis.
+## CMS-2552-10 coverage
+
+**For review only. Do not submit workstation output to CMS.** After importing a hospital report, open **MCRX Workbench → ECR + Print Image**. The paired text drafts use a shared timestamp and local SHA-256 integrity codes on Worksheet S. The Type 4 layout and Print Image format need verification against vendor specifications. The drafts lack CMS encryption and approval. The HCRIS converter reconstructs public report data for analysis.
+
+[Chapter 40, Transmittal 26, §4095](https://www.cms.gov/files/document/r26p240i.pdf#page=607) defines four record types. Level 1 edit 10000 excludes Type 5. The draft writer limits ECR records to 60 bytes. The [CMS hospital acceptability checklist](https://www.cms.gov/files/document/r13891fm.pdf#page=87) calls for an approved vendor and current specifications.
+
+The Full CMS Grid can display imported cells without having a calculation for every field. Current calculations include B/B-1 step-down allocations, C and D apportionment, GME, IME, DSH, selected capital and program settlements, Worksheet S transfers and financial statements. Other worksheet and subprovider paths remain incomplete. The regression suite checks 2,711 calculated coordinates against one FY2025 public hospital report. It does not establish accuracy across provider types or reporting periods.
+
+**Regulations & Edits** lists the Transmittal 26 Table 6 identifiers and links to their manual pages. The index includes reserved, historical and reassigned codes. A mapping identifies a local worksheet or draft check and may cover only part of the CMS rule. Unmapped codes have no corresponding check. Passing local tests or clearing displayed findings cannot establish filing readiness.
 
 ## Workstation views
 
@@ -20,7 +28,7 @@ The Full CMS Grid covers all 753 worksheet indicators observed in FY2025 HCRIS w
 | **Worksheets** | Edit inputs from Worksheet S through Medicaid, trace bidirectional cell lineage (**Fed by** / **Feeds into**) with live grid highlighting and jump links, inspect formula provenance and drift, and undo or redo changes. |
 | **MCRX Workbench** | Open Hospital or SNF samples or a real filed hospital report, convert any hospital in the public CMS HCRIS release into an ECR file, inspect XML and metadata, import portable CSV, and export a full filled cost report PDF, workspace `.mcrx`/ZIP files, or edit reports. |
 | **Dynamic Updates** | Compare bundled or custom rule packs, preview settlement and Medicaid impact, and apply or roll back a pack. |
-| **Regulations & Edits** | Browse regulatory references, resolve fatal edits, acknowledge warnings with reasons, and review MCReF readiness. |
+| **Regulations & Edits** | Browse regulatory references, resolve fatal edits, acknowledge warnings with reasons, and review gaps in Table 6 coverage. |
 | **AAI · PS&R · Auditor** | Map trial balance data, reconcile PS&R variances, and compare original and adjusted reports with MCR Workstation audit overlays. |
 
 ## Quick start
@@ -47,7 +55,7 @@ Open the URL Vite prints. Stop the development server with Ctrl+C before running
 
 The CMS-2540-10 sample demonstrates historical Chapter 41 calculations. MCR Workstation flags fiscal years ending on or after September 30, 2025 with the Chapter 49 gate, which calls for CMS-2540-24. The prototype provides neither the newer form nor a native filing package.
 
-Structured editing and export use MCR Workstation's own versioned XML formats. Native vendor MCRX or MCAX requires a verified adapter. Unsupported, parseable XML can be inspected and downloaded in its original bytes. Rule packs carry published CMS FY 2025–FY 2027 Final Rule parameters and official CMS Table 6 / CFR validation checks for auditing and updating complete filings; official MAC submission takes place outside MCR Workstation.
+Structured editing and export use MCR Workstation's own versioned XML formats. Native vendor MCRX or MCAX requires a verified adapter. Unsupported, parseable XML can be inspected and downloaded in its original bytes. Rule packs carry published CMS FY 2025–FY 2027 Final Rule parameters and selected CMS Table 6 and CFR checks for analysis.
 
 ## Documentation
 

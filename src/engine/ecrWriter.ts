@@ -313,13 +313,15 @@ export function buildType1(report: CostReport, stamp: FilingStamp, opts: EcrWrit
   if (!/^[0-9A-Z]{3}$/.test(vendor)) issues.push({ level: 'error', message: `Vendor code "${vendor}" must be three alphanumeric characters (Table 1 positions 38–40)` })
   const version = (opts.softwareVersion ?? '001')
   if (!/^[0-9]{3}$/.test(version)) issues.push({ level: 'error', message: `Software version "${version}" must be three digits (positions 42–44)` })
-  const spec = opts.specDate ?? specForPeriod(h.fye)
+  const effective = specForPeriod(h.fye)
+  const spec = opts.specDate ?? effective
+  if (spec !== effective) issues.push({ level: 'error', message: 'Selected specification date does not match period default ' + effective })
   if (!(ECR_SPEC_DATES_2552_10 as readonly string[]).includes(spec)) issues.push({ level: 'error', message: `ECR specification date ${spec} is not one listed in Ch. 40 §4095 Table 1` })
   if (!/^[0-9]{6}$/.test(h.ccn)) issues.push({ level: 'error', message: `CCN "${h.ccn}" must be six digits (positions 17–22)` })
   if (!isIsoDate(h.fyb) || !isIsoDate(h.fye) || h.fyb >= h.fye) issues.push({ level: 'error', message: `Fiscal period ${h.fyb} – ${h.fye} must be two valid dates with FYB before FYE` })
-  const ccn = h.ccn.padStart(6, '0').slice(-6)
+  const ccn = h.ccn.replace(/[^0-9]/g, '0').padStart(6, '0').slice(-6)
   const julian = (iso: string) => (isIsoDate(iso) ? isoToJulian(iso) : '0000000')
-  const rec1 = `1${'0'.repeat(10)} 1   ${ccn}${julian(h.fyb)}${julian(h.fye)}${digit ?? '?'}${vendor.padEnd(3).slice(0, 3)}${opts.equipment ?? 'P'}${version.padStart(3, '0').slice(-3)}${isoToJulian(stamp.date)}${spec}`
+  const rec1 = `1${'0'.repeat(10)} 1   ${ccn}${julian(h.fyb)}${julian(h.fye)}${digit ?? '?'}${vendor.replace(/[^0-9A-Z]/g, ' ').padEnd(3).slice(0, 3)}${opts.equipment ?? 'P'}${version.replace(/[^0-9]/g, '0').padStart(3, '0').slice(-3)}${isoToJulian(stamp.date)}${/^\d{7}$/.test(spec) ? spec : effective}`
   const records = [rec1]
   const info = (opts.vendorInfo ?? '').replace(/[^\x20-\x7e]/g, ' ').trim()
   if (info) records.push(`1${' '.repeat(10)} 3${' '.repeat(7)}${info.slice(0, 40)}`)

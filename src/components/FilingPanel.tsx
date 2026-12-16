@@ -40,7 +40,7 @@ export function FilingPanel() {
   const generate = () => {
     const p = generateFilingPackage(doc.report, ws.calc, ws.findings, { vendorCode, softwareVersion, specDate, letter, sequence, vendorInfo: 'MCR WORKSTATION' })
     setPkg(p)
-    ws.toast(p.fileable ? 'ok' : 'warn', p.fileable ? `Generated ${p.ecr.name} and ${p.pi.name}.` : `Draft generated: ${p.blockers.length} blocking condition(s).`)
+    ws.toast('warn', `Review drafts generated with ${p.blockers.length} blocking conditions.`)
   }
 
   const counts = pkg ? pkg.ecr.text.split('\r\n').filter(Boolean).reduce<Record<string, number>>((m, r) => ({ ...m, [r[0]]: (m[r[0]] ?? 0) + 1 }), {}) : {}
@@ -49,7 +49,7 @@ export function FilingPanel() {
       <Panel title="ECR + Print Image drafts">
         <div className="space-y-3 text-xs">
           <p className="text-slate-600">
-            For review only. These drafts use local SHA-256 codes on Worksheet S. The CMS encryption module, full calculations and all required validation checks are unavailable. Do not submit these files.
+            For review only. These drafts use local SHA-256 codes on Worksheet S. CMS encryption is unavailable. Worksheet and edit coverage is partial. Do not submit these files.
           </p>
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-0.5"><span className="text-slate-500">Vendor code (38–40)</span>
@@ -67,21 +67,21 @@ export function FilingPanel() {
               </span></label>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={level1.length ? 'red' : 'green'}>Level 1 edits: {level1.length}</Badge>
-            <Badge tone={level2.length ? 'amber' : 'green'}>Level 2 edits: {level2.length}</Badge>
+            <Badge tone={level1.length ? 'red' : 'green'}>Worksheet Level 1 · {level1.length}</Badge>
+            <Badge tone={level2.length ? 'amber' : 'green'}>Worksheet Level 2 · {level2.length}</Badge>
             <Button variant="ghost" onClick={() => ws.setView('compliance')}>Review edits</Button>
           </div>
           {level1.length > 0 && (
             <p className="rounded border border-red-200 bg-red-50 p-2 text-red-900">
-              Table 6: a file with Level 1 edit conditions is rejected. Resolve the findings in the edits view.
+              Level 1 findings block filing. Resolve the findings in the edits view.
             </p>
           )}
           <Button variant="primary" onClick={generate}>Generate draft pair</Button>
           {pkg && (
             <div className="space-y-2 border-t border-slate-200 pt-2">
               <div className="flex flex-wrap gap-2">
-                <Button variant="primary" onClick={() => download(pkg.ecr.name, pkg.ecr.text, 'text/plain')}>Download {pkg.ecr.name}</Button>
-                <Button onClick={() => download(pkg.pi.name, pkg.pi.text, 'text/plain')}>Download {pkg.pi.name}</Button>
+                <Button variant="primary" disabled={checks.some(check => !check.ok)} onClick={() => download(pkg.ecr.name, pkg.ecr.text, 'text/plain')}>Download {pkg.ecr.name}</Button>
+                <Button disabled={checks.some(check => !check.ok)} onClick={() => download(pkg.pi.name, pkg.pi.text, 'text/plain')}>Download {pkg.pi.name}</Button>
               </div>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
                 <dt className="text-slate-500">Created</dt><dd className="mono">{isoToMdy(pkg.stamp.date)} {pkg.stamp.time}</dd>
@@ -92,9 +92,10 @@ export function FilingPanel() {
               </dl>
               {!pkg.seal.cmsIssued && (
                 <p className="rounded border border-amber-200 bg-amber-50 p-2 text-amber-900">
-                  CMS distributes the ECR encryption module only to approved vendors. This seal is a SHA-256 integrity code that keeps the ECR, the PI and Worksheet S synchronized and tamper-evident, but a MAC accepts only files sealed with the CMS-issued module.
+                  These .txt files use a workstation-specific Type 4 layout. A matching pair confirms local consistency only.
                 </p>
               )}
+              <p>File checks found {pkg.issues.filter(i => i.level === 'error').length} errors.</p>
               <Checks checks={checks} />
               {(pkg.blockers.length > 0 || pkg.issues.length > 0) && (
                 <ul className="max-h-40 overflow-auto rounded border border-slate-200 p-2">

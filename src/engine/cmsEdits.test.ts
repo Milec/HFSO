@@ -212,11 +212,13 @@ describe('CMS Table 6 acceptance edits on live + filed CMS coordinates', () => {
     expect(summarizeBySheet(edits(r2)).get('G-3/0')?.I).toBe(1)
   })
   it('20050S Worksheet S Part III L200 combined settlement (C1–C5) zero', () => {
-    // S/III L200 C2 is live-derived from E/A L74 (-2079345); offset C1–C5 total to zero via L1 C5
+    // S/III L200 C2 is live-derived from E/A L74 (-2079345); offset via the interim payment on E-3 VII, which now feeds S line 1 C5
     const baseCalc = calc(real)
     const c2 = Number(baseCalc.derived.get(v.where('S', 'III', '200.00', '002.00')) ?? 0)
     const c3 = Number(baseCalc.derived.get(v.where('S', 'III', '200.00', '003.00')) ?? 0)
-    const r = set(real, 'S', 'III', '001.00', '005.00', String(-(c2 + c3)))
+    const c5 = Number(baseCalc.derived.get(v.where('S', 'III', '200.00', '005.00')))
+    const interim = Number(v.get('E-3', 'VII', '041.00', '001.00'))
+    const r = set(real, 'E-3', 'VII', '041.00', '001.00', String(interim + c2 + c3 + c5))
     expect(find(r, '20050S')).toHaveLength(1)
   })
   it('20100S S-2/I L3 C5 certification date after FYB', () => {

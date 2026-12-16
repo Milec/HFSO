@@ -1,3 +1,4 @@
+import { capitalPayment, partB, sequester, settlementSummary, statePrograms } from './cms2552/settlement'
 import { dshInputs, imeResidents } from './cms2552/pps'
 import { inpatient } from './cms2552/inpatient'
 import { outpatient } from './cms2552/outpatient'
@@ -431,6 +432,8 @@ export function calculateFullCms2552(
   if (isFullA) outpatient(ctx, ccrByLine, bFinalC26)
 
   directGme(ctx, report.header.fyb)
+  partB(ctx, report.header)
+  statePrograms(ctx)
   // ---- 8. Worksheet E Part A (Full CMS-2552-10 Medicare Part A PPS Settlement) & Worksheet S Part III
   let fullSettlement: string | null | undefined = undefined
   const isFullE = hasRaw('E', 'A', '047.00', '001.00') || hasRaw('E', 'A', '059.00', '001.00') || hasRaw('E', 'A', '071.00', '001.00') || hasRaw('E', 'A', '074.00', '001.00')
@@ -484,6 +487,7 @@ export function calculateFullCms2552(
 
     // DSH & Uncompensated Care (42 CFR §412.106, IPPS Final Rule Factor 1 × Factor 2 × Factor 3)
     dshInputs(ctx, report.header.fyb)
+    capitalPayment(ctx, report.header)
     const dshPct = eGet('033.00')
     if (dshPct && (eHas('034.00') || cms.get('S-2', 'I', '022.00', '001.00') === 'Y')) {
       putCms('E', 'A', '034.00', '001.00', round0(drgBase.times(dshPct).times(rate('traditionalDshShare'))), {
@@ -526,7 +530,7 @@ export function calculateFullCms2552(
 
     // L59 Total = L49 + Σ(L50..L58.99)
     const l50s = [...new Set(cms.cells('E', 'A').map(([l]) => l).filter((l) => isLineInRange(l, 50, 59)))]
-    if (eGet('052.00') && !l50s.includes('052.00')) l50s.push('052.00')
+    for (const line of ['050.00', '052.00']) if (eGet(line) && !l50s.includes(line)) l50s.push(line)
     const l59 = l49.plus(sum(l50s.map(e0)))
     putCms('E', 'A', '059.00', '001.00', l59, { formula: 'L49 + Σ lines 50–58 (capital, DGME, add-ons)', deps: [eW('049.00'), ...l50s.map(eW)] })
 
@@ -560,7 +564,7 @@ export function calculateFullCms2552(
     // L71.01 Sequestration (2 USC §901a): round(max(0, L71) × sequestrationRate)
     let l7101 = ZERO
     if (eHas('071.01') || l71.gt(0)) {
-      l7101 = l71.gt(0) ? round0(l71.times(rate('sequestrationRate'))) : ZERO
+      l7101 = sequester(report.header, l71, rate('sequestrationRate'))
       putCms('E', 'A', '071.01', '001.00', l7101, {
         formula: 'round(L71 × sequestrationRate) (2 USC §901a)',
         deps: [eW('071.00')],
@@ -568,29 +572,19 @@ export function calculateFullCms2552(
       })
     }
 
-    // L74 Balance due provider / (program) = L71 - L71.01 - L71.02 - L71.03 - L72 - L73
-    const l74 = l71.minus(l7101).minus(e0('071.02')).minus(e0('071.03')).minus(e0('072.00')).minus(e0('073.00'))
+    // L74 Balance due provider / (program) = L71 - L71.01 - L71.02 - L72 - L73
+    const l74 = l71.minus(l7101).minus(e0('071.02')).minus(e0('072.00')).minus(e0('073.00'))
     putCms('E', 'A', '074.00', '001.00', l74, {
-      formula: 'L71 Amount due provider − L71.01 Sequestration − L72 Interim payments − L73 Tentative settlement',
-      deps: [eW('071.00'), eW('071.01'), ...(eHas('072.00') ? [eW('072.00')] : [])],
+      formula: 'L71 Amount due provider − L71.01 Sequestration − L71.02 − L72 Interim payments − L73 Tentative settlement',
+      deps: ['071.00', '071.01', '071.02', '072.00', '073.00'].map(eW),
     }, '', [k('E', 'A', 15, 1), k('S', 'I', 1, 2)])
     fullSettlement = canonical(l74)
 
     if (eHas('090.00') || outlierLines.length > 0) {
       putCms('E', 'A', '090.00', '001.00', outliers, { formula: 'Operating outlier amount (L2.00 + L2.03 + L2.04)', deps: outlierLines.map(eW) })
     }
-
-    // Worksheet S Part III: L1 C2 carried from E Part A L74, L200 = Σ L1..L199 per column
-    if (cms.cells('S', 'III').length > 0) {
-      putCms('S', 'III', '001.00', '002.00', l74, { formula: 'Carried from Worksheet E Part A L74', deps: [eW('074.00')] })
-      const s3Cols = [...new Set(cms.cells('S', 'III').map(([, c]) => c))]
-      const s3Lines = [...new Set(cms.cells('S', 'III').map(([l]) => l).filter((l) => l !== '200.00'))]
-      for (const col of s3Cols) {
-        const tot = sum(s3Lines.map((l) => read('S', 'III', l, col) ?? ZERO))
-        putCms('S', 'III', '200.00', col, tot, { formula: `Σ S Part III C${Number(col)} settlement lines`, deps: s3Lines.map((l) => where('S', 'III', l, col)) })
-      }
-    }
   }
+  settlementSummary(ctx)
 
   // ---- 9. Worksheet G (Balance Sheet), G-2 (Revenue & Expenses), G-3 (Statement of Revenues and Expenses)
   const gCells = cms.cells('G', '0')

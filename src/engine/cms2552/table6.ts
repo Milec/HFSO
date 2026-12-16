@@ -1,3 +1,4 @@
+import { clinicChecks, clinicTitles } from './fqhc'
 // Additional PRM-II Ch. 40 §4095 Table 6 checks (Transmittal 26).
 import type { CmsView } from '../cmsView'
 import { dec, ZERO } from '../decimal'
@@ -5,6 +6,7 @@ import type { Header } from '../types'
 import { lc, total } from './ctx'
 
 const titles = {
+  ...clinicTitles,
   '10150S': 'Use a six-character alphanumeric component number',
   '10500S': 'Check the psychiatric facility responses against provider numbers',
   '10550S': 'Check the rehabilitation facility responses against provider numbers',
@@ -74,7 +76,7 @@ export const extraCatalog = Object.entries(titles).map(([code, title]) => ({
   source: 'PRM-II Ch. 40 §4095 Table 6, T26', remediation: title,
 }))
 
-type Emit = (code: string, address: string, message: string, values: Record<string, string | null>, related: string[]) => void
+type Emit = (code: string, address: string, message: string, values: Record<string, string | null>, related?: string[]) => void
 export function additionalChecks(cms: CmsView, h: Header, live: CmsView['get'], emit: Emit) {
   const sheet = (s: string, p: string, inst = '') => (l: number, c = 1) => {
     const value = live(s, p, lc(l), lc(c), inst)
@@ -87,6 +89,7 @@ export function additionalChecks(cms: CmsView, h: Header, live: CmsView['get'], 
     emit(code, first.address, titles[code] + ' · ' + first.address, values, others.map(f => f.address))
   }
   const { fyb, fye } = h
+  clinicChecks(cms, fyb, live, emit)
   const days = (Date.parse(fye) - Date.parse(fyb)) / 86400000 + 1
   const s = sheet('S-2', 'I'), stats = sheet('S-3', 'I'), b = sheet('B', 'I'), cost = sheet('C', 'I')
   if (days <= 27 || days >= 459) fail('20450', s(20), s(20, 2))

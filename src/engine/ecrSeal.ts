@@ -3,9 +3,8 @@ import { isIsoDate } from './rulepack'
 // PRM-II Ch. 40 §4095 Table 1: "The encryption coding at the end of the ECR file, records 1, 1.01, and 1.02 are type 4
 // records … created at the point in which the ECR file has been completed and saved … to ensure the integrity of the file."
 //
-// CMS distributes the encryption routine only to approved vendors; neither its algorithm nor the Type 4 byte layout is
-// published in the PRM. The seal is therefore pluggable. The bundled provider computes a SHA-256 integrity code and is
-// labelled as not CMS-issued, so files sealed with it are for testing and review until a CMS-issued provider is installed.
+// The public Table 1 does not specify the encryption algorithm or byte layout.
+// This local SHA-256 format is for review only.
 import { sha256Hex } from './mcax'
 
 /** One generation instant shared by the ECR Type 1 header, Type 4 trailer, Print Image and Worksheet S. */

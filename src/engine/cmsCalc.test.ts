@@ -202,3 +202,43 @@ it('derives DSH from Medicaid days and SSI, including the special 35 percent fac
   const special = calc(setCell(r, v.where('S-2', 'I', '022.00', '002.00'), 'Y'))
   expect(special.derived.get(at('033.00'))).toBe('0.35')
 })
+
+it('carries Part B payments to S independently of Medicare Part A and Title XIX', () => {
+  const report = setCell(real, v.where('E', 'B', '041.00', '001.00'), '29269079')
+  const c = calc(report)
+  const at = (col: string) => c.derived.get(v.where('S', 'III', '200.00', col))
+  expect(at('002.00')).toBe('-2079345')
+  expect(at('003.00')).toBe('761108')
+  expect(at('005.00')).toBe('186178')
+})
+
+it('settles IPF, IRF, SNF and swing beds without a hospital Part A worksheet or prefilled totals', () => {
+  let r = { ...real, cells: real.cells.filter(c => c.sheet !== 'E' && c.sheet !== 'S') }
+  for (const [part, line, amount] of [
+    ['II-CMS-E30B182', '031.00', '300'], ['II-CMS-E30B182', '032.00', '120'],
+    ['III-CMS-E30C183', '032.00', '500'], ['III-CMS-E30C183', '032.02', '15'],
+    ['VI-CMS', '015.00', '200'], ['VI-CMS', '015.75', '50'],
+  ]) r = setCell(r, 'E-3/' + part + '/' + line + '/001.00', amount)
+  r = setCell(r, 'E-2/0-CMS/019.00/001.00', '80')
+  r = setCell(r, 'E-2/0-CMS/019.00/002.00', '60')
+  const out = calc(r)
+  const at = (l: string, col = '002.00') => out.derived.get(cmsView(r).where('S', 'III', l, col))
+  expect(at('002.00')).toBe('180')
+  expect(at('003.00')).toBe('485')
+  expect(at('005.00')).toBe('80')
+  expect(at('007.00')).toBe('150')
+  expect(at('200.00')).toBe('895')
+  expect(at('200.00', '003.00')).toBe('60')
+})
+
+it('keeps PARHM pass-throughs separate from the full hospital Part A balance', () => {
+  let r = setCell(real, v.where('S-2', 'I', '112.00', '001.00'), 'Y')
+  r = setCell(r, 'E/A-CMS-E00S18A/052.00/001.00', '250')
+  r = setCell(r, 'E/A-CMS-E00S18A/071.03/001.00', '100')
+  const out = calc(r)
+  const amount = out.derived.get(v.where('E', 'A', '074.01', '001.00', 'E00S18A'))
+  expect(amount).toBe('150')
+  expect(out.derived.get(v.where('S', 'III', '200.00', '002.00'))).toBe('-2079195')
+  expect(out.derived.get(v.where('E', 'A', '074.00', '001.00'))).toBe('-2079345')
+  expect(out.derived.get(v.where('S', 'III', '001.01', '002.00'))).toBe(amount)
+})

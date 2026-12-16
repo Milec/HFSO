@@ -41,7 +41,7 @@ export interface FilingPackage {
   issues: WriterIssue[]
   /** Level 1 edit findings and writer errors that make the package unfileable. */
   blockers: string[]
-  fileable: boolean
+  fileable: false
 }
 
 export function generateFilingPackage(report: CostReport, calc: CalcResult | null, findings: BlockingFinding[], opts: FilingOptions = {}): FilingPackage {
@@ -62,7 +62,7 @@ export function generateFilingPackage(report: CostReport, calc: CalcResult | nul
   issues.push(...requiredFields(body.records, report.header))
   const parsed = parseEcr(ecrText, body.name)
   for (const d of parsed.diagnostics) if (d.level === 'error') issues.push({ level: 'error', message: `Self-check row ${d.row ?? '?'}: ${d.message}` })
-  if (!provider.cmsIssued) issues.push({ level: 'info', message: `Sealed with ${provider.label}. A MAC accepts only files sealed with the CMS-issued encryption module available to approved vendors.` })
+  if (!provider.cmsIssued) issues.push({ level: 'info', message: 'Local integrity check only. No CMS-issued encryption module is configured.' })
 
   const blockers = [
     ...findings.filter((f) => f.level === 'I').map((f) => `${f.code}: ${f.message}`),
@@ -70,9 +70,8 @@ export function generateFilingPackage(report: CostReport, calc: CalcResult | nul
   ]
   if (!provider.cmsIssued) blockers.push('No CMS-issued encryption module is configured.')
   blockers.push('Draft only. Worksheet calculations, Table 6 checks and print layout are incomplete.')
-  const fileable = false
   const names = filingNames(report.header.ccn, report.header.fye, opts.letter, opts.sequence)
-  const draft = (n: string) => (fileable ? n : `DRAFT_${n}`)
+  const draft = (n: string) => `DRAFT_${n}.txt`
   return {
     ecr: { name: draft(names.ecr), text: ecrText },
     pi: { name: draft(names.pi), text: piText },
@@ -81,7 +80,7 @@ export function generateFilingPackage(report: CostReport, calc: CalcResult | nul
     records: body.records,
     issues,
     blockers,
-    fileable,
+    fileable: false,
   }
 }
 

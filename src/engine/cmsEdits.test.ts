@@ -54,8 +54,8 @@ describe('real filing CMS regulatory rules', () => {
     expect(edits(certified).filter((f) => f.level === 'I')).toEqual([])
     expect(codes(certified)).toEqual(['II:20300', 'II:20300', 'II:20300', 'II:20300', 'II:20300'])
   })
-  it('the synthetic ECR fixture reports certification, outpatient charge alignment (20000D), and balance sheet edits', () => {
-    expect(codes(fixture)).toEqual(['I:413.24-CERT', 'II:20000D', 'II:20000G'])
+  it('the synthetic ECR fixture reports certification, outpatient charge alignment (10000D), and balance sheet edits', () => {
+    expect(codes(fixture)).toEqual(['I:10000D', 'I:10000G', 'I:10100C', 'I:413.24-CERT', 'II:21100S'])
   })
 })
 
@@ -149,13 +149,13 @@ describe('CMS Table 6 acceptance edits on live + filed CMS coordinates', () => {
     const f = find(r, '20000C').find((x) => x.address === 'C/I-CMS/051.00/008.00')
     expect(f).toMatchObject({ level: 'II' })
   })
-  it('20000D Worksheet D Part V outpatient charges exceeding C/I C7 flags both C/I and D/V', () => {
+  it('10000D Worksheet D Part V outpatient charges exceeding C/I C7 flags both C/I and D/V', () => {
     const r = set(real, 'C', 'I', '050.00', '007.00', '100')
-    const f = find(r, '20000D').find((x) => x.address === 'C/I-CMS/050.00/007.00')
-    expect(f).toMatchObject({ level: 'II' })
+    const f = find(r, '10000D').find((x) => x.address === 'C/I-CMS/050.00/007.00')
+    expect(f).toMatchObject({ level: 'I' })
     expect(f?.relatedAddresses?.some((a) => a.startsWith('D/V-CMS/050.00/'))).toBe(true)
     const bySheet = summarizeBySheet(edits(r))
-    expect(bySheet.get('D/V')?.II).toBeGreaterThanOrEqual(1)
+    expect(bySheet.get('D/V')?.I).toBeGreaterThanOrEqual(1)
   })
   it('10100D Worksheet D-3 inpatient charges exceeding C/I C6 flags both C/I and D-3', () => {
     const r = set(real, 'C', 'I', '050.00', '006.00', '100')
@@ -198,18 +198,18 @@ describe('CMS Table 6 acceptance edits on live + filed CMS coordinates', () => {
     expect(find(r, '413.89-BD')).toHaveLength(1)
     expect(summarizeBySheet(edits(r)).get('E/B')?.I).toBe(1)
   })
-  it('20050G & 20100G Worksheet G-2 and G-3 edits', () => {
-    // 20050G: G-2 Part I L28 C3 ≠ C1 + C2 (on a filing with G-2/0 summary totals)
+  it('10050G & 10100G Worksheet G-2 and G-3 edits', () => {
+    // 10050G: G-2 Part I L28 C3 ≠ C1 + C2 (on a filing with G-2/0 summary totals)
     let r1 = setCell(fixture, 'G-2/0-CMS/028.00/001.00', '500000')
     r1 = setCell(r1, 'G-2/0-CMS/028.00/002.00', '300000')
     r1 = setCell(r1, 'G-2/0-CMS/028.00/003.00', '900000')
-    expect(find(r1, '20050G')).toHaveLength(1)
-    expect(summarizeBySheet(edits(r1)).get('G-2/0')?.II).toBe(1)
-    // 20100G: G-3 L29 net income = 0 live when L28 other expenses equals L26 total income
+    expect(find(r1, '10050G')).toHaveLength(1)
+    expect(summarizeBySheet(edits(r1)).get('G-2/0')?.I).toBe(1)
+    // 10100G: G-3 L29 net income = 0 live when L28 other expenses equals L26 total income
     const l26 = calc(real).derived.get(v.where('G-3', '0', '026.00', '001.00'))!
     const r2 = set(real, 'G-3', '0', '028.00', '001.00', l26)
-    expect(find(r2, '20100G')).toHaveLength(1)
-    expect(summarizeBySheet(edits(r2)).get('G-3/0')?.II).toBe(1)
+    expect(find(r2, '10100G')).toHaveLength(1)
+    expect(summarizeBySheet(edits(r2)).get('G-3/0')?.I).toBe(1)
   })
   it('20050S Worksheet S Part III L200 combined settlement (C1–C5) zero', () => {
     // S/III L200 C2 is live-derived from E/A L74 (-2079345); offset C1–C5 total to zero via L1 C5
@@ -229,13 +229,13 @@ describe('CMS Table 6 acceptance edits on live + filed CMS coordinates', () => {
     expect(v.get('A-8', '0', '010.00', '001.00')).toBeNull()
     expect(find(real, '20000A')).toHaveLength(0)
   })
-  it('20000G editing Worksheet G cash breaks balance sheet equality live and flags both L36 and L60', () => {
+  it('10000G editing Worksheet G cash breaks balance sheet equality live and flags both L36 and L60', () => {
     const r = set(real, 'G', '0', '001.00', '001.00', '7012445')
-    const f = find(r, '20000G')
+    const f = find(r, '10000G')
     expect(f).toHaveLength(1)
     expect(f[0].values.difference).toBe('1000')
     expect(findingAddresses(f[0])).toEqual(['G/0-CMS/036.00/001.00', 'G/0-CMS/060.00/001.00'])
-    expect(summarizeBySheet(edits(r)).get('G/0')?.II).toBe(1)
+    expect(summarizeBySheet(edits(r)).get('G/0')?.I).toBe(1)
   })
   it('multi-cell edits flag every applicable cell via findingAddresses', () => {
     // 20000C flags both C3 and C8
@@ -262,5 +262,26 @@ describe('CMS Table 6 acceptance edits on live + filed CMS coordinates', () => {
     for (const c of r.cells.filter((c) => c.sheet === 'A' && c.col !== '000.00' && c.part !== '0-LABEL')) r = setCell(r, `${c.sheet}/${c.part}/${c.line}/${c.col}`, undefined)
     expect(find(r, '10000A')).toHaveLength(0)
     expect(find(r, '10050B')).toHaveLength(0)
+  })
+})
+
+describe('Transmittal 26 worksheet edits', () => {
+  it.each([
+    ['12350S', 'S-3', 'I', '001.00', '008.00', '-1'],
+    ['12400S', 'S-3', 'I', '014.00', '006.00', '65000'],
+    ['12500S', 'S-3', 'I', '014.00', '013.00', '12551'],
+    ['14000S', 'S-10', 'I', '005.00', '001.00', '0'],
+    ['14007S', 'S-10', 'II', '020.00', '002.00', '629301'],
+    ['14013S', 'S-10', 'I', '024.00', '001.00', 'true'],
+    ['14016S', 'S-10', 'II', '027.00', '001.00', '736513'],
+    ['14020S', 'S-10', 'I', '026.00', '001.00', '0'],
+    ['10830E', 'E-4', '0', '006.00', '001.00', '10'],
+    ['10150G', 'G-3', '0', '002.00', '001.00', '-1'],
+    ['21100S', 'S-3', 'I', '001.00', '003.00', '1'],
+    ['21050S', 'S-3', 'I', '014.00', '010.00', '0'],
+  ])('%s flags the relevant live worksheet coordinates', (code, sheet, part, l, c, value) => {
+    const findings = find(set(real, sheet, part, l, c, value), code)
+    expect(findings[0]?.level).toBe(code.startsWith('1') ? 'I' : 'II')
+    expect(findings.flatMap(findingAddresses)).toContain(v.where(sheet, part, l, c))
   })
 })

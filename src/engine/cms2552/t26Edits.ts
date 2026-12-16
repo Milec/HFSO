@@ -8,6 +8,7 @@ import { codeOf, instFor, total } from './ctx'
 export const t26Titles = {
   '12130S': 'Report positive resident FTEs on S-3 Part I line 27 column 9 when S-2 line 56 column 1 is Y',
   '12135S': 'Set S-2 line 58 to N when S-2 line 56 column 1 is N',
+  '12160S': 'Only approved government/IHS/tribal IPF providers (CCN 4000–4499) may elect all-inclusive rate on S-2 line 115',
   '12410S': 'Zero all bad debt lines when S-2 Part II line 12 is N',
   '12411S': 'Set S-2 Part II line 12 to N when Worksheet S Part I line 4 is L or N',
   '12810S': 'Reconcile S-2 line 124 with Worksheet E-90 and E Part A line 70.76',
@@ -96,6 +97,16 @@ export function t26Checks(
   }
   if (s(56, 1).flag === 'N' && s(58, 1).flag !== null && s(58, 1).flag !== 'N') {
     fail('12135S', s(58, 1), s(56, 1))
+  }
+  if (fyb >= '2024-10-01') {
+    const ccn = (s(3, 2).value ?? '').trim()
+    const tail = ccn.length === 6 && /^\d{4}$/.test(ccn.slice(2)) ? Number(ccn.slice(2)) : -1
+    if (tail >= 4000 && tail <= 4499 && s(115, 1).flag === 'Y') {
+      const ctrl = s(21, 1).n.toNumber()
+      // Per FY 2025 IPF PPS Final Rule (42 CFR §412.404), only government/IHS/tribal IPFs (control 7–13) without a charge structure qualify.
+      const eligible = Number.isInteger(ctrl) && ctrl >= 7 && ctrl <= 13 && ['A', 'B', 'E'].includes(s(115, 2).value ?? '')
+      if (!eligible) fail('12160S', s(115, 1), s(3, 2), s(21, 1))
+    }
   }
   if (fyb >= '2025-07-01') {
     if (['L', 'N'].includes(s1(4, 1).value ?? '') && s2ii(12, 1).flag !== 'N') {

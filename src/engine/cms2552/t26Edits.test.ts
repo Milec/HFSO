@@ -41,6 +41,8 @@ it('enforces S-series, A-series, E-90, REH and H-4 Transmittal 26 edits', () => 
   }
 
   expect(check([['S-2/I', 56, 1, 'N'], ['S-2/I', 58, 1, 'Y']]).has('12135S')).toBe(true)
+  expect(check([['S-2/I', 3, 2, '314001'], ['S-2/I', 21, 1, 2], ['S-2/I', 115, 1, 'Y'], ['S-2/I', 115, 2, 'A']]).has('12160S')).toBe(true)
+  expect(check([['S-2/I', 3, 2, '314001'], ['S-2/I', 21, 1, 9], ['S-2/I', 115, 1, 'Y'], ['S-2/I', 115, 2, 'A']]).has('12160S')).toBe(false)
   expect(check([['S-2/II', 12, 1, 'N'], ['E/A', 64, 1, 25]]).has('12410S')).toBe(true)
 })
 

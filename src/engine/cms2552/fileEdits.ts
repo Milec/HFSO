@@ -14,6 +14,32 @@ const STANDARD_CC_LINES: Record<number, [number, number]> = {
 const isAgCode = (n: number) =>
   [500, 540, 550, 560, 570, 580, 1080, 1140, 1160].includes(n) || (n >= 590 && n <= 599)
 
+// PRM-II §4095 Table 5 nonstandard cost center category ranges (line category: [minLine, maxLine])
+type Category = 'GEN' | 'INP' | 'ANC' | 'OUT' | 'OTH' | 'SPC' | 'NON'
+function lineCategory(l: number): Category | null {
+  if (l >= 1 && l <= 23) return 'GEN'
+  if (l >= 30 && l <= 46) return 'INP'
+  if (l >= 50 && l <= 78) return 'ANC'
+  if (l >= 88 && l <= 93) return 'OUT'
+  if (l >= 94 && l <= 102) return 'OTH'
+  if (l >= 105 && l <= 117) return 'SPC'
+  if (l >= 190 && l <= 194) return 'NON'
+  return null
+}
+function nonstandardCodeCategory(cn: number): Category | null {
+  if ((cn >= 505 && cn <= 539) || (cn >= 550 && cn <= 599) || [1080, 1140, 1160].includes(cn) || (cn >= 1850 && cn <= 1899) || (cn >= 2300 && cn <= 2349)) return 'GEN'
+  if ([2040, 2060, 2080, 2120, 2140, 2180, 4200, 4510].includes(cn) || (cn >= 2400 && cn <= 2449)) return 'INP'
+  if ((cn >= 3020 && cn <= 3650 && cn % 100 !== 0) || (cn >= 3950 && cn <= 3999) || cn === 6250 || (cn >= 7697 && cn <= 7699)) return 'ANC'
+  if ([4040, 4050].includes(cn) || (cn >= 4950 && cn <= 4999) || (cn >= 9201 && cn <= 9210)) return 'OUT'
+  if ((cn >= 6630 && cn <= 6634) || (cn >= 6730 && cn <= 6734) || (cn >= 9850 && cn <= 9899)) return 'OTH'
+  if ((cn >= 6950 && cn <= 6999) || (cn >= 8600 && cn <= 8619)) return 'SPC'
+  if (cn >= 7950 && cn <= 7999) return 'NON'
+  return null
+}
+
+// Valid CMS-2552-10 Table 2/3 7-character worksheet indicator prefix pattern
+const VALID_WKSHT_RE = /^(?:S[0-9A-Z]|A[0678]|B[012]|C[01]|D[0-6]|E[0-59]|G[0-3]|H[0-5]|I[1-5]|J[1-4]|K[0-6]|L[01]|M[1-5]|N[1-5]|O[0-8]|U[1-5])[0-9A-Z*]{5}$/
+
 /** Table 6 checks on the serialized records, independent of the import parser's tolerance. */
 export function checkRecords(text: string, today: string): WriterIssue[] {
   const issues: WriterIssue[] = []
@@ -33,6 +59,8 @@ export function checkRecords(text: string, today: string): WriterIssue[] {
   if (dates[0] && dates[1] && dates[0] >= dates[1]) fail('10350', 1, 'FYB must precede FYE')
   const ids = new Set<string>(), codes = new Set<string>(), aLines = new Set<string>()
   const type3LineRefs: { row: number; lineKey: string }[] = []
+  const scuSubsA = new Set<number>()
+  const scuRefs: { row: number; sub: number; wksht: string }[] = []
   for (const [index, r] of rows.entries()) {
     const row = index + 1
     if (!/^[1-4]/.test(r)) fail('10000', row, 'Unknown record type')
@@ -49,6 +77,9 @@ export function checkRecords(text: string, today: string): WriterIssue[] {
     const recon = /^3B[01]0000[012]/.test(r) && /^ *\d+A$/.test(r.slice(15, 18))
     if (!num(10, 13) || !num(13, 15, true) || (!num(15, 18) && !recon) || !num(18, 20, true))
       fail('10650', row, 'Invalid worksheet coordinates')
+    if (r[0] === '3' && !VALID_WKSHT_RE.test(r.slice(1, 8))) {
+      fail('20050', row, 'Unknown Table 3 worksheet indicator ' + r.slice(1, 8), 'warning')
+    }
     const lineNum = Number(r.slice(10, 13))
     const subNum = Number(r.slice(13, 15).trim() || '0')
     const lineKey = lc(lineNum + subNum / 100)
@@ -57,6 +88,7 @@ export function checkRecords(text: string, today: string): WriterIssue[] {
       if (!/^\d{5}$/.test(code) || codes.has(code)) fail('10655', row, 'Invalid or duplicate cost center code ' + code)
       codes.add(code)
       aLines.add(lineKey)
+      if (lineNum === 35 && subNum > 0) scuSubsA.add(subNum)
       if (/^\d{5}$/.test(code)) {
         const cn = Number(code)
         const expected = subNum === 0 ? STANDARD_CC_LINES[lineNum] : undefined
@@ -71,13 +103,29 @@ export function checkRecords(text: string, today: string): WriterIssue[] {
             break
           }
         }
+        // Check 20250: nonstandard cost center codes must stay within their Table 5 category
+        const nsCat = nonstandardCodeCategory(cn)
+        const lCat = lineCategory(lineNum)
+        if (nsCat && lCat && nsCat !== lCat) {
+          fail('20250', row, `Nonstandard code ${code} (${nsCat}) cannot be placed on line ${lineNum} (${lCat})`, 'warning')
+        }
         if (isAgCode(cn) && lineNum !== 5) {
           fail('20350', row, `A&G cost center code ${code} must appear on line 5 or its subscripts`, 'warning')
         }
       }
     }
-    if (r[0] === '3' && /^(A000000|B000001|C000001)/.test(r.slice(1, 8)) && ((lineNum >= 1 && lineNum <= 117) || (lineNum >= 190 && lineNum <= 194))) {
-      type3LineRefs.push({ row, lineKey })
+    if (r[0] === '3') {
+      const w = r.slice(1, 8)
+      if (subNum > 0) {
+        if ((w === 'S300001' && lineNum === 12) ||
+          (/^(B00000[123]|B100000|C000001|D00[A-Z]181|L100001)$/.test(w) && lineNum === 35) ||
+          (/^D10[A-Z]181$/.test(w) && lineNum === 47)) {
+          scuRefs.push({ row, sub: subNum, wksht: w })
+        }
+      }
+      if (/^(A000000|B000001|C000001)/.test(w) && ((lineNum >= 1 && lineNum <= 117) || (lineNum >= 190 && lineNum <= 194))) {
+        type3LineRefs.push({ row, lineKey })
+      }
     }
     const value = r.slice(20).trim()
     if (r[0] === '3' && /^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(value)) {
@@ -92,6 +140,14 @@ export function checkRecords(text: string, today: string): WriterIssue[] {
       if (!aLines.has(ref.lineKey) && !reported.has(ref.lineKey)) {
         reported.add(ref.lineKey)
         fail('10800', ref.row, 'Missing Type 2 cost center record for line ' + ref.lineKey)
+      }
+    }
+    const reportedScu = new Set<string>()
+    for (const ref of scuRefs) {
+      const k = `${ref.wksht}:${ref.sub}`
+      if (!scuSubsA.has(ref.sub) && !reportedScu.has(k)) {
+        reportedScu.add(k)
+        fail('10750', ref.row, `Special care subscript .${String(ref.sub).padStart(2, '0')} on ${ref.wksht} missing on Worksheet A line 35`)
       }
     }
   }

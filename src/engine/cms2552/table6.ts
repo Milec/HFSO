@@ -1,12 +1,35 @@
+import { componentChecks, componentTitles } from './componentEdits'
 import { clinicChecks, clinicTitles } from './fqhc'
 // Additional PRM-II Ch. 40 §4095 Table 6 checks (Transmittal 26).
 import type { CmsView } from '../cmsView'
 import { dec, ZERO } from '../decimal'
 import type { Header } from '../types'
-import { lc, total } from './ctx'
+import { isIsoDate } from '../rulepack'
+import { instFor, lc, total } from './ctx'
 
 const titles = {
   ...clinicTitles,
+  ...componentTitles,
+  '20200S': 'DRG payments should be positive and exceed outlier payments',
+  '20350S': 'Enter a valid hospital type from Table 3B',
+  '20400S': 'Enter a valid subprovider type from Table 3B',
+  '20460S': 'Complete applicable resident FTE details',
+  '20465S': 'Reconcile current-year resident counts with E-4',
+  '20500S': 'Reconcile costs after step-down with gross charges',
+  '20525S': 'Complete the CAH EHR response',
+  '20600S': 'Confirm supporting documentation for the cost allocation method',
+  '20650S': 'Review CAH bed statistics',
+  '20700S': 'Enter a PS&R paid-through date later than the fiscal year end',
+  '21000S': 'Review hospital and facility bed and utilization statistics',
+  '21200S': 'Complete S-3 Part III wage data when excluded hours reach 5%',
+  '21300S': 'Document wages on S-3 Part II line 19',
+  '21310S': 'Report housekeeping and dietary expenses directly or under contract',
+  '21350S': 'Reconcile home health CBSA count and codes',
+  '20150A': 'Mark the applicable dialysis department on S-5',
+  '20100B': 'Review negative capital costs after step-down',
+  '20850E': 'Reconcile additional resident slots with the S-2 response',
+  '20100E': 'Review E Part A discharges against S-3 Medicare discharges',
+  '20900E': 'Dual eligible bad debt cannot exceed total bad debt on E-3',
   '10150S': 'Use a six-character alphanumeric component number',
   '10500S': 'Check the psychiatric facility responses against provider numbers',
   '10550S': 'Check the rehabilitation facility responses against provider numbers',
@@ -90,6 +113,7 @@ export function additionalChecks(cms: CmsView, h: Header, live: CmsView['get'], 
   }
   const { fyb, fye } = h
   clinicChecks(cms, fyb, live, emit)
+  componentChecks(cms, h, sheet, fail)
   const days = (Date.parse(fye) - Date.parse(fyb)) / 86400000 + 1
   const s = sheet('S-2', 'I'), stats = sheet('S-3', 'I'), b = sheet('B', 'I'), cost = sheet('C', 'I')
   if (days <= 27 || days >= 459) fail('20450', s(20), s(20, 2))
@@ -209,7 +233,11 @@ export function additionalChecks(cms: CmsView, h: Header, live: CmsView['get'], 
   ] as const) {
     for (const inst of cms.instances(name, part)) {
       const x = sheet(name, part, inst)
-      if (x(line - 2).n.gte(0) && x(line).n.gt(x(line - 2).n)) fail('20500', x(line), x(line - 2))
+      const badDebt = x(name === 'E-3' && part === 'VI' ? 8 : line - 2)
+      if (badDebt.n.gte(0) && x(line).n.gt(badDebt.n)) {
+        fail('20500', x(line), badDebt)
+        if (name === 'E-3') fail('20900E', x(line), badDebt)
+      }
     }
   }
   const g = sheet('G-3', '0'), revenue = sheet('G-2', 'I')(28, 3)
@@ -227,4 +255,88 @@ export function additionalChecks(cms: CmsView, h: Header, live: CmsView['get'], 
         if (x(line).n.gt(0) !== x(line, 2).n.gt(0)) fail('10400I', x(line), x(line, 2))
     } else if (fyb >= '2015-10-01' && !x(15, 6).n.isZero()) fail('10350I', x(15, 6))
   }
+
+  // Level 2. Review warnings use the same live values as the reject edits.
+  const validType = (f: Field) => /^(?:0?[1-79]|1[0-2])$/.test(f.value ?? '')
+  if (!validType(s(3, 4))) fail('20350S', s(3, 4))
+  const residents = new Set<number>()
+  for (const [line, col] of cms.cells('S-2', 'I')) {
+    if (+col === 2 && +line >= 4 && +line < 7 && !validType(s(+line, 4))) fail('20400S', s(+line, 4), s(+line, 2))
+    if (+line >= 64 && +line < 68) residents.add(+line)
+  }
+  for (const l of residents) if (s(l).value) {
+    const cols = [64, 66].includes(l) ? [2, 3] : [2, 3, 4, 5]
+    for (const c of cols) if (!s(l, c).value) fail('20460S', s(l, c), s(l))
+  }
+  if (s(63).flag === 'Y') {
+    if (!residents.size) fail('20460S', s(64), s(63))
+    const current = [s(66), s(66, 2), ...[...residents].filter(l => l >= 67).flatMap(l => [s(l, 3), s(l, 4)])]
+    if (fye >= '2012-06-30' && total(current.map(x => x.n)).lt(gme(6).n.plus(gme(10, 2).n)))
+      fail('20465S', s(66), gme(6), gme(10, 2))
+  }
+  if (s(115).flag === 'N') {
+    const lines = new Set([...cms.aLines, ...cms.cells('C', 'I').map(([line]) => line), ...cms.cells('B', 'I').map(([line]) => line)])
+    for (const line of lines) {
+      const l = +line
+      if (!((l >= 30 && l < 41) || (l >= 43 && l < 92) || (l >= 92.01 && l <= 92.1) ||
+        (l >= 99 && l < 100) || (l >= 101 && l < 103) || (l >= 105 && l < 118))) continue
+      if (cost(l, 6).n.plus(cost(l, 7).n).isZero() !== b(l, 26).n.isZero()) fail('20500S', b(l, 26), cost(l, 6), cost(l, 7))
+    }
+  }
+  if (fyb < '2016-10-01' && fye >= '2012-06-30' && cah && s(167).flag === 'Y' && !s(168).value) fail('20525S', s(168), s(167))
+  if (s(146).flag === 'Y') fail('20600S', s(146))
+  if (cah && !total([1, 7, 8, 9, 10, 11, 12].map(l => stats(l, 4).n)).gt(0)) fail('20650S', stats(1, 4), s(105))
+  const questionnaire = sheet('S-2', 'II')
+  for (const c of [1, 3]) {
+    const date = questionnaire(16, c + 1)
+    const iso = date.value?.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, '$3-$1-$2')
+    if (questionnaire(16, c).flag === 'Y' && (!iso || !isIsoDate(iso) || iso <= fye)) fail('20700S', date, questionnaire(16, c))
+  }
+  const facility = (start: number, end: number, col: number, exclude = -1) =>
+    total([...rows].filter(l => l >= start && l < end + 1 && l !== exclude).map(l => stats(l, col).n))
+  if (!s(3, 4).n.eq(12)) {
+    for (const c of [2, 8]) if (!stats(14, c).n.gt(0)) fail('21000S', stats(14, c))
+    if (!facility(14, 24, 2).gt(0)) fail('21000S', stats(24, 2))
+  }
+  if (!facility(1, 26, 8, 14).gt(0)) fail('21000S', stats(26, 8))
+  const wage = sheet('S-3', 'II')
+  if (s(3, 7).value === 'P') {
+    const hours = wage(1, 5).n.minus(wage(3, 5).n).minus(wage(5, 5).n).minus(wage(8, 5).n)
+    if (hours.gt(0) && wage(9, 5).n.plus(wage(10, 5).n).gte(hours.times('0.05'))) {
+      for (const c of [2, 5]) {
+        const entry = sheet('S-3', 'III')(7, c)
+        if (!entry.value) fail('21200S', entry, wage(9, 5), wage(10, 5))
+      }
+    }
+    if (s(3, 4).n.eq(1)) {
+      const pps = [e]
+      if (s(112).flag === 'Y') pps.push(sheet('E', 'A', 'E00S18A'))
+      const payments = pps.flatMap(x => (fye >= '2013-10-01' ? [x(1.01), x(1.02)] : [x(1)]))
+      const amount = total(payments.map(f => f.n))
+      if (!amount.gt(0) || amount.lte(total(pps.map(x => x(2).n)))) fail('20200S', payments[0], ...payments.slice(1), ...pps.map(x => x(2)))
+    }
+  }
+  if (total([9, 10].flatMap(l => [wage(l, 2).n, wage(l, 3).n])).gt(0) && !wage(19, 2).n.plus(wage(19, 3).n).gt(0))
+    fail('21300S', wage(19, 2), wage(19, 3))
+  if (fye >= '2026-06-30') for (const l of [32, 34]) if (wage(l, 4).n.isZero() && !wage(l + 1, 4).n.gt(0))
+    fail('21310S', wage(l + 1, 4), wage(l, 4))
+  for (const [line, col] of cms.cells('S-2', 'I')) {
+    if (+line < 12 || +line >= 13 || +col !== 1) continue
+    const id = '1234567890'[Math.round((+line - 12) * 100)]
+    if (!id) continue
+    const inst = instFor('S-4', '0', 'S4' + id + '0000')
+    const count = sheet('S-4', '0', inst)(19)
+    const codes = cms.cells('S-4', '0', inst).filter(([l, c]) => +l >= 20 && +l < 21 && +c === 1)
+    if (!count.n.gt(0) || !count.n.eq(codes.length)) fail('21350S', count, s(+line))
+  }
+  if (s(145).flag !== 'Y' && [74, 94].some(l => a(l, 7).n.gt(0)) && ![1, 2].some(c => sheet('S-5', '0')(21, c).value === 'X'))
+    fail('20150A', sheet('S-5', '0')(21), a(74, 7), a(94, 7))
+  if (!cah) {
+    const capital = sheet('B', 'II')
+    const lines = new Set([...cms.aLines, ...cms.cells('B', 'II').map(([line]) => line)])
+    const costs = [...lines].filter(l => (+l >= 30 && +l < 118) || (+l >= 190 && +l < 195)).map(l => capital(+l, 26))
+    if (total(costs.map(x => x.n)).lt(0)) fail('20100B', capital(30, 26), ...costs.filter(x => x.n.lt(0)))
+  }
+  if ((s(61).flag === 'Y') !== (e(8.01).n.gt(0) || gme(4.01).n.gt(0))) fail('20850E', s(61), e(8.01), gme(4.01))
+  if (e(40).n.gt(stats(2, 13).n.plus(stats(14, 13).n))) fail('20100E', e(40), stats(2, 13), stats(14, 13))
 }

@@ -1,4 +1,4 @@
-// Edits on real filings: the bundled CentraState report (HCRIS FY2025) is an accepted filing, so all Level I CMS
+// Edits on real filings: the bundled CentraState report (HCRIS FY2025) is an accepted filing, so the implemented Level I CMS
 // Table 6 edits pass on it (except the wet-signature officer certification), while Level II edits (such as 20300 for
 // Worksheet C Part I column 11 CCR > 100%) flag items that require review/explanation; mutating CMS inputs trips each rule.
 import { describe, expect, it } from 'vitest'
@@ -33,7 +33,7 @@ describe('CMS coordinate view', () => {
 })
 
 describe('real filing CMS regulatory rules', () => {
-  it('passes all Level I Table 6 edits (only off-file 413.24-CERT remains) and flags Level II 20300 on C/I C11 > 100%', () => {
+  it('passes the implemented Level I Table 6 checks (only off-file 413.24-CERT remains) and flags Level II 20300 on C/I C11 > 100%', () => {
     expect(edits(real).filter((f) => f.level === 'I').map((f) => f.code)).toEqual(['413.24-CERT'])
     expect(find(real, '413.24-CERT')[0].message).toMatch(/MAC received 05\/21\/2026/)
     expect(calc(real).structural).toEqual([])
@@ -55,7 +55,7 @@ describe('real filing CMS regulatory rules', () => {
     expect(codes(certified)).toEqual(['II:20300', 'II:20300', 'II:20300', 'II:20300', 'II:20300'])
   })
   it('the synthetic ECR fixture reports certification, outpatient charge alignment (10000D), and balance sheet edits', () => {
-    expect(codes(fixture)).toEqual(['I:10000D', 'I:10000G', 'I:10100C', 'I:10500S', 'I:10550S', 'I:10650S', 'I:10700S', 'I:413.24-CERT', 'II:21100S'])
+    expect(codes(fixture)).toEqual(['I:10000D', 'I:10000G', 'I:10100C', 'I:10500S', 'I:10550S', 'I:10650S', 'I:10700S', 'I:413.24-CERT', 'II:20200S', 'II:21000S', 'II:21000S', 'II:21000S', 'II:21100S'])
   })
 })
 

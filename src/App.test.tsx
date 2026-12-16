@@ -33,7 +33,7 @@ const button = (text: string | RegExp) => {
 }
 const click = async (el: Element) => act(async () => (el as HTMLElement).click())
 
-describe('HFSO workstation UI smoke test', () => {
+describe('MCR Workstation UI smoke test', () => {
   it('remembers dark mode across launches and can return to light mode', async () => {
     let root = await mount()
     const toggle = () => host.querySelector<HTMLInputElement>('header input[type="checkbox"]')!
@@ -50,13 +50,13 @@ describe('HFSO workstation UI smoke test', () => {
       expect(host.querySelector('[data-theme="light"]')).toBeTruthy()
     } finally {
       await act(async () => root.unmount())
-      localStorage.removeItem('hfso.theme')
+      localStorage.removeItem('mcrw.theme')
     }
   })
 
   it('opens the hospital sample, recalculates, navigates all views and applies FY2027', async () => {
     await mount()
-    expect(host.textContent).toContain('HFSO Cost Report Workstation')
+    expect(host.textContent).toContain('MCR Workstation')
     await click(button('Hospital (CMS-2552-10)'))
     expect(host.textContent).toContain('172,225.91')
     expect(host.textContent).toContain('Regulatory Update Available')

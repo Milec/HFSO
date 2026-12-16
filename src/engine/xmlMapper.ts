@@ -475,7 +475,7 @@ export interface Mapping {
   col: Selector | null
   value: Selector | null
   part: Selector | null
-  /** Optional explicit source-part → HFSO part mapping (e.g. "1" → "I"). */
+  /** Optional explicit source-part → workstation part mapping (e.g. "1" → "I"). */
   partMap?: Record<string, string>
 }
 
@@ -1192,7 +1192,7 @@ export function patchSourceXml(sc: SourceSidecar, report: CostReport): PatchResu
 
 // ------------------------------------------------------------------ profiles (localStorage)
 
-export const PROFILE_STORAGE_KEY = 'hfso.xmlMapper.profiles.v1'
+export const PROFILE_STORAGE_KEY = 'mcrw.xmlMapper.profiles.v1'
 export const PROFILE_VERSION = 1
 
 export interface MappingProfile {

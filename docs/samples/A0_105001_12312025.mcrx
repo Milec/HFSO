@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
-<CostReport xmlns="urn:hfso:cost-report:1" version="1">
-  <Header ccn="105001" providerName="Cypress Valley Skilled Nursing" form="CMS-2540-10" fyb="2025-01-01" fye="2025-12-31" state="CA" mac="01112" status="A0" vendor="HFSO fixture" vendorVersion="1.0" rulePack="FY2025" />
+<CostReport xmlns="urn:mcrw:cost-report:1" version="1">
+  <Header ccn="105001" providerName="Cypress Valley Skilled Nursing" form="CMS-2540-10" fyb="2025-01-01" fye="2025-12-31" state="CA" mac="01112" status="A0" vendor="MCR Workstation fixture" vendorVersion="1.0" rulePack="FY2025" />
   <Worksheet id="A" part="0">
     <Cell line="005.00" col="001.00" kind="text" role="input">Administrative and general</Cell>
     <Cell line="005.00" col="002.00" kind="decimal" role="input">180000</Cell>

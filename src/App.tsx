@@ -16,7 +16,7 @@ export default function App() {
   const { doc, view } = ws
   const [dark, setDark] = useState(() => {
     try {
-      return localStorage.getItem('hfso.theme') === 'dark'
+      return localStorage.getItem('mcrw.theme') === 'dark'
     } catch {
       return false
     }
@@ -25,7 +25,7 @@ export default function App() {
   function changeTheme(enabled: boolean) {
     setDark(enabled)
     try {
-      localStorage.setItem('hfso.theme', enabled ? 'dark' : 'light')
+      localStorage.setItem('mcrw.theme', enabled ? 'dark' : 'light')
     } catch {
       // Keep the toggle usable when browser storage is disabled.
     }
@@ -106,7 +106,7 @@ function StatusBar() {
   const ws = useWs()
   const { doc, calc, findings, pack } = ws
   if (!doc || !calc)
-    return <footer className="no-print border-t border-slate-300 bg-slate-200 px-3 py-1 text-[11px] text-slate-600">HFSO · 100% client-side — files never leave this browser.</footer>
+    return <footer className="no-print border-t border-slate-300 bg-slate-200 px-3 py-1 text-[11px] text-slate-600">MCR Workstation · 100% client-side — files never leave this browser.</footer>
   const l1 = findings.filter((f) => f.level === 'I').length
   const l2 = findings.filter((f) => f.level === 'II' && !isAcknowledged(doc.acks, pack.id, f)).length
   const gate = findings.some((f) => f.level === 'GATE')

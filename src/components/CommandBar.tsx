@@ -29,7 +29,7 @@ export function CommandBar({ dark, onDarkChange }: { dark: boolean; onDarkChange
         <div className="flex items-center gap-2 pr-2">
           <div className="flex h-7 w-7 items-center justify-center rounded bg-teal-400 text-sm font-black text-ink-900">H</div>
           <div className="leading-tight">
-            <div className="text-sm font-bold tracking-wide">HFSO</div>
+            <div className="text-sm font-bold tracking-wide">MCR Workstation</div>
             <div className="text-[9px] uppercase tracking-widest text-slate-400">Cost Report Workstation</div>
           </div>
         </div>

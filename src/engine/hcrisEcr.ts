@@ -42,7 +42,7 @@ export interface HcrisReportData {
   alpha: HcrisItem[]
 }
 
-/** CMS-2552-10 Table 1–3 revision implemented by the HFSO ECR projection. */
+/** CMS-2552-10 Table 1–3 revision implemented by the workstation ECR projection. */
 export const HCRIS_ECR_SPEC_DATE = '2025365'
 
 export const HCRIS_STATUS: Record<string, string> = { '1': 'As submitted', '2': 'Settled w/o audit', '3': 'Settled with audit', '4': 'Reopened', '5': 'Amended' }

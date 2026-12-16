@@ -1,4 +1,4 @@
-# HFSO user guide
+# MCR Workstation user guide
 
 Start with either bundled cost report. Use a separate working copy for each scenario you want to compare. Open reports and edits are kept in memory, so export your work before refreshing or closing the browser tab.
 
@@ -7,8 +7,8 @@ Select **Dark mode** in the command bar to switch themes. Your browser remembers
 ## 1. Open a report in MCRX Workbench
 
 - Under **Bundled samples**, select **Open** for **Hospital (CMS-2552-10)** or **SNF (CMS-2540-10)**. The samples are synthetic and both have a December 31, 2025 fiscal year end.
-- Use **Choose file…** or the drop zone for `.mcrx`, `.mcax`, `.xml`, and ZIP containers with one XML report or overlay. HFSO recognizes its own XML formats by root, namespace, and version. Unsupported XML that passes parsing opens in the inspection panel with an original-byte download.
-- An HFSO `.mcax` carries adjustments. Open its matching base report, then validate and stage the overlay in **Medicare Auditor**.
+- Use **Choose file…** or the drop zone for `.mcrx`, `.mcax`, `.xml`, and ZIP containers with one XML report or overlay. MCR Workstation recognizes its own XML formats by root, namespace, and version. Unsupported XML that passes parsing opens in the inspection panel with an original-byte download.
+- An MCR Workstation `.mcax` carries adjustments. Open its matching base report, then validate and stage the overlay in **Medicare Auditor**.
 - In **CSV · HCRIS · ECR fallback**, select the form and **Import portable CSV…** for a worksheet CSV with columns `sheet,part,line,col,kind,role,value`. The import uses the active report header or demo defaults, with the selected form. Review the imported header before using the results. This panel is also visible when no report is open.
 - **Real hospital (CMS-2552-10, public HCRIS)** opens a complete filed cost report: CentraState Medical Center (Freehold, NJ, CCN 310111) for January 1 – December 31, 2025. It was rebuilt from the public CMS HCRIS FY2025 release (`RPT_REC_NUM` 836258) and has 206 Type 2 and 5,302 Type 3 records. Select **Preview ECR**, then **Import into Worksheets**. The Welcome page links to it as well.
 
@@ -33,7 +33,7 @@ After editing, use source-shaped export for changes to mapped values in the orig
 
 ### CMS ECR / EC import (planned)
 
-The current fixed-width ECR option displays raw records. Download the [synthetic Hospital ECR sample](samples/sample_hospital_2552_10.ecr) to inspect it there. The planned structured import will select a layout from the file's form digit and specification date, then show the provider and reporting period, matched CMS fields, records outside the HFSO grid and any validation findings. Confirm the metadata and mapping before replacing an active report.
+The current fixed-width ECR option displays raw records. Download the [synthetic Hospital ECR sample](samples/sample_hospital_2552_10.ecr) to inspect it there. The planned structured import will select a layout from the file's form digit and specification date, then show the provider and reporting period, matched CMS fields, records outside the workstation grid and any validation findings. Confirm the metadata and mapping before replacing an active report.
 
 The sample uses CMS-2552-10 and the December 31, 2025 specification date. With the documented crosswalk and rule pack `v2025.1`, its working copy should show a Medicare settlement of **$175,168.48**. For historical CMS-2540-10, use the Chapter 41 layout and review the form-period gate. The sample has no CMS integrity trailer and is for analytical import testing. [ECR layout and fixture crosswalk](MCRX_FORMAT_SPEC.md#public-cms-ecr--ec-fixed-width-specification-prm-part-2-ch-40-4095--ch-41)
 
@@ -52,7 +52,7 @@ In the **Worksheet Navigator**, select a category heading to collapse or expand 
 2. Select **FY2026 (2025-10-01)** and choose `v2026.1` to compare it with the pinned pack. The payment-date scenario controls applicability labels. Review them separately from the report's fiscal year end.
 3. Read the live **Worksheet E L15 Δ**, **Medicaid federal share Δ (L11)**, projected cell values, and changes in edit outcomes. The preview recalculates the report on a copy using current worksheet inputs. With the untouched Hospital sample, the FY 2026 pack increases E L15 by $11,500.00. Medicaid UPL values and the separate SNF PPS sensitivity are illustrative.
 4. Choose **Apply [pack ID] & recalculate** and confirm to change the pinned pack on the working report. **Rollback to [pack ID]** restores the previous pack and payment-date scenario.
-5. Choose **Template** for a starter JSON file. Give your pack a distinct ID, then use **Upload custom JSON pack…**. HFSO validates the pack before staging it on the timeline. Review its impact and apply it separately. [Rule pack contract](REGULATIONS_AND_UPDATES.md)
+5. Choose **Template** for a starter JSON file. Give your pack a distinct ID, then use **Upload custom JSON pack…**. MCR Workstation validates the pack before staging it on the timeline. Review its impact and apply it separately. [Rule pack contract](REGULATIONS_AND_UPDATES.md)
 
 ## 4. Resolve edits and review filing readiness
 
@@ -60,7 +60,7 @@ In the **Worksheet Navigator**, select a category heading to collapse or expand 
 2. Resolve **Level I (Fatal)** findings to clear the local readiness block. The Hospital sample has a certification finding at **S Part I L1 C1**. Confirm only when the authorized certification is supported.
 3. Investigate **Level II (Warning)** findings and correct the inputs where appropriate. For a warning that remains after review, enter a reason and select **Ack**. Changes to the pack or relevant finding data can invalidate an acknowledgment. The Hospital sample also demonstrates a Worksheet G balance-sheet warning.
 4. The SNF sample triggers the **Chapter 49** gate because its FYE is on or after September 30, 2025. It remains available for historical CMS-2540-10 analysis. The prototype offers no CMS-2540-24 filing workflow.
-5. In **SaFE / MCReF Readiness**, review the local edit status and the separate checklist for exhibits, supporting workpapers, independent validation, and the MAC receipt. Use **Export validation report** or **Printable summary** to document the review. Native file validation and authenticated submission take place outside HFSO, through the approved vendor or MCReF workflow.
+5. In **MCReF Readiness**, review the local edit status and the separate checklist for exhibits, supporting workpapers, independent validation, and the MAC receipt. Use **Export validation report** or **Printable summary** to document the review. Native file validation and authenticated submission take place outside MCR Workstation, through the approved vendor or MCReF workflow.
 
 ## 5. Reconcile imports and compare audit adjustments
 
@@ -74,7 +74,7 @@ In **PS&R Crosswalk**, load the sample or choose a normalized CSV matching the [
 
 ### Medicare Auditor
 
-1. On an A0 report, turn on **Auditor Mode** in **Medicare Auditor**. HFSO captures the current report as the audit baseline. Enter a reason when making worksheet adjustments. For a sample exercise, increase the untouched Hospital report's ancillary **Other** amount at **A L60 C3** by $20,000.
+1. On an A0 report, turn on **Auditor Mode** in **Medicare Auditor**. MCR Workstation captures the current report as the audit baseline. Enter a reason when making worksheet adjustments. For a sample exercise, increase the untouched Hospital report's ancillary **Other** amount at **A L60 C3** by $20,000.
 2. Return to **Medicare Auditor** to review **Ordered adjustments**, **Input differences**, **Recalculated differences**, and the original and adjusted settlement. Use **Undo last** to reverse an edit.
 3. Select **Export .mcax** to save the ordered changes and base digest. To replay them, open the matching baseline and use **Import .mcax overlay…**. If you opened the overlay in Workbench, use **Validate & stage on active report**. A digest, metadata, or expected-value conflict blocks the entire overlay.
 4. Use **Discard adjustments** to return to the audit baseline or **Accept as working copy** to retain the adjusted values and exit Auditor Mode. Export the overlay before accepting if you need the audit trail. To save the adjusted report itself, export the workspace `.mcrx` or ZIP from Workbench.

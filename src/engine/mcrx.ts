@@ -1,4 +1,4 @@
-// HFSO v1 interchange (urn:hfso:cost-report:1) — parse, validate, round-trip export.
+// workstation v1 interchange (urn:mcrw:cost-report:1) — parse, validate, round-trip export.
 import { compareAddress, isValidAddress, keyOf, parseKey, COLUMN_RE, LINECOL_RE, PART_RE, SHEET_RE } from './address'
 import { lookupCell } from './catalog'
 import { canonical, D, isDecimalLexical } from './decimal'
@@ -8,8 +8,8 @@ import { FORMS, HEADER_KEYS, type Cell, type CostReport, type Form, type Header,
 import { childElements, decodeXmlBytes, FormatError, parseXml, serializeXml, utf8 } from './xml'
 import { extractSingleXml, isZip, LIMITS, zipSingle } from './zip'
 
-export const NS_REPORT = 'urn:hfso:cost-report:1'
-export const NS_AUDIT = 'urn:hfso:audit:1'
+export const NS_REPORT = 'urn:mcrw:cost-report:1'
+export const NS_AUDIT = 'urn:mcrw:audit:1'
 
 const KINDS: Kind[] = ['decimal', 'text', 'date', 'boolean']
 const ROLES: Role[] = ['input', 'derived']
@@ -70,12 +70,12 @@ export interface ParsedReport {
   unknownCells: string[]
 }
 
-/** Parse a DOM whose root is {urn:hfso:cost-report:1}CostReport version 1. Throws FormatError on schema errors. */
+/** Parse a DOM whose root is {urn:mcrw:cost-report:1}CostReport version 1. Throws FormatError on schema errors. */
 export function parseCostReportDom(doc: Document): ParsedReport {
   const root = doc.documentElement
   const errors: string[] = []
   const issues: Issue[] = []
-  if (root.namespaceURI !== NS_REPORT || root.localName !== 'CostReport') throw new FormatError('Root is not {urn:hfso:cost-report:1}CostReport')
+  if (root.namespaceURI !== NS_REPORT || root.localName !== 'CostReport') throw new FormatError('Root is not {urn:mcrw:cost-report:1}CostReport')
   if (root.getAttribute('version') !== '1') throw new FormatError(`Unsupported CostReport version "${root.getAttribute('version')}"`)
   const known = childElements(root).filter((e) => e.namespaceURI === NS_REPORT)
   const headers = known.filter((e) => e.localName === 'Header')

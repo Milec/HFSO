@@ -347,7 +347,7 @@ function convert(conv: Conv, rec: EcrRecord): { value: string } | { error: strin
 
 const KIND_CONV: Record<string, Conv> = { decimal: 'decimal', text: 'text', date: 'date', boolean: 'boolean' }
 
-/** Project a parsed ECR file into a proposed HFSO workspace report. Nothing is committed here. */
+/** Project a parsed ECR file into a proposed workstation workspace report. Nothing is committed here. */
 export function ecrToReport(file: EcrFile, opts: EcrImportOptions = {}): EcrImport {
   const diagnostics: EcrDiagnostic[] = []
   const h = file.header

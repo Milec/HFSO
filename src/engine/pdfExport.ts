@@ -846,7 +846,7 @@ function stampHeadersAndFooters(pages: PdfPage[], report: CostReport, pack: Rule
   const h = report.header
   const total = pages.length
   const leftHdr = `FORM ${h.form}  |  ${h.providerName}  |  CCN ${h.ccn}  |  ${h.fyb} to ${h.fye}`
-  const leftFtr = `HFSO Cost Report Workstation  -  CMS Rule Pack ${pack.id} (${pack.title})  -  Status ${h.status}`
+  const leftFtr = `MCR Workstation  -  CMS Rule Pack ${pack.id} (${pack.title})  -  Status ${h.status}`
 
   pages.forEach((page, i) => {
     if (!page.isCover) {
@@ -914,7 +914,7 @@ function buildPdfDocument(pages: PdfPage[], bookmarks: Bookmark[], meta: { title
   // 2: Info
   writeObj(
     2,
-    `<< /Title ${pdfString(meta.title)} /Subject ${pdfString(meta.subject)} /Creator (HFSO Cost Report Workstation) /Producer (HFSO PDF 1.4 Generator) /CreationDate ${pdfString(formatPdfDate(meta.created))} >>`,
+    `<< /Title ${pdfString(meta.title)} /Subject ${pdfString(meta.subject)} /Creator (MCR Workstation) /Producer (MCR Workstation PDF 1.4 Generator) /CreationDate ${pdfString(formatPdfDate(meta.created))} >>`,
   )
 
   // 3: Pages

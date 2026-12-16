@@ -1,4 +1,4 @@
-name: Deploy HFSO to GitHub Pages
+name: Deploy MCR Workstation to GitHub Pages
 
 on:
   push:

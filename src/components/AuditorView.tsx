@@ -345,7 +345,7 @@ function AuditPanel() {
           <FilePick accept=".mcax,.xml,.zip" onFile={async (f) => {
             try {
               const l = loadBytes(f.name, await readFile(f))
-              if (l.type !== 'audit') return setError(`${f.name} is not an HFSO audit overlay (${l.type}).`)
+              if (l.type !== 'audit') return setError(`${f.name} is not a workstation audit overlay (${l.type}).`)
               stage(l.text, l.dom)
             } catch (e) {
               setError((e as Error).message)

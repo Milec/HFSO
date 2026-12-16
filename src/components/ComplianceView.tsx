@@ -21,7 +21,7 @@ export function ComplianceView() {
           tabs={[
             { id: 'edits', label: `Level I / II Edit Console (${findings.length})` },
             { id: 'library', label: 'Regulatory Library' },
-            { id: 'readiness', label: 'SaFE / MCReF Readiness' },
+            { id: 'readiness', label: 'MCReF Readiness' },
           ]}
         />
         {tab === 'edits' && <EditConsole />}
@@ -280,7 +280,7 @@ function Readiness() {
           ))}
         </dl>
         <p className="mt-3 text-[11px] text-slate-500">
-          HFS SaFE and CMS MCReF are external services; this prototype prepares a local checklist and files only — it never transmits data.
+          CMS MCReF is an external service; this prototype prepares a local checklist and files only — it never transmits data.
         </p>
       </Panel>
     </div>

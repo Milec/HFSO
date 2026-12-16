@@ -10,7 +10,7 @@ export interface CellDef {
   role: Role
   label: string
   unit: Unit
-  /** Required for settlement / downstream calculation (missing → null + HFSO-1310E). */
+  /** Required for settlement / downstream calculation (missing → null). */
   required?: boolean
 }
 

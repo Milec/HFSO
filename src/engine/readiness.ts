@@ -1,4 +1,4 @@
-// SaFE / MCReF pre-filing readiness checklist — FEATURES_SPEC.md "Auditor and readiness".
+// MCReF pre-filing readiness checklist — FEATURES_SPEC.md "Auditor and readiness".
 import { profileOf } from './catalog'
 import { CH49_EFFECTIVE_FYE, type Ack, type EditFinding, isAcknowledged } from './edits'
 import type { CostReport } from './types'
@@ -48,7 +48,7 @@ export function readiness(report: CostReport, findings: EditFinding[], acks: Rec
     { id: 'mac', label: 'MAC receipt recorded', state: manual.macReceipt.trim() ? 'pass' : 'manual', detail: manual.macReceipt.trim() ? `Receipt: ${manual.macReceipt}` : 'Record the MCReF / MAC acknowledgment once filed.', manual: true },
     {
       id: 'adapter', label: 'Native filing package (vendor / CMS adapter)', state: 'unavailable',
-      detail: 'Unavailable: no verified HFS vendor or CMS ECR adapter is installed. Native submission requires approved electronic files and authenticated filing through MCReF or the vendor workflow (HFS SaFE).',
+      detail: 'Unavailable: the CMS ECR (.ECR) and Print Image (.PI) files are generated locally, but CMS vendor approval and the CMS-issued encryption module are required before a MAC accepts them. Submit through MCReF.',
     },
   ]
   return { items, locallyReady: !gate && l1.length === 0 && unacked.length === 0 }

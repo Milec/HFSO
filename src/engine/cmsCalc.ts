@@ -259,7 +259,7 @@ export function calculateFullCms2552(
     const c6k = where('A', '0', line, '006.00')
     const c7k = where('A', '0', line, '007.00')
 
-    // Mirror engine keys for lines 5, 30, 60 (where CMS C3→HFSO C4, C4→C5, C5→C6, C6→C7, C7→C8)
+    // Mirror engine keys for lines 5, 30, 60 (where CMS C3→workstation C4, C4→C5, C5→C6, C6→C7, C7→C8)
     const isModelCenter = ['005.00', '030.00', '060.00'].includes(line)
     putCms('A', '0', line, '003.00', c3, { formula: 'Salaries (C1) + Other (C2)', deps: [c1k, c2k] }, '', isModelCenter ? [k('A', '0', line, 4)] : [])
     putCms('A', '0', line, '004.00', c4, { formula: 'Σ A-6 increases − Σ A-6 decreases', deps: a6Deps.get(line) ?? [] }, '', isModelCenter ? [k('A', '0', line, 5)] : [])

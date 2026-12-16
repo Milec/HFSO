@@ -47,7 +47,7 @@ export function parsePortableCsv(text: string, header: Header): { report: CostRe
 
 // ------------------------------------------------------------------ HCRIS
 
-/** Versioned demo dictionary: HCRIS WKSHT_CD → HFSO sheet/part (CMS-2552-10 subset). */
+/** Versioned demo dictionary: HCRIS WKSHT_CD → workstation sheet/part (CMS-2552-10 subset). */
 export const HCRIS_DICTIONARY_2552_10: Record<string, { sheet: string; part: string }> = {
   S000001: { sheet: 'S', part: 'I' },
   S200001: { sheet: 'S-2', part: 'I' },

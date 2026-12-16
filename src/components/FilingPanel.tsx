@@ -121,8 +121,8 @@ export function FilingPanel() {
           <div className="space-y-1 border-t border-slate-200 pt-2">
             <div className="font-semibold text-ink-800">Verify an ECR + PI pair</div>
             <div className="flex flex-wrap gap-2">
-              <FilePick accept=".ecr,.txt,*" onFile={async (f) => setPair((p) => ({ ...p, ecr: { name: f.name, text: decode(await readFile(f)) } }))}>{pair.ecr?.name ?? 'ECR file…'}</FilePick>
-              <FilePick accept=".pi,.txt,*" onFile={async (f) => setPair((p) => ({ ...p, pi: { name: f.name, text: decode(await readFile(f)) } }))}>{pair.pi?.name ?? 'PI file…'}</FilePick>
+              <FilePick accept=".ecr,.txt,*" onFile={async (f) => { const text = decode(await readFile(f)); setPair((p) => ({ ...p, ecr: { name: f.name, text } })) }}>{pair.ecr?.name ?? 'ECR file…'}</FilePick>
+              <FilePick accept=".pi,.txt,*" onFile={async (f) => { const text = decode(await readFile(f)); setPair((p) => ({ ...p, pi: { name: f.name, text } })) }}>{pair.pi?.name ?? 'PI file…'}</FilePick>
             </div>
             {pairChecks.length > 0 && <Checks checks={pairChecks} />}
           </div>

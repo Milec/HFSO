@@ -17,16 +17,18 @@ Run the [local quick start](#quick-start) or use the URL shown by your GitHub Pa
 
 [Chapter 40, Transmittal 26, §4095](https://www.cms.gov/files/document/r26p240i.pdf#page=607) defines four record types. Level 1 edit 10000 excludes Type 5. The draft writer limits ECR records to 60 bytes. The [CMS hospital acceptability checklist](https://www.cms.gov/files/document/r13891fm.pdf#page=87) calls for an approved vendor and current specifications.
 
-The Full CMS Grid can display imported cells without having a calculation for every field. Current calculations include B/B-1 step-down allocations, C and D apportionment, GME, IME, DSH, selected capital and program settlements, Worksheet S transfers and financial statements. Other worksheet and subprovider paths remain incomplete. The regression suite checks 2,711 calculated coordinates against one FY2025 public hospital report. It does not establish accuracy across provider types or reporting periods.
+The Full CMS Grid can display imported cells without having a calculation for every field. Current calculations include B/B-1 step-down allocations, C and D apportionment, D-1 inpatient routine and observation pass-through costs, GME, IME, DSH, S-12 weighted medians, capital and program settlements, Worksheet S transfers and financial statements. The regression suite verifies 2,773 calculated coordinates across 26 worksheet parts against one FY2025 public hospital report (2,723 nonblank values matched to the penny). It does not establish accuracy across all provider types or reporting periods.
 
-**Regulations & Edits** lists the Transmittal 26 Table 6 identifiers and links to their manual pages. The index includes reserved, historical and reassigned codes. A mapping identifies a local worksheet or draft check and may cover only part of the CMS rule. Unmapped codes have no corresponding check. Passing local tests or clearing displayed findings cannot establish filing readiness.
+**Regulations & Edits** indexes all 411 Transmittal 26 Table 6 identifiers and links each code to its CMS manual page. All **400 active edits** are mapped to local worksheet or serialized-record checks (**327 Level I**, **73 Level II**); the remaining 11 entries in the index are eliminated, moved, or redesignated historical codes. Passing local tests or clearing displayed findings does not replace CMS vendor certification or official acceptance testing.
+
+**MCRX Workbench → Supporting exhibits** bundles the official CMS Excel templates and local workbook checks for **Exhibits 2A, 3A, 3B, and 3C** (including the Chapter 40 FYB ≥ 10/01/2025 22-column / insurance status 4 layout for Exhibit 3B) alongside MCReF signature and encryption readiness guidance.
 
 ## Workstation views
 
 | View | What you can do |
 | --- | --- |
 | **Worksheets** | Edit inputs from Worksheet S through Medicaid, trace bidirectional cell lineage (**Fed by** / **Feeds into**) with live grid highlighting and jump links, inspect formula provenance and drift, and undo or redo changes. |
-| **MCRX Workbench** | Open Hospital or SNF samples or a real filed hospital report, convert any hospital in the public CMS HCRIS release into an ECR file, inspect XML and metadata, import portable CSV, and export a full filled cost report PDF, workspace `.mcrx`/ZIP files, or edit reports. |
+| **MCRX Workbench** | Open Hospital or SNF samples or a real filed hospital report, convert any hospital in the public CMS HCRIS release into an ECR file, generate paired `.ECR`/`.PI` review drafts, validate supporting Exhibits 2A/3A/3B/3C, inspect XML and metadata, import portable CSV, and export a full filled cost report PDF, workspace `.mcrx`/ZIP files, or edit reports. |
 | **Dynamic Updates** | Compare bundled or custom rule packs, preview settlement and Medicaid impact, and apply or roll back a pack. |
 | **Regulations & Edits** | Browse regulatory references, resolve fatal edits, acknowledge warnings with reasons, and review gaps in Table 6 coverage. |
 | **AAI · PS&R · Auditor** | Map trial balance data, reconcile PS&R variances, and compare original and adjusted reports with MCR Workstation audit overlays. |
@@ -38,7 +40,7 @@ Use Node.js 22, as in CI. Run these commands from the repository root.
 ```sh
 npm ci             # Install locked dependencies
 npm run dev        # Start the Vite development server
-npm test           # Run the Vitest suite
+npm test           # Run the Vitest suite (341 tests across 27 suites)
 npm run build      # Type-check and build dist/
 npm run preview    # Serve the production build locally
 ```

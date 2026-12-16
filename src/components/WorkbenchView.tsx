@@ -43,7 +43,7 @@ export function WorkbenchView() {
               Choose file…
             </FilePick>
           </DropZone>
-          <Panel title="Bundled samples (docs/samples)">
+          <Panel title="Bundled hospital reports (CMS HCRIS FY2025)">
             <div className="grid grid-cols-2 gap-2">
               {SAMPLES.map((s) => (
                 <div key={s.id} className="rounded border border-slate-200 p-2">

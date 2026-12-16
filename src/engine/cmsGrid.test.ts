@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cmsCatalogFor } from '../data/cmsCatalog'
-import { sample } from '../data/samples'
-import { calc, HOSP, load, SNF } from '../test/fixtures'
+import { calc, HOSP, load, sampleText, SNF } from '../test/fixtures'
 import { k } from './address'
 import { buildCmsGrid, filterCmsGrid } from './cmsGrid'
 import { ecrToReport, parseEcr } from './ecr'
@@ -36,7 +35,7 @@ describe('full CMS grids', () => {
   })
 
   it('retains ECR source-only fields, statistical headings, and modeled values', () => {
-    const report = ecrToReport(parseEcr(sample('ecr').text), { fullGrid: true }).report!
+    const report = ecrToReport(parseEcr(sampleText('sample_hospital_2552_10.ecr')), { fullGrid: true }).report!
     const calculated = calc(report)
     const a = buildCmsGrid(hospital, layout('A', '0'), cellMap(report), calculated.derived)
     const stats = buildCmsGrid(hospital, layout('B-1', '0'), cellMap(report), calculated.derived)

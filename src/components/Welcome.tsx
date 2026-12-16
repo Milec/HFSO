@@ -5,7 +5,7 @@ import { DropZone, readFile } from './ui'
 
 export function Welcome() {
   const ws = useWs()
-  const realSamples = SAMPLES.filter((s) => s.id === 'real-hospital')
+  const realSamples = SAMPLES.filter((s) => s.kind === 'ecr')
   return (
     <div className="h-full overflow-auto p-8">
       <div className="mx-auto max-w-4xl">
@@ -17,33 +17,32 @@ export function Welcome() {
           validate Exhibits 2A–3C, and export <span className="mono">.ECR</span> / <span className="mono">.PI</span> review drafts. Nothing leaves your browser.
         </p>
 
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
           {realSamples.map((s) => (
             <button
               key={s.id}
               onClick={() => ws.openSample(s.id)}
               className="group rounded-lg border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-sky-400 hover:shadow-md"
             >
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-700">Real filed report · public CMS HCRIS data</div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-700">Real filed report · CMS HCRIS FY2025</div>
               <div className="mt-1 text-base font-semibold text-ink-800">{s.label}</div>
               <div className="mono mt-0.5 text-xs text-slate-500">{s.name}</div>
               <div className="mt-2 text-xs text-slate-600">{s.description}</div>
               <div className="mt-3 text-xs font-semibold text-sky-700 group-hover:underline">Preview ECR &amp; import →</div>
             </button>
           ))}
-          <button
-            onClick={() => ws.setView('workbench')}
-            className="group rounded-lg border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-sky-400 hover:shadow-md"
-          >
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-teal-700">Public CMS HCRIS release · client-side converter</div>
-            <div className="mt-1 text-base font-semibold text-ink-800">Convert any hospital from CMS HCRIS</div>
-            <div className="mono mt-0.5 text-xs text-slate-500">HOSP10FYyyyy.ZIP · RPT / NMRC / ALPHA CSV</div>
-            <div className="mt-2 text-xs text-slate-600">
-              Open the HCRIS → ECR converter in MCR Workbench to search and reconstruct any U.S. hospital cost report directly in your browser.
-            </div>
-            <div className="mt-3 text-xs font-semibold text-teal-700 group-hover:underline">Open HCRIS → ECR converter →</div>
-          </button>
         </div>
+
+        <button
+          onClick={() => ws.setView('workbench')}
+          className="group mt-4 flex w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-3 text-left shadow-sm transition hover:border-teal-400 hover:shadow-md"
+        >
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-teal-700">Public CMS HCRIS release · client-side converter</div>
+            <div className="mt-0.5 text-sm font-semibold text-ink-800">Convert any U.S. hospital from CMS HCRIS (HOSP10FYyyyy.ZIP)</div>
+          </div>
+          <div className="text-xs font-semibold text-teal-700 group-hover:underline">Open HCRIS → ECR converter →</div>
+        </button>
 
         <DropZone
           className="mt-6 p-8 text-center"

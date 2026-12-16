@@ -205,13 +205,8 @@ function useWorkspaceState() {
 
   const openSample = useCallback((id: string) => {
     const s = SAMPLES.find((x) => x.id === id)!
-    const existing = s.kind === 'mcrx' ? docs.find((d) => d.fileName === s.name) : undefined
-    if (existing) {
-      setActiveId(existing.id)
-      return true
-    }
     return openBytes(s.name, new TextEncoder().encode(s.text))
-  }, [docs, openBytes])
+  }, [openBytes])
 
   const closeDoc = useCallback((id: string) => {
     const d = docs.find((x) => x.id === id)

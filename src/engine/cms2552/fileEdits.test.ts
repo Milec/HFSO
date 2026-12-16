@@ -23,6 +23,8 @@ it.each([
   ['10650', header + data.replace('30', '3A')],
   ['10700', header + '2A000000   30    0  09999ADULTS & PEDIATRICS\r\n'],
   ['10800', header + '2A000000    1    0  00100CAP REL BLDG\r\n' + data],
+  ['20150', header + '2A000000   30    0  09999ADULTS & PEDIATRICS\r\n'],
+  ['20200', header + '2A000000   50    0  03000WRONG LINE\r\n'],
   ['20350', header + '2A000000   30    0  00500ADMIN & GENERAL\r\n'],
   ['11000', header.replace('2026001', '2026002')],
 ])('rejects a record violating edit %s', (code, text) => {

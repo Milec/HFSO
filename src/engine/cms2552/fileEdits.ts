@@ -62,6 +62,14 @@ export function checkRecords(text: string, today: string): WriterIssue[] {
         const expected = subNum === 0 ? STANDARD_CC_LINES[lineNum] : undefined
         if (expected && (cn < expected[0] || cn > expected[1])) {
           fail('10700', row, `Standard line ${lineNum} cannot use cost center code ${code}`)
+          fail('20150', row, `Standard cost center line ${lineNum} code ${code} modified`, 'warning')
+        }
+        // Check 20200: if code belongs to a standard line range, it must appear on that line (or its subscript)
+        for (const [stdLine, [lo, hi]] of Object.entries(STANDARD_CC_LINES)) {
+          if (cn >= lo && cn <= hi && lineNum !== Number(stdLine)) {
+            fail('20200', row, `Standard cost center code ${code} belongs on line ${stdLine}`, 'warning')
+            break
+          }
         }
         if (isAgCode(cn) && lineNum !== 5) {
           fail('20350', row, `A&G cost center code ${code} must appear on line 5 or its subscripts`, 'warning')
@@ -106,11 +114,23 @@ export function checkFields(records: FilingRecord[]): WriterIssue[] {
       }
     }
     if (r.valueType !== 'numeric') continue
+    if (r.wkshtCd === 'C000001' && ['6', '7'].includes(r.colToken) && Number(r.value) < 0) {
+      issues.push({ level: 'warning', address: r.address, message: '20000: Negative value in positive-usage field ' + r.address })
+    }
     const ucm = r.wkshtCd === 'B100000' && ['203.00', '205.00', '207.00'].includes(r.line)
     const hvbp = r.wkshtCd === 'E00A18A' && ['070.90', '101.00'].includes(r.line)
     const width = ucm ? 13 : hvbp ? 12 : 11
     if (r.value.length > width) issues.push({ level: 'error', address: r.address,
       message: '10900: ' + r.address + ' exceeds ' + width + ' positions' })
+  }
+  // 10950: Total must equal sum of its parts (verify C Part I C6 lines 30–117 vs L200)
+  const c6Parts = records.filter(r => r.type === '3' && r.wkshtCd === 'C000001' && r.colToken === '6' && Number(r.line) >= 30 && Number(r.line) < 118)
+  const c6Tot = records.find(r => r.type === '3' && r.wkshtCd === 'C000001' && r.colToken === '6' && r.line === '200.00')
+  if (c6Tot && c6Parts.length > 0) {
+    const sumParts = c6Parts.reduce((s, r) => s + Number(r.value), 0)
+    if (Math.abs(sumParts - Number(c6Tot.value)) > 1) {
+      issues.push({ level: 'error', address: c6Tot.address, message: '10950: C Part I C6 total ' + c6Tot.value + ' does not equal sum of parts ' + sumParts })
+    }
   }
   return issues
 }

@@ -3,6 +3,7 @@ import { clinicChecks, clinicTitles } from './fqhc'
 import { reimbursementChecks, reimbursementTitles } from './reimbursementEdits'
 import { sChecks, sTitles } from './sEdits'
 import { scheduleChecks, scheduleTitles } from './scheduleEdits'
+import { t26Checks, t26Titles } from './t26Edits'
 // Additional PRM-II Ch. 40 §4095 Table 6 checks (Transmittal 26).
 import type { CmsView } from '../cmsView'
 import { dec, ZERO } from '../decimal'
@@ -16,6 +17,7 @@ const titles = {
   ...reimbursementTitles,
   ...sTitles,
   ...scheduleTitles,
+  ...t26Titles,
   '20200S': 'DRG payments should be positive and exceed outlier payments',
   '20350S': 'Enter a valid hospital type from Table 3B',
   '20400S': 'Enter a valid subprovider type from Table 3B',
@@ -123,6 +125,7 @@ export function additionalChecks(cms: CmsView, h: Header, live: CmsView['get'], 
   reimbursementChecks(cms, h, sheet, fail)
   sChecks(cms, h, sheet, fail)
   scheduleChecks(cms, h, live, sheet, fail)
+  t26Checks(cms, h, sheet, fail)
   const days = (Date.parse(fye) - Date.parse(fyb)) / 86400000 + 1
   const s = sheet('S-2', 'I'), stats = sheet('S-3', 'I'), b = sheet('B', 'I'), cost = sheet('C', 'I')
   if (days <= 27 || days >= 459) fail('20450', s(20), s(20, 2))

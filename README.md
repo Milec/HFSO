@@ -8,7 +8,7 @@ Gemini designed the project orchestration, Codex researched the workflows and wr
 
 Run the [local quick start](#quick-start) or use the URL shown by your GitHub Pages deployment.
 
-- **Load a real hospital report.** On the Welcome page, select **Real hospital (CMS-2552-10, public HCRIS)** and then **Import into Worksheets**. The sample reconstructs CentraState Medical Center's FY2025 report (CCN 310111) from public CMS data. All 5,508 worksheet records map into the Full CMS Grid.
+- **Load a real hospital report.** On the Welcome page (or **MCR Workbench**), choose one of the three bundled FY2025 CMS HCRIS filings — **CentraState Medical Center** (Acute IPPS, CCN 310111), **Hocking Valley Community Hospital** (CAH, CCN 361330), or **The NeuroMedical Center Rehab** (IRF, CCN 193090) — and select **Import into Worksheets**. All filed worksheet records map into the Full CMS Grid.
 - **Convert another hospital report.** In **MCR Workbench**, open the **HCRIS → ECR converter** and drop in the CMS hospital release ZIP (`HOSPITAL-2010`) or its RPT, NMRC, and ALPHA CSV files. Select **Read report list**, choose a report, then select **Convert & preview ECR** to open it or **Download .ecr** to save it. The converter runs in your browser. [CMS Cost Reports by Fiscal Year](https://www.cms.gov/data-research/statistics-trends-and-reports/cost-reports/cost-reports-fiscal-year)
 
 ## CMS-2552-10 coverage

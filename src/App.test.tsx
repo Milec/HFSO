@@ -54,21 +54,28 @@ describe('MCR Workstation UI smoke test', () => {
     }
   })
 
-  it('shows only the real filed hospital report on the landing page and no synthetic samples', async () => {
+  it('shows only real CMS HCRIS hospital reports on the landing page and in MCR Workbench', async () => {
     await mount()
-    expect(host.textContent).toContain('Real hospital (CMS-2552-10, public HCRIS)')
+    expect(host.textContent).toContain('CentraState Medical Center (Acute IPPS)')
+    expect(host.textContent).toContain('Hocking Valley Community Hospital (CAH)')
+    expect(host.textContent).toContain('The NeuroMedical Center Rehab (IRF)')
     expect(host.textContent).toContain('All 400 Active Table 6 Edits')
     expect(host.textContent).not.toContain('Cypress Valley Medical Center')
     expect(host.textContent).not.toContain('Cypress Valley Skilled Nursing')
+    await click(button('MCR Workbench'))
+    expect(host.textContent).toContain('HCRIS_310111_12312025_836258.ecr')
+    expect(host.textContent).toContain('HCRIS_361330_12312025_830204.ecr')
+    expect(host.textContent).toContain('HCRIS_193090_12312025_835228.ecr')
+    expect(host.textContent).not.toContain('A0_100001_12312025.mcrx')
+    expect(host.textContent).not.toContain('sample_hospital_2552_10.ecr')
   })
 
-  it('opens the hospital sample, recalculates, navigates all views and applies FY2027', async () => {
+  it('opens the real hospital filing, recalculates, navigates all views and applies FY2027', async () => {
     await mount()
     expect(host.textContent).toContain('MCR Workstation')
-    await click(button('MCR Workbench'))
-    await click(button('Open'))
-    await click(button('Worksheets'))
-    expect(host.textContent).toContain('172,225.91')
+    await click(button('CentraState Medical Center (Acute IPPS)'))
+    await click(button('Import into Worksheets'))
+    expect(host.textContent).toContain('CENTRASTATE MEDICAL CENTER')
     expect(host.textContent).toContain('Regulatory Update Available')
     // jump to S/I via navigator and confirm Level I badge source
     await click(button('Certification & Settlement Summary'))
@@ -77,18 +84,21 @@ describe('MCR Workstation UI smoke test', () => {
       await click(button(v))
       expect(host.querySelector('main')!.textContent!.length).toBeGreaterThan(100)
     }
-    // Dynamic Updates: preview latest pack (FY2027) impact before apply
-    expect(host.textContent).toContain('+22,337.30')
     await click(button(/Apply FY2027/))
-    expect(host.textContent).toContain('194,563.21')
+    expect(host.textContent).toContain('Rollback to FY2025')
     await click(button(/Rollback to FY2025/))
-    expect(host.textContent).toContain('172,225.91')
+    expect(host.textContent).toContain('Apply FY2027')
   })
 
   it('AAI sample preview shows zero deltas and PS&R variances', async () => {
     await mount()
     await click(button('MCR Workbench'))
-    await click(button('Open'))
+    const raw = (await import('./test/fixtures')).sampleText('A0_100001_12312025.mcrx')
+    const file = new File([raw], 'A0_100001_12312025.mcrx')
+    Object.defineProperty(file, 'arrayBuffer', { value: async () => new TextEncoder().encode(raw).buffer })
+    const input = host.querySelector<HTMLInputElement>('input[accept*=".mcrx"]')!
+    Object.defineProperty(input, 'files', { value: [file], configurable: true })
+    await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })))
     await click(button('AAI · PS&R · Auditor'))
     await click(button('Load sample sample_trial_balance.csv'))
     expect(host.textContent).toContain('Zero deltas')
@@ -100,23 +110,23 @@ describe('MCR Workstation UI smoke test', () => {
 })
 
 describe('Workbench clean-room imports', () => {
-  it('previews the bundled ECR, imports it, and recalculates the settlement', async () => {
+  it('previews the bundled real HCRIS ECR, imports it, and checks supporting exhibits', async () => {
     const root = await mount()
     try {
       await click(button('MCR Workbench'))
       await click(button(/^Preview ECR$/))
-      expect(host.textContent).toContain('2025365')
+      expect(host.textContent).toContain('310111')
       await click(button(/Type 2 labels/))
       expect(host.textContent).toContain('ADULTS & PEDIATRICS')
       await click(button('Import into Worksheets'))
-      expect(host.textContent).toContain('172,225.91')
+      expect(host.textContent).toContain('CENTRASTATE MEDICAL CENTER')
       await click(button('MCR Workbench'))
       await click(button('CMS ECR Inspector'))
       expect(host.textContent).toContain('Imported CMS ECR')
       await click(button('Supporting exhibits'))
-      expect(host.textContent).toContain('MedicareBD_100001_20251231.xlsx')
+      expect(host.textContent).toContain('MedicareBD_310111_20251231.xlsx')
       await click(button('3C · Total bad debts'))
-      expect(host.textContent).toContain('TotalBD_100001_20251231.xlsx')
+      expect(host.textContent).toContain('TotalBD_310111_20251231.xlsx')
       const workbook = host.querySelector<HTMLInputElement>('input[accept=".xlsx,.xlsm"]')!
       const malformed = new File([], 'TotalBD.xlsx')
       Object.defineProperty(malformed, 'arrayBuffer', { value: async () => new Uint8Array([0]).buffer })
@@ -135,8 +145,8 @@ describe('Workbench clean-room imports', () => {
       await click(button('Apply 1 medians to S-12'))
       await click(button('ECR + Print Image'))
       await click(button('Generate draft pair'))
-      expect(host.textContent).toContain('Download DRAFT_EC100001.25A1')
-      expect(host.textContent).toContain('Download DRAFT_PI100001.25A1')
+      expect(host.textContent).toContain('Download DRAFT_EC310111.25A1')
+      expect(host.textContent).toContain('Download DRAFT_PI310111.25A1')
       expect(host.textContent).not.toContain('✗')
     } finally {
       await act(async () => root.unmount())

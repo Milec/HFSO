@@ -98,11 +98,15 @@ describe('CMS ECR fixed-width parser — sample_hospital_2552_10.ecr', () => {
     expect(imp.mapped.length + imp.unmapped.length).toBe(73)
   })
 
-  it('is bundled for one-click loading and detected by content', () => {
-    const s = SAMPLES.find((x) => x.kind === 'ecr')!
-    expect(s.name).toBe('sample_hospital_2552_10.ecr')
-    expect(s.text).toBe(ECR)
+  it('bundles real CMS HCRIS hospital filings for one-click loading and detects ECR by content', () => {
+    expect(SAMPLES.every((x) => x.kind === 'ecr')).toBe(true)
+    expect(SAMPLES.map((x) => x.name)).toEqual([
+      'HCRIS_310111_12312025_836258.ecr',
+      'HCRIS_361330_12312025_830204.ecr',
+      'HCRIS_193090_12312025_835228.ecr',
+    ])
     expect(looksLikeEcr(ECR)).toBe(true)
+    expect(looksLikeEcr(SAMPLES[0].text)).toBe(true)
     expect(looksLikeEcr('<?xml version="1.0"?><x/>')).toBe(false)
   })
 })

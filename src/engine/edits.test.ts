@@ -9,8 +9,8 @@ const edits = (r: CostReport, id = r.header.rulePack) => runEdits(r, calc(r, id)
 const codes = (r: CostReport, id?: string) => edits(r, id).map((f) => `${f.level}:${f.code}`).sort()
 
 describe('CMS regulation-only edit catalog', () => {
-  it('contains zero HFSO demo edit codes', () => {
-    expect(EDIT_CATALOG.some((e) => e.code.startsWith('HFSO-'))).toBe(false)
+  it('uses only CMS Table 6, CFR or chapter-gate edit codes', () => {
+    expect(EDIT_CATALOG.every((e) => /^(?:[12][0-9]{4}[A-Z]?|4[0-9]{2}\.[0-9]+-[A-Z]+|CH49-.+)$/.test(e.code))).toBe(true)
   })
   it('hospital fixture ships with officer certification (413.24-CERT) and balance sheet (20000G)', () => {
     expect(codes(load(HOSP).parsed.report)).toEqual(['I:413.24-CERT', 'II:20000G'])

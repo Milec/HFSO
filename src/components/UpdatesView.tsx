@@ -76,7 +76,7 @@ export function UpdatesView() {
             <FilePick accept=".json,application/json" onFile={async (f) => upload(await readFile(f))}>
               Upload custom JSON pack…
             </FilePick>
-            <Button variant="ghost" onClick={() => download('hfso-rule-pack-template.json', JSON.stringify({ ...BUNDLED_PACKS[BUNDLED_PACKS.length - 1], id: 'custom.FY2027', title: 'Custom CMS regulation override', published: '2026-10-01', supersedes: 'FY2027' }, null, 2), 'application/json')}>
+            <Button variant="ghost" onClick={() => download('mcrw-rule-pack-template.json', JSON.stringify({ ...BUNDLED_PACKS[BUNDLED_PACKS.length - 1], id: 'custom.FY2027', title: 'Custom CMS regulation override', published: '2026-10-01', supersedes: 'FY2027' }, null, 2), 'application/json')}>
               Template
             </Button>
           </div>

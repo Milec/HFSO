@@ -112,7 +112,7 @@ function Mapper({ source, d }: { source: XmlInput; d: Discovery }) {
         </label>
         <label className="grid gap-1">Coordinate projection
           <select className={inputClass} value={mapping.projectionMode ?? 'auto'} onChange={(e) => update({ projectionMode: e.target.value as ProjectionMode })}>
-            <option value="auto">Auto</option><option value="cms">CMS PRM</option><option value="direct">Direct HFSO</option>
+            <option value="auto">Auto</option><option value="cms">CMS PRM</option><option value="direct">Direct workstation</option>
           </select>
         </label>
       </div>

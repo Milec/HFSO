@@ -23,7 +23,7 @@ describe('MCRX parsing', () => {
       expect(l.parsed.issues.filter((i) => i.level !== 'info')).toEqual([])
     }
   })
-  it('recognizes HFSO file names case-insensitively', () => {
+  it('recognizes workstation file names case-insensitively', () => {
     expect(parseFileName('a0_100001_12312025.mcrx')).toEqual({ status: 'A0', ccn: '100001', fye: '2025-12-31', sequence: undefined })
     expect(parseFileName('F0_100001_12312025.000001.mcrx')?.sequence).toBe('000001')
     expect(parseFileName('report.mcrx')).toBeNull()
@@ -58,7 +58,7 @@ describe('MCRX parsing', () => {
     expect(() => loadBytes('s.mcrx', enc(u16))).toThrow(/conflicts/)
   })
   it('routes unknown roots to escaped inspection', () => {
-    const l = loadBytes('vendor.xml', enc('<?xml version="1.0"?><HfsReport xmlns="urn:vendor:x" version="9"><a/></HfsReport>'))
+    const l = loadBytes('vendor.xml', enc('<?xml version="1.0"?><ExternalReport xmlns="urn:vendor:x" version="9"><a/></ExternalReport>'))
     expect(l.type).toBe('unsupported')
   })
 })
@@ -74,7 +74,7 @@ describe('MCRX round-trip export', () => {
   })
   it('preserves extensions, unknown nodes, comments and unknown cells', () => {
     let t = sampleText(HOSP)
-    t = t.replace('<CostReport xmlns="urn:hfso:cost-report:1" version="1">', '<CostReport xmlns="urn:hfso:cost-report:1" xmlns:v="urn:vendor:ext" version="1">\n  <!-- vendor comment -->\n  <v:Meta build="42">keep me</v:Meta>')
+    t = t.replace('<CostReport xmlns="urn:mcrw:cost-report:1" version="1">', '<CostReport xmlns="urn:mcrw:cost-report:1" xmlns:v="urn:vendor:ext" version="1">\n  <!-- vendor comment -->\n  <v:Meta build="42">keep me</v:Meta>')
     t = t.replace('<Worksheet id="G" part="0">', '<Worksheet id="G" part="0" v:tag="x">\n    <Cell line="099.00" col="001.00" kind="decimal" role="input">7</Cell>')
     const l = loadBytes(HOSP, enc(t))
     if (l.type !== 'cost-report') throw new Error()
@@ -93,7 +93,7 @@ describe('MCRX round-trip export', () => {
   })
   it('appends new cells and keeps deleted cells with extensions as explicit nil', () => {
     let t = sampleText(HOSP)
-    t = t.replace('<CostReport xmlns="urn:hfso:cost-report:1" version="1">', '<CostReport xmlns="urn:hfso:cost-report:1" xmlns:v="urn:vendor:ext" version="1">')
+    t = t.replace('<CostReport xmlns="urn:mcrw:cost-report:1" version="1">', '<CostReport xmlns="urn:mcrw:cost-report:1" xmlns:v="urn:vendor:ext" version="1">')
     t = t.replace('<Cell line="003.00" col="001.00" kind="decimal" role="input">80000</Cell>', '<Cell line="003.00" col="001.00" kind="decimal" role="input" v:note="n">80000</Cell>')
     const l = loadBytes(HOSP, enc(t))
     if (l.type !== 'cost-report') throw new Error()

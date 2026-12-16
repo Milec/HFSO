@@ -28,7 +28,7 @@ Statutory constants across all three packs: bad debt rate `0.65` (42 CFR §413.8
 
 ## CMS Acceptance & Regulatory Edits
 
-All validation rules are sourced from CMS PRM Part 2 Chapter 40 §4095 Table 6, Chapter 41/49, and 42 CFR Parts 412, 413, and 447 (all demo `HFSO-*` rules have been removed). Findings evaluate against live recalculated CMS coordinates and map directly to their worksheet badges in the Worksheet Navigator and the **Edits on this worksheet** panel.
+All validation rules are sourced from CMS PRM Part 2 Chapter 40 §4095 Table 6, Chapter 41/49, and 42 CFR Parts 412, 413, and 447. Findings evaluate against live recalculated CMS coordinates and map directly to their worksheet badges in the Worksheet Navigator and the **Edits on this worksheet** panel.
 
 | Code | Level | Rule | Authority |
 | --- | --- | --- | --- |

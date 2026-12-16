@@ -66,7 +66,8 @@ describe('Full CMS-2552-10 live calculation on CentraState Medical Center (FY202
     expect(c2.totals.aAdjusted).toBe('388448257')
     expect(c2.totals.bAllocated).toBe('388448257')
     // B Part I L50 and L202 increase by $1,000,000
-    expect(Number(live2('B', 'I', '050.00', '026.00')) - Number(live('B', 'I', '050.00', '026.00'))).toBe(1_000_000)
+    // (+$1M direct, plus its share of A&G, which is allocated on accumulated cost per §4020)
+    expect(Number(live2('B', 'I', '050.00', '026.00')) - Number(live('B', 'I', '050.00', '026.00'))).toBeGreaterThan(1_000_000)
     // C Part I L50 cost and CCR increase, and D Part V L50 cost increases
     expect(Number(live2('C', 'I', '050.00', '009.00'))).toBeGreaterThan(Number(live('C', 'I', '050.00', '009.00')))
     expect(Number(live2('D', 'V', '050.00', '005.00'))).toBeGreaterThan(Number(live('D', 'V', '050.00', '005.00')))
@@ -140,4 +141,104 @@ describe('Full CMS-2552-10 live calculation on CentraState Medical Center (FY202
     expect(linG3L4.fedBy).toContain(v.where('G-2', 'II', '043.00', '002.00'))
     expect(linG3L4.feedsInto).toContain(v.where('G-3', '0', '005.00', '001.00'))
   })
+})
+
+it('carries the E-4 weighted cap, MA reduction and apportioned DGME into hospital settlements', () => {
+  const run = (report: typeof real) => {
+    const out = calc(report)
+    return (line: string, col = '001.00') => out.derived.get(v.where('E-4', '0', line, col))
+  }
+  const current = run(real)
+  expect(current('031.00', '003.00')).toBe('1563850')
+  expect(current('049.00')).toBe('974504')
+  expect(current('050.00')).toBe('589346')
+  const limited = setCell(real, v.where('E-4', '0', '002.00', '001.00'), '14.03')
+  const updated = run(limited)
+  expect(updated('005.00')).toBe('10')
+  expect(updated('009.00', '003.00')).toBe('10')
+  expect(Number(updated('049.00'))).toBeLessThan(974504)
+  const result = calc(limited)
+  expect(result.derived.get(v.where('E', 'A', '052.00', '001.00'))).toBe(updated('049.00'))
+  expect(result.derived.get(v.where('E', 'B', '028.00', '001.00'))).toBe(updated('050.00'))
+})
+
+it('keeps Title XIX charges separate and transfers D-3 to the matching capital and pass-through instances', () => {
+  const changed = setCell(real, v.where('D-3', '0', '050.00', '002.00', 'D30A190'), '500000')
+  const out = calc(changed)
+  const d = (p: string, col: string, inst = '') => out.derived.get(v.where('D', p, '050.00', col, inst))
+  expect(d('II', '004.00')).toBe('13262948')
+  expect(d('II', '004.00', 'D00A192')).toBe('500000')
+  expect(d('II', '005.00', 'D00A192')).toBe('12476')
+  expect(d('IV', '010.00', 'D00A194')).toBe('500000')
+})
+
+it('calculates subscripted PPS outpatient charges and cost totals separately', () => {
+  const changed = setCell(real, 'D/V-CMS/050.00/002.01', '1000000')
+  const out = calc(changed)
+  expect(out.derived.get('D/V-CMS/050.00/005.01')).toBe('197897')
+  expect(out.derived.get('D/V-CMS/200.00/005.01')).toBe('197897')
+  expect(out.derived.get('D/V-CMS/200.00/005.00')).toBe('46129657')
+})
+
+it('recalculates IME when the resident cap falls and adds allowable section 422 slots separately', () => {
+  const capped = setCell(real, v.where('E', 'A', '006.00', '001.00'), '14.03')
+  const c = calc(capped)
+  const adjusted = calc(setCell(capped, v.where('E', 'A', '023.00', '001.00'), '1'))
+  const at = (l: string) => v.where('E', 'A', l, '001.00')
+  expect(c.derived.get(at('009.00'))).toBe('10')
+  expect(c.derived.get(at('018.00'))).toBe('16.01')
+  expect(adjusted.derived.get(at('025.00'))).toBe('1')
+  expect(Number(adjusted.derived.get(at('029.00')))).toBeGreaterThan(Number(c.derived.get(at('029.00'))))
+})
+
+it('derives DSH from Medicaid days and SSI, including the special 35 percent factor', () => {
+  let r = setCell(real, v.where('S-2', 'I', '022.00', '001.00'), 'Y')
+  r = setCell(r, v.where('E', 'A', '030.00', '001.00'), '0.1064')
+  const at = (l: string) => v.where('E', 'A', l, '001.00')
+  const c = calc(r)
+  expect(c.derived.get(at('032.00'))).toBe('0.202')
+  expect(c.derived.get(at('033.00'))).toBe('0.0588')
+  expect(c.derived.get(at('034.00'))).toBe(String(Math.round(58405419 * 0.0588 * 0.25)))
+  const special = calc(setCell(r, v.where('S-2', 'I', '022.00', '002.00'), 'Y'))
+  expect(special.derived.get(at('033.00'))).toBe('0.35')
+})
+
+it('carries Part B payments to S independently of Medicare Part A and Title XIX', () => {
+  const report = setCell(real, v.where('E', 'B', '041.00', '001.00'), '29269079')
+  const c = calc(report)
+  const at = (col: string) => c.derived.get(v.where('S', 'III', '200.00', col))
+  expect(at('002.00')).toBe('-2079345')
+  expect(at('003.00')).toBe('761108')
+  expect(at('005.00')).toBe('186178')
+})
+
+it('settles IPF, IRF, SNF and swing beds without a hospital Part A worksheet or prefilled totals', () => {
+  let r = { ...real, cells: real.cells.filter(c => c.sheet !== 'E' && c.sheet !== 'S') }
+  for (const [part, line, amount] of [
+    ['II-CMS-E30B182', '031.00', '300'], ['II-CMS-E30B182', '032.00', '120'],
+    ['III-CMS-E30C183', '032.00', '500'], ['III-CMS-E30C183', '032.02', '15'],
+    ['VI-CMS', '015.00', '200'], ['VI-CMS', '015.75', '50'],
+  ]) r = setCell(r, 'E-3/' + part + '/' + line + '/001.00', amount)
+  r = setCell(r, 'E-2/0-CMS/019.00/001.00', '80')
+  r = setCell(r, 'E-2/0-CMS/019.00/002.00', '60')
+  const out = calc(r)
+  const at = (l: string, col = '002.00') => out.derived.get(cmsView(r).where('S', 'III', l, col))
+  expect(at('002.00')).toBe('180')
+  expect(at('003.00')).toBe('485')
+  expect(at('005.00')).toBe('80')
+  expect(at('007.00')).toBe('150')
+  expect(at('200.00')).toBe('895')
+  expect(at('200.00', '003.00')).toBe('60')
+})
+
+it('keeps PARHM pass-throughs separate from the full hospital Part A balance', () => {
+  let r = setCell(real, v.where('S-2', 'I', '112.00', '001.00'), 'Y')
+  r = setCell(r, 'E/A-CMS-E00S18A/052.00/001.00', '250')
+  r = setCell(r, 'E/A-CMS-E00S18A/071.03/001.00', '100')
+  const out = calc(r)
+  const amount = out.derived.get(v.where('E', 'A', '074.01', '001.00', 'E00S18A'))
+  expect(amount).toBe('150')
+  expect(out.derived.get(v.where('S', 'III', '200.00', '002.00'))).toBe('-2079195')
+  expect(out.derived.get(v.where('E', 'A', '074.00', '001.00'))).toBe('-2079345')
+  expect(out.derived.get(v.where('S', 'III', '001.01', '002.00'))).toBe(amount)
 })

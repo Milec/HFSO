@@ -1,8 +1,8 @@
 {
-  "name": "hfso",
+  "name": "mcr-workstation",
   "private": true,
   "version": "0.2.0",
-  "description": "HFSO — client-side Medicare & Medicaid cost report workstation (HFS mirror prototype)",
+  "description": "MCR Workstation — client-side Medicare & Medicaid cost report workstation built on the CMS PRM-II specifications",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -17,7 +17,8 @@
     "decimal.js": "^10.6.0",
     "fflate": "^0.8.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "saxes": "^6.0.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

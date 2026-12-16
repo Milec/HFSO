@@ -2,6 +2,7 @@ import { ECR_PROJECTIONS, matchesProjection, type Conv, type ProjectionRule } fr
 export { ECR_PROJECTIONS, matchesProjection, PROJECTION_2552_10_2025365 } from './ecrProjection'
 export type { Conv, ProjectionRule } from './ecrProjection'
 import { cmsEngineKey } from './cmsGrid'
+import { ECR_SPEC_DATES_2552_10 } from './ecrWriter'
 import { cmsColumn, cmsSourcePart, cmsWorksheetForCode } from '../data/cmsCatalog'
 // CMS ECR / EC fixed-width parser — docs/MCRX_FORMAT_SPEC.md "Public CMS ECR / EC Fixed-Width Specification
 // (PRM Part 2 Ch. 40 §4095 & Ch. 41)". Clean-room implementation from the public record layouts:
@@ -87,7 +88,7 @@ export interface EcrFile {
 
 export const ECR_FORM_DIGITS: Record<string, Form> = { '1': 'CMS-2552-10', '3': 'CMS-2540-10' }
 /** Specification dates whose Table 1–3 layout this adapter implements. */
-export const SUPPORTED_SPEC_DATES: Record<Form, string[]> = { 'CMS-2552-10': ['2025365'], 'CMS-2540-10': ['2021090'] }
+export const SUPPORTED_SPEC_DATES: Record<Form, string[]> = { 'CMS-2552-10': [...ECR_SPEC_DATES_2552_10], 'CMS-2540-10': ['2021090'] }
 
 export const srcKey = (r: Pick<EcrRecord, 'wkshtCd' | 'line' | 'colKey'>) => `${r.wkshtCd} L${r.line} C${r.colKey}`
 
@@ -347,7 +348,7 @@ function convert(conv: Conv, rec: EcrRecord): { value: string } | { error: strin
 
 const KIND_CONV: Record<string, Conv> = { decimal: 'decimal', text: 'text', date: 'date', boolean: 'boolean' }
 
-/** Project a parsed ECR file into a proposed HFSO workspace report. Nothing is committed here. */
+/** Project a parsed ECR file into a proposed workstation workspace report. Nothing is committed here. */
 export function ecrToReport(file: EcrFile, opts: EcrImportOptions = {}): EcrImport {
   const diagnostics: EcrDiagnostic[] = []
   const h = file.header
@@ -455,7 +456,8 @@ export function ecrToReport(file: EcrFile, opts: EcrImportOptions = {}): EcrImpo
       const conv = kind && convert(KIND_CONV[kind], rec)
       const value = conv && 'value' in conv ? conv.value : rec.value
       const cell: Cell = { sheet: layout.sheet, part, line: rec.line, col, value,
-        kind: conv && 'value' in conv ? kind! : rec.valueType === 'numeric' && isDecimalLexical(value) ? 'decimal' : 'text', role: 'input' }
+        kind: conv && 'value' in conv ? kind! : rec.valueType === 'numeric' && isDecimalLexical(value) ? 'decimal' : 'text', role: 'input',
+        ...(label && rec.costCenterCode ? { costCenterCode: rec.costCenterCode } : {}) }
       cells.set(key, cell)
       return cell
     }

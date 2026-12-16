@@ -129,7 +129,7 @@ export function applyAai(report: CostReport, preview: AaiPreview): CostReport {
 }
 
 export function aaiMappingStorageKey(form: Form, ccn: string): string {
-  return `hfso.aai.mapping.${form}.${ccn}`
+  return `mcrw.aai.mapping.${form}.${ccn}`
 }
 
 // ------------------------------------------------------------------ PS&R

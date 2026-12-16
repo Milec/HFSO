@@ -1,3 +1,5 @@
+import { ExhibitsPanel } from './ExhibitsPanel'
+import { S12Panel } from './S12Panel'
 import { useMemo, useState, type ReactNode } from 'react'
 import { detectDrift, withDerived } from '../engine/calc'
 import { parsePortableCsv } from '../engine/fallback'
@@ -8,7 +10,8 @@ import { cloneReport, setHeader } from '../engine/report'
 import { FORMS, type Form, type Header } from '../engine/types'
 import { SAMPLES } from '../data/samples'
 import { useWs } from '../state/workspace'
-import { exportCostReportPdf, exportEdits, exportMcrx, exportOriginal, exportPatchedXml, exportPortable } from './exports'
+import { exportCostReportPdf, exportEcr, exportEdits, exportOriginal, exportPortable } from './exports'
+import { FilingPanel } from './FilingPanel'
 import { EcrPanel } from './EcrPanel'
 import { HcrisConverterPanel, isHcrisFile, sourceFromFiles } from './HcrisConverterPanel'
 import { XmlMapperPanel } from './XmlMapperPanel'
@@ -17,7 +20,7 @@ import { Button, cx, download, DropZone, Empty, FilePick, Panel, Tabs, Td, Th, r
 export function WorkbenchView() {
   const ws = useWs()
   const { doc, calc, inspection } = ws
-  const [tab, setTab] = useState<'meta' | 'xml' | 'drift' | 'fallback'>('meta')
+  const [tab, setTab] = useState<'meta' | 'exhibits' | 's12' | 'filing' | 'xml' | 'drift' | 'fallback'>('meta')
   const [hcris, setHcris] = useState<HcrisSource | null>(null)
 
   const onFiles = async (files: File[]) => {
@@ -85,12 +88,16 @@ export function WorkbenchView() {
               onChange={setTab}
               tabs={[
                 { id: 'meta', label: 'Metadata & Export' },
+                ...(doc.report.header.form === 'CMS-2552-10' ? [{ id: 'filing' as const, label: 'ECR + Print Image' }, { id: 'exhibits' as const, label: 'Supporting exhibits' }, { id: 's12' as const, label: 'S-12 charges' }] : []),
                 { id: 'xml', label: doc.source?.kind === 'ecr' ? 'CMS ECR Inspector' : 'Raw XML Inspector' },
                 { id: 'drift', label: `Drift detection (${detectDrift(doc.report, calc!).length})` },
                 { id: 'fallback', label: 'CSV · HCRIS · ECR fallback' },
               ]}
             />
             {tab === 'meta' && <MetaPanel key={doc.id} />}
+            {tab === 'exhibits' && doc.report.header.form === 'CMS-2552-10' && <ExhibitsPanel key={doc.id + baseDigest(doc.report)} />}
+            {tab === 's12' && doc.report.header.form === 'CMS-2552-10' && <S12Panel key={doc.id} />}
+            {tab === 'filing' && doc.report.header.form === 'CMS-2552-10' && <FilingPanel key={doc.id + baseDigest(doc.report)} />}
             {tab === 'xml' && (doc.source?.kind === 'ecr'
               ? <Panel title="Imported CMS ECR"><EcrPanel key={doc.id} source={doc.source.inspection} readOnly raw={<XmlViewer text={doc.original.text} />} /></Panel>
               : <XmlPanel key={doc.id} />)}
@@ -108,7 +115,6 @@ function MetaPanel() {
   const ws = useWs()
   const doc = ws.doc!
   const h = doc.report.header
-  const [patchErrors, setPatchErrors] = useState<string[]>([])
   const digest = useMemo(() => baseDigest(doc.report), [doc.report])
   const fields: [keyof Header, string][] = [
     ['providerName', 'Provider name'], ['ccn', 'CCN'], ['form', 'Form'], ['fyb', 'FYB'], ['fye', 'FYE'], ['mac', 'MAC'], ['state', 'State'],
@@ -176,9 +182,14 @@ function MetaPanel() {
             >
               Export Full Cost Report PDF
             </Button>
-            <Button onClick={() => exportMcrx(doc, ws.calc!)}>Export workspace .mcrx</Button>
-            <Button onClick={() => exportMcrx(doc, ws.calc!, true)}>Export as ZIP</Button>
-            {doc.source?.kind === 'xml-mapper' && <Button onClick={() => setPatchErrors(exportPatchedXml(doc))}>Export patched XML (.mcrx)</Button>}
+            <Button
+              onClick={() => {
+                const pkg = exportEcr(doc, ws.calc!, ws.findings)
+                ws.toast('ok', `Exported ECR review draft ${pkg.ecr.name} (${pkg.records.length} records).`)
+              }}
+            >
+              Export ECR (.ecr)
+            </Button>
             <Button onClick={() => exportOriginal(doc)} disabled={!doc.original.bytes.length}>Original bytes</Button>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -187,11 +198,8 @@ function MetaPanel() {
             <Button onClick={() => exportEdits(doc, ws.findings, 'json')}>Edit report JSON</Button>
           </div>
           <p className="text-[11px] text-slate-500">
-            {doc.source?.kind === 'xml-mapper'
-              ? 'Patched XML writes edits to mapped values in the original structure. Workspace export includes the current worksheet calculation and header.'
-              : 'Workspace export includes the current calculation and report status.'}
+            ECR export writes the current recalculated worksheet values in CMS fixed-width Type 1–4 draft format.
           </p>
-          {patchErrors.length > 0 && <ul role="alert" className="text-red-800">{patchErrors.map((error) => <li key={error}>{error}</li>)}</ul>}
           <div className="border-t border-slate-200 pt-2">
             {h.status === 'A0' ? (
               <Button variant="accent" onClick={snapshot}>Create F0 filing snapshot…</Button>
@@ -319,7 +327,7 @@ function FallbackPanel() {
   const [errors, setErrors] = useState<string[]>([])
   const meta: Header = doc
     ? { ...doc.report.header, form }
-    : { ccn: '100001', form, fyb: '2025-01-01', fye: '2025-12-31', mac: '01112', vendor: 'HFSO portable CSV', vendorVersion: '1.0', status: 'A0', providerName: 'Imported provider', state: 'CA', rulePack: 'FY2025' }
+    : { ccn: '100001', form, fyb: '2025-01-01', fye: '2025-12-31', mac: '01112', vendor: 'Portable CSV', vendorVersion: '1.0', status: 'A0', providerName: 'Imported provider', state: 'CA', rulePack: 'FY2025' }
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <Panel title="Portable CSV (sheet,part,line,col,kind,role,value)">

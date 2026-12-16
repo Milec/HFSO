@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { isAcknowledged } from '../engine/edits'
 import { useWs, type ViewId } from '../state/workspace'
-import { exportCostReportPdf, exportEdits, exportMcax, exportMcrx } from './exports'
+import { exportCostReportPdf, exportEcr, exportEdits, exportMcax } from './exports'
 import { Button, cx, readFile } from './ui'
 
 const VIEWS: { id: ViewId; label: string; hint: string }[] = [
   { id: 'worksheets', label: 'Worksheets', hint: 'Cost report worksheets S through Medicaid' },
-  { id: 'workbench', label: 'MCRX Workbench', hint: 'File workbench & XML inspector' },
+  { id: 'workbench', label: 'MCR Workbench', hint: 'File workbench & ECR inspector' },
   { id: 'updates', label: 'Dynamic Updates', hint: 'Rule pack releases, diff & impact' },
   { id: 'compliance', label: 'Regulations & Edits', hint: 'Library, Level I/II edits, readiness' },
   { id: 'auditor', label: 'AAI · PS&R · Auditor', hint: 'Imports, reconciliation and audit adjustments' },
@@ -29,7 +29,7 @@ export function CommandBar({ dark, onDarkChange }: { dark: boolean; onDarkChange
         <div className="flex items-center gap-2 pr-2">
           <div className="flex h-7 w-7 items-center justify-center rounded bg-teal-400 text-sm font-black text-ink-900">H</div>
           <div className="leading-tight">
-            <div className="text-sm font-bold tracking-wide">HFSO</div>
+            <div className="text-sm font-bold tracking-wide">MCR Workstation</div>
             <div className="text-[9px] uppercase tracking-widest text-slate-400">Cost Report Workstation</div>
           </div>
         </div>
@@ -94,8 +94,10 @@ export function CommandBar({ dark, onDarkChange }: { dark: boolean; onDarkChange
                     const res = exportCostReportPdf(doc, ws.calc!, pack, findings, ws.originalCalc)
                     ws.toast('ok', `Exported filled cost report PDF (${res.pageCount} pages, ${res.scheduleCount} schedules).`)
                   }],
-                  ['Workspace .mcrx (recalculated)', () => exportMcrx(doc, ws.calc!)],
-                  ['Workspace .mcrx as ZIP', () => exportMcrx(doc, ws.calc!, true)],
+                  ['Export ECR (.ecr)', () => {
+                    const pkg = exportEcr(doc, ws.calc!, findings)
+                    ws.toast('ok', `Exported ECR review draft ${pkg.ecr.name} (${pkg.records.length} records).`)
+                  }],
                   ...(doc.audit ? [['Audit overlay .mcax', () => exportMcax(doc)] as const] : []),
                   ['Edit report (CSV)', () => exportEdits(doc, findings, 'csv')],
                   ['Edit report (JSON)', () => exportEdits(doc, findings, 'json')],

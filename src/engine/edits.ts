@@ -1,3 +1,4 @@
+import { additionalChecks, extraCatalog } from './cms2552/table6'
 // CMS Level I / Level II acceptance & regulatory edits.
 // Every rule is sourced from CMS PRM Part 2 Chapter 40 §4095 Table 6, Chapter 41/49, or 42 CFR Parts 412, 413, 447.
 import { k } from './address'
@@ -29,6 +30,7 @@ export function findingAddresses(f: Pick<EditFinding, 'address' | 'relatedAddres
 }
 
 export const EDIT_CATALOG: { code: string; level: EditLevel; title: string; source: string; remediation: string }[] = [
+  ...extraCatalog,
   // CMS PRM Part 2, Chapter 40 §4095 Table 6 — Level I Edits
   { code: '10000S', level: 'I', title: 'S-2/I L1–L2 street address, city, state, and ZIP present', source: 'PRM2 Ch. 40 §4095 Table 6 (H20, T25)', remediation: 'Enter complete hospital street address, city, two-letter state, and ZIP code on Worksheet S-2 Part I lines 1–2.' },
   { code: '10025S', level: 'I', title: 'S-2/I L3–19 C3 CBSA five alphanumeric characters', source: 'PRM2 Ch. 40 §4095 Table 6 (H20, T25)', remediation: 'Enter the five-character CBSA code from the applicable CMS geographic wage index table.' },
@@ -50,7 +52,7 @@ export const EDIT_CATALOG: { code: string; level: EditLevel; title: string; sour
   { code: '10100B', level: 'I', title: 'Worksheet B-1 allocated pool has positive total statistic', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Enter positive allocation statistics for each general service pool with positive cost on Worksheet B-1.' },
   { code: '10000C', level: 'I', title: 'Worksheet C Part I amounts non-negative', source: 'PRM2 Ch. 40 §4095 Table 6 (H20 §4023)', remediation: 'Reconcile negative costs or gross charges on Worksheet C Part I.' },
   { code: '10100D', level: 'I', title: 'Worksheet C Part I C6 inpatient charges ≥ Worksheet D-3 C2', source: 'PRM2 Ch. 40 §4095 Table 6 (H20 §4025)', remediation: 'Reconcile inpatient ancillary charges on Worksheet D-3 column 2 against total inpatient charges on Worksheet C Part I column 6.' },
-  { code: '10100E', level: 'I', title: 'Worksheet E Part A L40 C1 ≤ Worksheet S-3 Part I C13 (L2 + L14)', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Reconcile Title XVIII discharges on Worksheet E Part A line 40 column 1 against Worksheet S-3 Part I column 13 (lines 2 + 14).' },
+  { code: '10100E', level: 'I', title: 'Worksheet E Part A L40 C1 ≤ Worksheet S-3 Part I C15 L14', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Reconcile Title XVIII discharges on Worksheet E Part A line 40 column 1 against Worksheet S-3 Part I column 15 line 14.' },
   // CMS PRM Part 2, Chapter 40 §4095 Table 6 — Level II Edits
   { code: '20000S', level: 'II', title: 'Worksheet S Part III L200 Title XVIII settlement non-zero', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Verify Title XVIII Part A/B settlement balances carried to Worksheet S Part III line 200.' },
   { code: '20050S', level: 'II', title: 'Worksheet S Part III L200 combined settlement (C1–C5) non-zero', source: 'PRM2 Ch. 40 §4095 Table 6 (H20)', remediation: 'Verify Title V, XVIII, and XIX settlement balances carried to Worksheet S Part III line 200 columns 1–5.' },
@@ -231,6 +233,7 @@ export function runEdits(report: CostReport, calc: CalcResult, pack: RulePack): 
     // Full CMS-2552-10 Chapter 40 §4095 Table 6 edits (evaluated on live + filed CMS coordinates)
     cmsTable6Edits(cms, report, raw, liveCms, abbreviated, emit)
     if (!abbreviated) cmsWorksheetAEdits(cms, liveCms, emit)
+    if (!abbreviated) additionalChecks(cms, report.header, liveCms, emit)
   }
 
   // ---- Worksheet E statutory checks (42 CFR §§413.89, 412.105, 412.106)
@@ -279,13 +282,14 @@ export function runEdits(report: CostReport, calc: CalcResult, pack: RulePack): 
   // ---- Worksheet G balance sheet equality (Table 6 20000G)
   if (H && cms.present && !abbreviated) {
     const gCells = cms.cells('G', '0')
+    const governmental = Number(cms.get('S-2', 'I', '021.00', '001.00')) >= 7
     if (gCells.some(([l]) => Number(l) >= 11)) {
       const gCols = [...new Set(gCells.map(([, c]) => c))]
-      for (const col of gCols) {
+      for (const col of governmental ? [] : gCols) {
         const assets = dec(liveCms('G', '0', '036.00', col))
         const liabEq = dec(liveCms('G', '0', '060.00', col))
         if (assets !== null && liabEq !== null && assets.minus(liabEq).abs().gt(ROUNDING)) {
-          emit('20000G', cms.where('G', '0', '036.00', col),
+          emit(report.header.fye >= '2020-10-31' ? '10000G' : '20000G', cms.where('G', '0', '036.00', col),
             `Worksheet G C${Number(col)} total assets (${canonical(assets)}) ≠ total liabilities & fund balances (${canonical(liabEq)}), diff ${canonical(assets.minus(liabEq))}`,
             { assets: canonical(assets), liabilitiesAndFundBalances: canonical(liabEq), difference: canonical(assets.minus(liabEq)) },
             [cms.where('G', '0', '060.00', col)])
@@ -644,7 +648,7 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
   const dvOutpatient = new Map<string, { sum: Dec; cells: string[] }>()
   for (const inst of cms.instances('D', 'V')) {
     for (const [line, col] of cms.cells('D', 'V', inst)) {
-      if (line >= '200.00' || !['002.00', '003.00', '004.00'].includes(col)) continue
+      if (line >= '200.00' || !(Number(col) >= 2 && Number(col) < 5)) continue
       const v = num(liveCms('D', 'V', line, col, inst))
       if (v && !v.isZero()) {
         const cur = dvOutpatient.get(line) ?? { sum: new D(0), cells: [] }
@@ -658,36 +662,35 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
     const { sum: dvSum, cells: dvCells } = dvOutpatient.get(line)!
     const c7 = num(liveCms('C', 'I', line, '007.00')) ?? new D(0)
     if (dvSum.gt(c7.plus(ROUNDING))) {
-      emit('20000D', cms.where('C', 'I', line, '007.00'),
+      emit(report.header.fye >= '2017-09-30' ? '10000D' : '20000D', cms.where('C', 'I', line, '007.00'),
         `C/I line ${Number(line)} outpatient charges C7 (${canonical(c7)}) are less than Worksheet D Part V C2–C4 (${canonical(dvSum)})`,
         { c7: canonical(c7), dPartV: canonical(dvSum) },
         dvCells)
     }
   }
 
-  // 10100E: Worksheet E Part A L40 C1 <= S-3 Part I C13 (L2 + L14) (flagging both E/A and S-3/I)
+  // 10100E: Worksheet E Part A L40 C1 <= S-3 Part I C15 L14 (flagging both E/A and S-3/I)
   const eL40 = num(liveCms('E', 'A', '040.00', '001.00'))
   if (eL40 !== null) {
-    const s3L2 = num(liveCms('S-3', 'I', '002.00', '013.00')) ?? new D(0)
-    const s3L14 = num(liveCms('S-3', 'I', '014.00', '013.00')) ?? new D(0)
-    const maxDischarges = s3L2.plus(s3L14)
+    const maxDischarges = num(liveCms('S-3', 'I', '014.00', '015.00')) ?? new D(0)
     if (eL40.gt(maxDischarges)) {
       emit('10100E', cms.where('E', 'A', '040.00', '001.00'),
-        `E/A line 40 column 1 (${canonical(eL40)}) exceeds S-3/I C13 lines 2 + 14 (${canonical(maxDischarges)})`,
+        `E/A line 40 column 1 (${canonical(eL40)}) exceeds S-3/I C15 line 14 (${canonical(maxDischarges)})`,
         { eL40: canonical(eL40), s3Discharges: canonical(maxDischarges) },
-        [cms.where('S-3', 'I', '002.00', '013.00'), cms.where('S-3', 'I', '014.00', '013.00')])
+        [cms.where('S-3', 'I', '014.00', '015.00')])
     }
   }
 
   // 20050G: Worksheet G-2 Part I L28 C3 equals C1 + C2 within $1
+  const government = Number(cms.get('S-2', 'I', '021.00', '001.00')) >= 7
   for (const g2Part of ['I', '0'] as const) {
     const g2c1 = num(liveCms('G-2', g2Part, '028.00', '001.00'))
     const g2c2 = num(liveCms('G-2', g2Part, '028.00', '002.00'))
     const g2c3 = num(liveCms('G-2', g2Part, '028.00', '003.00'))
-    if (g2c3 !== null && (g2c1 !== null || g2c2 !== null)) {
+    if (!government && g2c3 !== null && (g2c1 !== null || g2c2 !== null)) {
       const expected = (g2c1 ?? new D(0)).plus(g2c2 ?? new D(0))
       if (g2c3.minus(expected).abs().gt(ROUNDING)) {
-        emit('20050G', cms.where('G-2', g2Part, '028.00', '003.00'),
+        emit(report.header.fye >= '2020-10-31' ? '10050G' : '20050G', cms.where('G-2', g2Part, '028.00', '003.00'),
           `Worksheet G-2 L28 C3 (${canonical(g2c3)}) ≠ C1 + C2 (${canonical(expected)})`,
           { c1: g2c1 ? canonical(g2c1) : null, c2: g2c2 ? canonical(g2c2) : null, c3: canonical(g2c3) },
           [cms.where('G-2', g2Part, '028.00', '001.00'), cms.where('G-2', g2Part, '028.00', '002.00')])
@@ -696,10 +699,10 @@ function cmsTable6Edits(cms: CmsView, report: CostReport, raw: Map<string, strin
   }
 
   // 20100G: Worksheet G-3 L29 C1 net income or loss should not equal zero when G-3 is present
-  if (cms.cells('G-3', '0').length > 0) {
+  if (!government && cms.cells('G-3', '0').length > 0) {
     const g3L29 = num(liveCms('G-3', '0', '029.00', '001.00'))
     if (g3L29 !== null && g3L29.isZero()) {
-      emit('20100G', cms.where('G-3', '0', '029.00', '001.00'),
+      emit(report.header.fye >= '2020-10-31' ? '10100G' : '20100G', cms.where('G-3', '0', '029.00', '001.00'),
         'Worksheet G-3 line 29 column 1 net income or loss is zero',
         { netIncome: canonical(g3L29) })
     }

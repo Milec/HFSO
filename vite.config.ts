@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 // base: './' keeps every asset URL relative so the static build works from any
-// GitHub Pages subpath (e.g. https://<user>.github.io/HFSO/).
+// GitHub Pages subpath (e.g. https://<user>.github.io/<repository>/).
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],

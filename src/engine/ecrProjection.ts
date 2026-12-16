@@ -9,7 +9,7 @@ export interface ProjectionRule {
   type: '2' | '3'
   line: string
   col: string
-  /** HFSO destination key, or header field. */
+  /** workstation destination key, or header field. */
   to: { key: string } | { header: keyof Header | 'sourceStatus' }
   conv: Conv
   note?: string

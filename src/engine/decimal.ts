@@ -7,7 +7,7 @@ export type Dec = InstanceType<typeof D>
 
 const DECIMAL_RE = /^-?(0|[1-9][0-9]{0,17})(\.[0-9]{1,8})?$/
 
-/** Lexical check for the HFSO decimal type: signed plain decimal, ≤18 integer and ≤8 fraction digits. */
+/** Lexical check for the workstation decimal type: signed plain decimal, ≤18 integer and ≤8 fraction digits. */
 export function isDecimalLexical(s: string): boolean {
   return DECIMAL_RE.test(s)
 }

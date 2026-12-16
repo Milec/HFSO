@@ -41,8 +41,9 @@ export interface ZipExtract {
   notices: string[]
 }
 
-/** Extract exactly one XML candidate from a ZIP, verifying CRC and enforcing bounds. */
-export function extractSingleXml(bytes: Uint8Array): ZipExtract {
+interface Entry { name: string; method: number; crc: number; comp: number; size: number; local: number }
+
+function directory(bytes: Uint8Array, include: (name: string) => boolean) {
   if (bytes.length > LIMITS.uploadBytes) throw new ZipError('Upload exceeds the 20 MiB limit')
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   let eocd = -1
@@ -60,7 +61,7 @@ export function extractSingleXml(bytes: Uint8Array): ZipExtract {
   if (total > LIMITS.entries) throw new ZipError(`ZIP has ${total} entries; the limit is ${LIMITS.entries}`)
   if (cdOffset + cdSize > bytes.length) throw new ZipError('ZIP central directory is truncated')
   const notices: string[] = []
-  const candidates: { name: string; method: number; crc: number; comp: number; size: number; local: number }[] = []
+  const candidates: Entry[] = []
   let declared = 0
   let p = cdOffset
   for (let i = 0; i < total; i++) {
@@ -83,15 +84,37 @@ export function extractSingleXml(bytes: Uint8Array): ZipExtract {
     if (ARCHIVE_EXT.test(name)) throw new ZipError(`Nested archive "${name}" is not supported`)
     declared += size
     if (declared > LIMITS.expandedBytes) throw new ZipError('Expanded ZIP contents exceed the 40 MiB limit')
-    if (!XML_EXT.test(name)) {
+    if (!include(name)) {
       notices.push(`Ignored non-XML entry "${name}"`)
       continue
     }
     candidates.push({ name, method, crc, comp, size, local })
   }
+  return { candidates, notices }
+}
+
+/** Extract exactly one XML candidate from a ZIP, verifying CRC and enforcing bounds. */
+export function extractSingleXml(bytes: Uint8Array): ZipExtract {
+  const { candidates, notices } = directory(bytes, name => XML_EXT.test(name))
   if (candidates.length === 0) throw new ZipError('ZIP contains no XML candidate (.xml, .mcrx or .mcax)')
   if (candidates.length > 1) throw new ZipError(`Ambiguous ZIP: ${candidates.length} XML candidates (${candidates.map((c) => c.name).join(', ')})`)
   const e = candidates[0]
+  return { name: e.name, data: readEntry(bytes, e), notices }
+}
+
+/** Read only the selected workbook parts. No macros or embedded media are loaded. */
+export function readZipParts(bytes: Uint8Array, include: (name: string) => boolean) {
+  const { candidates } = directory(bytes, include)
+  const parts = new Map<string, Uint8Array>()
+  for (const e of candidates) {
+    if (parts.has(e.name)) throw new ZipError('Duplicate ZIP entry')
+    parts.set(e.name, readEntry(bytes, e))
+  }
+  return parts
+}
+
+function readEntry(bytes: Uint8Array, e: Entry) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   if (e.method !== 0 && e.method !== 8) throw new ZipError(`Unsupported compression method ${e.method}`)
   if (dv.getUint32(e.local, true) !== 0x04034b50) throw new ZipError('Malformed ZIP local header')
   const start = e.local + 30 + dv.getUint16(e.local + 26, true) + dv.getUint16(e.local + 28, true)
@@ -109,7 +132,7 @@ export function extractSingleXml(bytes: Uint8Array): ZipExtract {
   if (data.length !== e.size) throw new ZipError('ZIP entry size mismatch')
   if (crc32(data) !== e.crc) throw new ZipError(`CRC mismatch for "${e.name}"`)
   if (isZip(data)) throw new ZipError('Nested archive content is not supported')
-  return { name: e.name, data, notices }
+  return data
 }
 
 export function zipSingle(name: string, data: Uint8Array): Uint8Array {

@@ -152,7 +152,7 @@ describe('ECR primitives and wire-format diagnostics', () => {
 })
 
 describe('CMS-2540-10 SNF crosswalk', () => {
-  it('maps SNF WKSHT_CD indicators to HFSO worksheets and keeps program variants separate', () => {
+  it('maps SNF WKSHT_CD indicators to workstation worksheets and keeps program variants separate', () => {
     expect(lookupWkshtCd('CMS-2540-10', 'D00A181')).toMatchObject({ sheet: 'D', part: 'I', inGrid: true })
     expect(lookupWkshtCd('CMS-2540-10', 'E00A181')).toMatchObject({ sheet: 'E', part: 'II', inGrid: true })
     expect(lookupWkshtCd('CMS-2540-10', 'E00A192')).toMatchObject({ sheet: 'E', part: 'II', inGrid: false })

@@ -97,7 +97,7 @@ describe('.mcax audit overlay', () => {
       { address: { sheet: 'A', part: '0', line: '060.00', col: '003.00' }, expected: '330000', replacement: '340000', reason: 'Auditor: second invoice' },
     )
     const xml = serializeOverlay(o)
-    expect(xml).toContain('urn:hfso:audit:1')
+    expect(xml).toContain('urn:mcrw:audit:1')
     const l = loadBytes('audit.mcax', new TextEncoder().encode(xml))
     expect(l.type).toBe('audit')
     const parsed = parseOverlayDom(parseXml(xml))

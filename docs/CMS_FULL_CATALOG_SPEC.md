@@ -1,6 +1,6 @@
 # CMS cost report worksheet catalogs
 
-HFSO should open each supported worksheet in **Full CMS grid** mode. Load the catalog for the report’s form and worksheet part, render the rows and columns in catalog order, then overlay the report’s values and supported subscripted coordinates. Show empty preprinted fields, calculated lines, and applicable component and program worksheets.
+MCR Workstation should open each supported worksheet in **Full CMS grid** mode. Load the catalog for the report’s form and worksheet part, render the rows and columns in catalog order, then overlay the report’s values and supported subscripted coordinates. Show empty preprinted fields, calculated lines, and applicable component and program worksheets.
 
 ## Sources and scope
 

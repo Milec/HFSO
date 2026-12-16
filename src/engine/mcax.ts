@@ -1,5 +1,5 @@
 import { cmsCellDef } from './cmsGrid'
-// Audit overlays (urn:hfso:audit:1, .mcax) — docs/MCRX_FORMAT_SPEC.md "Audit adjustment workflow".
+// Audit overlays (urn:mcrw:audit:1, .mcax) — docs/MCRX_FORMAT_SPEC.md "Audit adjustment workflow".
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
 import { compareAddress, isValidAddress, keyOf } from './address'
@@ -123,7 +123,7 @@ export function serializeOverlay(o: AuditOverlay): string {
 export function parseOverlayDom(doc: Document): AuditOverlay {
   const root = doc.documentElement
   if (root.namespaceURI !== NS_AUDIT || root.localName !== 'AuditOverlay' || root.getAttribute('version') !== '1')
-    throw new FormatError('Root is not {urn:hfso:audit:1}AuditOverlay version 1')
+    throw new FormatError('Root is not {urn:mcrw:audit:1}AuditOverlay version 1')
   const errors: string[] = []
   const kids = childElements(root).filter((e) => e.namespaceURI === NS_AUDIT)
   const bases = kids.filter((e) => e.localName === 'Base')

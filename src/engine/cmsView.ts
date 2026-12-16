@@ -1,7 +1,7 @@
 // Read a report at its original CMS coordinates (sheet / part / line / column as filed).
 // ECR imports keep CMS data in three places: engine cells projected from a CMS field (`cmsKey`), source-only
 // parts suffixed `-CMS` (base instance) or `-CMS-<indicator>` (another program/reclassification instance),
-// and Worksheet A cost center labels in `-LABEL`. Reports built in HFSO without a CMS source have no view.
+// and Worksheet A cost center labels in `-LABEL`. Reports built in workstation without a CMS source have no view.
 import type { CostReport } from './types'
 
 export interface CmsView {

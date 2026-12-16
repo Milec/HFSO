@@ -1,7 +1,7 @@
-// CMS PRM source-coordinate → HFSO grid projection shared by the ECR adapter and the adaptive XML mapper.
+// CMS PRM source-coordinate → workstation grid projection shared by the ECR adapter and the adaptive XML mapper.
 // docs/MCRX_FORMAT_SPEC.md "Field projection": CMS worksheets use their own line/column layout (Worksheet A
 // C1 = salaries, S-3 C2/C6/C7/C8/C15, B C0/C5/C24/C26, D Part V C3, E Part A lines 1/4/18/30/33/35.01/64, E-1
-// L1 C2). The HFSO calculation engine uses a compact projection, while the full grid uses each original CMS address.
+// L1 C2). The workstation calculation engine uses a compact projection, while the full grid uses each original CMS address.
 // Exact cell rules come from the verified ECR table (PROJECTION_2552_10_2025365); worksheet families generalize
 // those rules across every line, and anything without a rule is retained under its source identity.
 import { pad } from './address'
@@ -34,10 +34,10 @@ export interface Projected {
 type ColTarget = number | [number, 'linecode']
 interface Family {
   to: [string, string]
-  /** Source column → HFSO column, applied on every line. */
+  /** Source column → workstation column, applied on every line. */
   cols?: Record<number, ColTarget>
   fallbackCols?: Record<number, number>
-  /** Source line (column `linesCol`) → HFSO line, column 1. */
+  /** Source line (column `linesCol`) → workstation line, column 1. */
   lines?: Record<string, number>
   linesCol?: number
   /** Exact `line|col` → [line, col]. */
@@ -72,7 +72,7 @@ const FAMILIES: Record<Form, Record<string, Family>> = {
     'B/I': { to: ['B', 'I'], cols: { 0: 1, 4: 2, 18: 3 } },
     'B-1/0': { to: ['B-1', '0'], cols: { 4: 1 } },
     'D/I': { to: ['D', 'I'], cols: { 3: 1, 5: 2 }, note: 'SNF Part B program charges and apportioned cost' },
-    'E/I': { to: ['E', 'II'], lines: { '001.00': 1, '006.00': 2, '008.00': 3, '012.00': 13, '015.00': 15 }, linesCol: 1, note: 'E Part I Medicare SNF → HFSO E/II' },
+    'E/I': { to: ['E', 'II'], lines: { '001.00': 1, '006.00': 2, '008.00': 3, '012.00': 13, '015.00': 15 }, linesCol: 1, note: 'E Part I Medicare SNF → workstation E/II' },
     'E-1/I': { to: ['E', 'II'], cells: { '001.00|002.00': [13, 1] } },
   },
 }
@@ -94,7 +94,7 @@ export function defaultCmsPart(form: Form, sheet: string): string {
 const isCatalog = (form: Form, sheet: string, part: string) => catalogFor(form).sheets.some((s) => s.id === sheet && s.part === part)
 const retainPart = (form: Form, sheet: string, part: string) => (isCatalog(form, sheet, part) ? `${part}-CMS` : part)
 
-/** Project one CMS source coordinate (canonical NNN.SS line/column) to an HFSO key. Never returns a catalog key by accident. */
+/** Project one CMS source coordinate (canonical NNN.SS line/column) to a workstation key. Never returns a catalog key by accident. */
 export function projectCms(form: Form, src: CmsSource, line: string, col: string): Projected {
   const part = src.part ?? defaultCmsPart(form, src.sheet)
   if (src.program && !isPrimaryProgram(src.program)) return { key: `${src.sheet}/${part}-${src.program}/${line}/${col}`, how: 'retained', note: `component ${src.program} kept separate` }

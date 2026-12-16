@@ -1,15 +1,15 @@
 // CMS seven-character worksheet indicator (WKSHT_CD) crosswalks — docs/MCRX_FORMAT_SPEC.md
-// "Worksheet indicator crosswalk" (CMS-2552-10 Table 2 / CMS-2540-10 Table 2 subsets used by the HFSO grid).
+// "Worksheet indicator crosswalk" (CMS-2552-10 Table 2 / CMS-2540-10 Table 2 subsets used by the workstation grid).
 // Codes identify SOURCE worksheets; component/program variants stay in the source key. A field projection
 // (lines, columns, kinds) is applied separately and never inferred by zero-padding a short name.
 import type { Form } from './types'
 
 export interface WkshtTarget {
-  /** HFSO sheet id, e.g. "S-2". */
+  /** workstation sheet id, e.g. "S-2". */
   sheet: string
-  /** HFSO part, e.g. "I", "0", "A". */
+  /** workstation part, e.g. "I", "0", "A". */
   part: string
-  /** False when the source part/program is outside the HFSO grid (kept for inspection only). */
+  /** False when the source part/program is outside the workstation grid (kept for inspection only). */
   inGrid: boolean
   /** Human-readable source meaning. */
   meaning: string
@@ -23,27 +23,27 @@ type Table = Record<string, Omit<WkshtTarget, 'reclassCode'>>
 
 const g = (sheet: string, part: string, meaning: string, inGrid = true, labelOnly = false): Omit<WkshtTarget, 'reclassCode'> => ({ sheet, part, inGrid, meaning, ...(labelOnly ? { labelOnly } : {}) })
 
-/** CMS-2552-10 (Hospital, PRM-II Ch. 40 §4095 Table 2) — subset covering every HFSO worksheet family. */
+/** CMS-2552-10 (Hospital, PRM-II Ch. 40 §4095 Table 2) — subset covering every workstation worksheet family. */
 export const WKSHT_2552_10: Table = {
   S000001: g('S', 'I', 'S Part I status'),
   S000002: g('S', 'I', 'S certification (separate source fields)', false),
   S000003: g('S', 'I', 'S settlement summary (separate source fields)', false),
   S200001: g('S-2', 'I', 'S-2 Part I'),
-  S200002: g('S-2', 'II', 'S-2 Part II (outside HFSO grid)', false),
+  S200002: g('S-2', 'II', 'S-2 Part II (outside the workstation grid)', false),
   S300001: g('S-3', 'I', 'S-3 Part I'),
-  S300002: g('S-3', 'II', 'S-3 Part II (outside HFSO grid)', false),
-  S300003: g('S-3', 'III', 'S-3 Part III (outside HFSO grid)', false),
-  S300004: g('S-3', 'IV', 'S-3 Part IV (outside HFSO grid)', false),
-  S300005: g('S-3', 'V', 'S-3 Part V (outside HFSO grid)', false),
+  S300002: g('S-3', 'II', 'S-3 Part II (outside the workstation grid)', false),
+  S300003: g('S-3', 'III', 'S-3 Part III (outside the workstation grid)', false),
+  S300004: g('S-3', 'IV', 'S-3 Part IV (outside the workstation grid)', false),
+  S300005: g('S-3', 'V', 'S-3 Part V (outside the workstation grid)', false),
   A000000: g('A', '0', 'Worksheet A'),
   A800000: g('A-8', '0', 'Worksheet A-8'),
   B000001: g('B', 'I', 'B Part I'),
-  B000002: g('B', 'II', 'B Part II (outside HFSO grid)', false),
+  B000002: g('B', 'II', 'B Part II (outside the workstation grid)', false),
   B100000: g('B-1', '0', 'B-1 data'),
   'B10000*': g('B-1', '0', 'B-1 column headings (Type 2 only)', true, true),
   C000001: g('C', 'I', 'C Part I'),
-  C000052: g('C', 'II', 'C Part II Title V (outside HFSO grid)', false),
-  C000192: g('C', 'II', 'C Part II Title XIX (outside HFSO grid)', false),
+  C000052: g('C', 'II', 'C Part II Title V (outside the workstation grid)', false),
+  C000192: g('C', 'II', 'C Part II Title XIX (outside the workstation grid)', false),
   D00A183: g('D', 'I', 'D Part III hospital Title XVIII'),
   D00A184: g('D', 'I', 'D Part IV hospital Title XVIII'),
   D00A185: g('D', 'I', 'D Part V hospital Title XVIII (ancillary program charges)'),
@@ -55,29 +55,29 @@ export const WKSHT_2552_10: Table = {
   D00A195: g('D', 'I', 'D Part V hospital Title XIX (program kept separate)', false),
   E00A18A: g('E', 'A', 'E Part A hospital'),
   E00S18A: g('E', 'A', 'E Part A PARHM (kept separate)', false),
-  E00A18B: g('E', 'B', 'E Part B hospital (outside HFSO grid)', false),
+  E00A18B: g('E', 'B', 'E Part B hospital (outside the workstation grid)', false),
   E10A181: g('E', 'A', 'E-1 hospital interim payments (source for E/A L13)'),
   G000000: g('G', '0', 'Worksheet G'),
   G200000: g('G-2', '0', 'G-2 Parts I and II (part resolved by source field)'),
   G300000: g('G-3', '0', 'Worksheet G-3'),
 }
 
-/** CMS-2540-10 (SNF, PRM-II Ch. 41 §4195 Table 2) — subset covering every HFSO worksheet family. */
+/** CMS-2540-10 (SNF, PRM-II Ch. 41 §4195 Table 2) — subset covering every workstation worksheet family. */
 export const WKSHT_2540_10: Table = {
   S000001: g('S', 'I', 'S Part I status'),
   S000002: g('S', 'I', 'S certification (separate source fields)', false),
   S000003: g('S', 'I', 'S settlement summary (separate source fields)', false),
   S200001: g('S-2', 'I', 'S-2 Part I'),
-  S200002: g('S-2', 'II', 'S-2 Part II (outside HFSO grid)', false),
+  S200002: g('S-2', 'II', 'S-2 Part II (outside the workstation grid)', false),
   S300001: g('S-3', 'I', 'S-3 Part I'),
-  S300002: g('S-3', 'II', 'S-3 Part II (outside HFSO grid)', false),
-  S300003: g('S-3', 'III', 'S-3 Part III (outside HFSO grid)', false),
-  S300004: g('S-3', 'IV', 'S-3 Part IV (outside HFSO grid)', false),
-  S300005: g('S-3', 'V', 'S-3 Part V (outside HFSO grid)', false),
+  S300002: g('S-3', 'II', 'S-3 Part II (outside the workstation grid)', false),
+  S300003: g('S-3', 'III', 'S-3 Part III (outside the workstation grid)', false),
+  S300004: g('S-3', 'IV', 'S-3 Part IV (outside the workstation grid)', false),
+  S300005: g('S-3', 'V', 'S-3 Part V (outside the workstation grid)', false),
   A000000: g('A', '0', 'Worksheet A'),
   A800000: g('A-8', '0', 'Worksheet A-8'),
   B000001: g('B', 'I', 'B Part I'),
-  B000002: g('B', 'II', 'B Part II (outside HFSO grid)', false),
+  B000002: g('B', 'II', 'B Part II (outside the workstation grid)', false),
   B100000: g('B-1', '0', 'B-1 data'),
   'B10000*': g('B-1', '0', 'B-1 column headings (Type 2 only)', true, true),
   C000000: g('C', '0', 'Worksheet C'),
@@ -88,7 +88,7 @@ export const WKSHT_2540_10: Table = {
   D00B191: g('D', 'I', 'D Part I NF Title XIX (program kept separate)', false),
   D00I051: g('D', 'I', 'D Part I ICF/MR Title V (program kept separate)', false),
   D00I191: g('D', 'I', 'D Part I ICF/MR Title XIX (program kept separate)', false),
-  E00A181: g('E', 'II', 'E source Part I Medicare SNF (explicit projection to HFSO E/II)'),
+  E00A181: g('E', 'II', 'E source Part I Medicare SNF (explicit projection to workstation E/II)'),
   E00A052: g('E', 'II', 'E source Part II SNF Title V (program kept separate)', false),
   E00A192: g('E', 'II', 'E source Part II SNF Title XIX (program kept separate)', false),
   E00B052: g('E', 'II', 'E source Part II NF Title V (program kept separate)', false),
@@ -101,52 +101,52 @@ export const WKSHT_2540_10: Table = {
   G300000: g('G-3', '0', 'Worksheet G-3'),
 }
 
-/** Standard sub-worksheets outside the HFSO grid, shared by both forms (kept for inspection; retained by the XML mapper). */
+/** Standard sub-worksheets outside the workstation grid, shared by both forms (kept for inspection; retained by the XML mapper). */
 const SUB_WORKSHEETS: Table = {
-  S100000: g('S-1', '0', 'S-1 (outside HFSO grid)', false),
-  A700000: g('A-7', '0', 'A-7 capital (outside HFSO grid)', false),
-  A700001: g('A-7', 'I', 'A-7 Part I capital (outside HFSO grid)', false),
-  A700002: g('A-7', 'II', 'A-7 Part II capital (outside HFSO grid)', false),
-  A700003: g('A-7', 'III', 'A-7 Part III capital (outside HFSO grid)', false),
-  A810000: g('A-8-1', '0', 'A-8-1 related organizations (outside HFSO grid)', false),
-  A820000: g('A-8-2', '0', 'A-8-2 provider-based physicians (outside HFSO grid)', false),
+  S100000: g('S-1', '0', 'S-1 (outside the workstation grid)', false),
+  A700000: g('A-7', '0', 'A-7 capital (outside the workstation grid)', false),
+  A700001: g('A-7', 'I', 'A-7 Part I capital (outside the workstation grid)', false),
+  A700002: g('A-7', 'II', 'A-7 Part II capital (outside the workstation grid)', false),
+  A700003: g('A-7', 'III', 'A-7 Part III capital (outside the workstation grid)', false),
+  A810000: g('A-8-1', '0', 'A-8-1 related organizations (outside the workstation grid)', false),
+  A820000: g('A-8-2', '0', 'A-8-2 provider-based physicians (outside the workstation grid)', false),
   B000000: g('B', 'I', 'B (part implied: Part I)'),
-  B200000: g('B-2', '0', 'B-2 post step-down adjustments (outside HFSO grid)', false),
+  B200000: g('B-2', '0', 'B-2 post step-down adjustments (outside the workstation grid)', false),
 }
 
 const HOSP_SUB: Table = {
-  S100000: g('S-10', '0', 'S-10 uncompensated care (outside HFSO grid)', false),
-  D100000: g('D-1', '0', 'D-1 (outside HFSO grid)', false),
-  D300000: g('D-3', '0', 'D-3 (outside HFSO grid)', false),
-  D400000: g('D-4', '0', 'D-4 (outside HFSO grid)', false),
-  D10A181: g('D-1', 'I', 'D-1 Part I hospital Title XVIII (outside HFSO grid)', false),
-  D10A182: g('D-1', 'II', 'D-1 Part II hospital Title XVIII (outside HFSO grid)', false),
-  D10A183: g('D-1', 'III', 'D-1 Part III hospital Title XVIII (outside HFSO grid)', false),
-  D10A184: g('D-1', 'IV', 'D-1 Part IV hospital Title XVIII (outside HFSO grid)', false),
-  D30A180: g('D-3', '0', 'D-3 inpatient ancillary Title XVIII (outside HFSO grid)', false),
-  D40A180: g('D-4', '0', 'D-4 organ acquisition (outside HFSO grid)', false),
-  D00A181: g('D', 'I', 'D Part I capital apportionment (source coordinates differ from HFSO D/I)', false),
-  D00A182: g('D', 'II', 'D Part II capital apportionment (outside HFSO grid)', false),
+  S100000: g('S-10', '0', 'S-10 uncompensated care (outside the workstation grid)', false),
+  D100000: g('D-1', '0', 'D-1 (outside the workstation grid)', false),
+  D300000: g('D-3', '0', 'D-3 (outside the workstation grid)', false),
+  D400000: g('D-4', '0', 'D-4 (outside the workstation grid)', false),
+  D10A181: g('D-1', 'I', 'D-1 Part I hospital Title XVIII (outside the workstation grid)', false),
+  D10A182: g('D-1', 'II', 'D-1 Part II hospital Title XVIII (outside the workstation grid)', false),
+  D10A183: g('D-1', 'III', 'D-1 Part III hospital Title XVIII (outside the workstation grid)', false),
+  D10A184: g('D-1', 'IV', 'D-1 Part IV hospital Title XVIII (outside the workstation grid)', false),
+  D30A180: g('D-3', '0', 'D-3 inpatient ancillary Title XVIII (outside the workstation grid)', false),
+  D40A180: g('D-4', '0', 'D-4 organ acquisition (outside the workstation grid)', false),
+  D00A181: g('D', 'I', 'D Part I capital apportionment (source coordinates differ from workstation D/I)', false),
+  D00A182: g('D', 'II', 'D Part II capital apportionment (outside the workstation grid)', false),
   E100000: g('E-1', 'I', 'E-1 interim payments'),
-  E200000: g('E-2', '0', 'E-2 (outside HFSO grid)', false),
-  E300000: g('E-3', '0', 'E-3 (outside HFSO grid)', false),
-  E400000: g('E-4', '0', 'E-4 (outside HFSO grid)', false),
-  E10A182: g('E-1', 'II', 'E-1 Part II HIT incentive (outside HFSO grid)', false),
-  E20A180: g('E-2', '0', 'E-2 swing beds (outside HFSO grid)', false),
-  E30A181: g('E-3', 'I', 'E-3 Part I (outside HFSO grid)', false),
-  E30A182: g('E-3', 'II', 'E-3 Part II (outside HFSO grid)', false),
-  E30A183: g('E-3', 'III', 'E-3 Part III (outside HFSO grid)', false),
-  E30A184: g('E-3', 'IV', 'E-3 Part IV (outside HFSO grid)', false),
-  E30A185: g('E-3', 'V', 'E-3 Part V (outside HFSO grid)', false),
-  E40A180: g('E-4', '0', 'E-4 direct GME (outside HFSO grid)', false),
+  E200000: g('E-2', '0', 'E-2 (outside the workstation grid)', false),
+  E300000: g('E-3', '0', 'E-3 (outside the workstation grid)', false),
+  E400000: g('E-4', '0', 'E-4 (outside the workstation grid)', false),
+  E10A182: g('E-1', 'II', 'E-1 Part II HIT incentive (outside the workstation grid)', false),
+  E20A180: g('E-2', '0', 'E-2 swing beds (outside the workstation grid)', false),
+  E30A181: g('E-3', 'I', 'E-3 Part I (outside the workstation grid)', false),
+  E30A182: g('E-3', 'II', 'E-3 Part II (outside the workstation grid)', false),
+  E30A183: g('E-3', 'III', 'E-3 Part III (outside the workstation grid)', false),
+  E30A184: g('E-3', 'IV', 'E-3 Part IV (outside the workstation grid)', false),
+  E30A185: g('E-3', 'V', 'E-3 Part V (outside the workstation grid)', false),
+  E40A180: g('E-4', '0', 'E-4 direct GME (outside the workstation grid)', false),
   G200001: g('G-2', '0', 'G-2 Part I patient revenues'),
   G200002: g('G-2', '0', 'G-2 Part II operating expenses'),
 }
 
 const SNF_SUB: Table = {
-  E10A181: g('E-1', 'I', 'E-1 Part I interim payments (outside HFSO grid)', false),
-  E20A180: g('E-2', '0', 'E-2 (outside HFSO grid)', false),
-  E30A180: g('E-3', '0', 'E-3 (outside HFSO grid)', false),
+  E10A181: g('E-1', 'I', 'E-1 Part I interim payments (outside the workstation grid)', false),
+  E20A180: g('E-2', '0', 'E-2 (outside the workstation grid)', false),
+  E30A180: g('E-3', '0', 'E-3 (outside the workstation grid)', false),
 }
 
 for (const [code, t] of Object.entries({ ...SUB_WORKSHEETS, ...HOSP_SUB })) if (!(code in WKSHT_2552_10)) WKSHT_2552_10[code] = t
@@ -324,7 +324,7 @@ export function encodeWkshtCd(src: { sheet: string; part: string; program?: stri
 
 /**
  * Table lookup with a pattern fallback for standard sub-worksheets (A-7, A-8-1, B-2, D-1, E-3…). Pattern hits are
- * in the HFSO grid only when they decode to a catalog sheet/part on the primary program; otherwise they stay
+ * in the workstation grid only when they decode to a catalog sheet/part on the primary program; otherwise they stay
  * outside the grid (the XML mapper retains them under their source identity).
  */
 export function resolveWkshtCd(form: Form, raw: string, catalogParts: (sheet: string) => string[]): (WkshtTarget & { src: WkshtSource }) | null {

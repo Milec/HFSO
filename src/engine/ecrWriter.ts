@@ -21,10 +21,13 @@ import { ecrNumericField, isoToJulian } from './hcrisEcr'
 import { isoToMdy, type FilingStamp } from './ecrSeal'
 import type { Cell, CostReport, Form } from './types'
 
-/** ECR specification dates published in Ch. 40 §4095 Table 1 (Rev. 20), newest first. */
-export const ECR_SPEC_DATES_2552_10 = ['2023091', '2023001', '2022274', '2021365', '2019365', '2018273', '2018031', '2017305', '2017274',
+/** ECR specification dates published in Ch. 40 §4095 Table 1 (Rev. 26), newest first. */
+export const ECR_SPEC_DATES_2552_10 = ['2026181', '2025365', '2025181', '2024275', '2023274', '2023213', '2023091', '2023001', '2022274', '2021365', '2019365', '2018273', '2018031', '2017305', '2017274',
   '2016274', '2015274', '2015181', '2014274', '2014181', '2013274', '2012275', '2012182', '2010121'] as const
-export const DEFAULT_ECR_SPEC_DATE = ECR_SPEC_DATES_2552_10[0]
+export function specForPeriod(fye: string): string {
+  const end = isoToJulian(fye)
+  return ECR_SPEC_DATES_2552_10.find(d => d <= end) ?? '2010121'
+}
 
 export const MCR_VERSION_DIGIT: Partial<Record<Form, string>> = { 'CMS-2552-10': '1' }
 
@@ -196,7 +199,7 @@ export function collectFilingRecords(report: CostReport, calc: CalcResult | null
         payload = text.slice(0, 36)
       }
       valueType = 'label'
-      printed = text
+      printed = isA ? payload.slice(5) : payload
     } else if (c.kind === 'heading') {
       const text = ascii(value).toUpperCase().trim()
       if (text.length > 10) issues.push({ level: 'warning', address, message: `${code} column ${ct.token} heading truncated to 10 characters` })
@@ -306,8 +309,8 @@ export function buildType1(report: CostReport, stamp: FilingStamp, opts: EcrWrit
   if (!/^[0-9A-Z]{3}$/.test(vendor)) issues.push({ level: 'error', message: `Vendor code "${vendor}" must be three alphanumeric characters (Table 1 positions 38–40)` })
   const version = (opts.softwareVersion ?? '001')
   if (!/^[0-9]{3}$/.test(version)) issues.push({ level: 'error', message: `Software version "${version}" must be three digits (positions 42–44)` })
-  const spec = opts.specDate ?? DEFAULT_ECR_SPEC_DATE
-  if (!(ECR_SPEC_DATES_2552_10 as readonly string[]).includes(spec)) issues.push({ level: 'warning', message: `ECR specification date ${spec} is not one listed in Ch. 40 §4095 Table 1` })
+  const spec = opts.specDate ?? specForPeriod(h.fye)
+  if (!(ECR_SPEC_DATES_2552_10 as readonly string[]).includes(spec)) issues.push({ level: 'error', message: `ECR specification date ${spec} is not one listed in Ch. 40 §4095 Table 1` })
   if (!/^[0-9]{6}$/.test(h.ccn)) issues.push({ level: 'error', message: `CCN "${h.ccn}" must be six digits (positions 17–22)` })
   if (!isoDate.test(h.fyb) || !isoDate.test(h.fye) || h.fyb >= h.fye) issues.push({ level: 'error', message: `Fiscal period ${h.fyb} – ${h.fye} must be two valid dates with FYB before FYE` })
   const ccn = h.ccn.padStart(6, '0').slice(-6)
@@ -328,7 +331,7 @@ export function buildEcrBody(report: CostReport, calc: CalcResult | null, stamp:
   for (const [i, l] of lines.entries()) {
     if (l.length > 60) issues.push({ level: 'error', message: `Record ${i + 1} is ${l.length} characters; the maximum is 60 (edit 10050)` })
   }
-  if (!records.some((r) => r.type === '3')) issues.push({ level: 'error', message: 'The report has no data at CMS worksheet coordinates. Import an ECR/HCRIS report or enter the worksheets in the Full CMS Grid.' })
+  if (!records.some((r) => r.type === '3' && r.wkshtCd !== 'S000001')) issues.push({ level: 'error', message: 'The report has no data at CMS worksheet coordinates. Import an ECR/HCRIS report or enter the worksheets in the Full CMS Grid.' })
   return {
     name: filingNames(report.header.ccn, report.header.fye).ecr,
     body: lines.join('\r\n') + '\r\n',

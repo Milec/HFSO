@@ -102,6 +102,11 @@ describe('Workbench clean-room imports', () => {
       await click(button('MCRX Workbench'))
       await click(button('CMS ECR Inspector'))
       expect(host.textContent).toContain('Imported CMS ECR')
+      await click(button('ECR + Print Image'))
+      await click(button('Generate draft pair'))
+      expect(host.textContent).toContain('Download DRAFT_EC100001.25A1')
+      expect(host.textContent).toContain('Download DRAFT_PI100001.25A1')
+      expect(host.textContent).not.toContain('✗')
     } finally {
       await act(async () => root.unmount())
     }

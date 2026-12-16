@@ -88,7 +88,7 @@ export interface EcrFile {
 
 export const ECR_FORM_DIGITS: Record<string, Form> = { '1': 'CMS-2552-10', '3': 'CMS-2540-10' }
 /** Specification dates whose Table 1–3 layout this adapter implements. */
-export const SUPPORTED_SPEC_DATES: Record<Form, string[]> = { 'CMS-2552-10': ['2025365', ...ECR_SPEC_DATES_2552_10], 'CMS-2540-10': ['2021090'] }
+export const SUPPORTED_SPEC_DATES: Record<Form, string[]> = { 'CMS-2552-10': [...ECR_SPEC_DATES_2552_10], 'CMS-2540-10': ['2021090'] }
 
 export const srcKey = (r: Pick<EcrRecord, 'wkshtCd' | 'line' | 'colKey'>) => `${r.wkshtCd} L${r.line} C${r.colKey}`
 

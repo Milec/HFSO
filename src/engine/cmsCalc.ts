@@ -1,3 +1,4 @@
+import { directGme } from './cms2552/gme'
 // Full CMS-2552-10 live calculation engine over CMS coordinates (PRM Part 2, Chapter 40).
 // Runs whenever a CMS-2552-10 report carries CMS-coordinate data (ECR / HCRIS import):
 //   A-6 + A-8 + A-8-1 + A-8-2 → A (all cost centers, L118, L200) → B-1 / B Part I (all active step-down pools)
@@ -468,6 +469,7 @@ export function calculateFullCms2552(
     }
   }
 
+  directGme(ctx, report.header.fyb)
   // ---- 8. Worksheet E Part A (Full CMS-2552-10 Medicare Part A PPS Settlement) & Worksheet S Part III
   let fullSettlement: string | null | undefined = undefined
   const isFullE = hasRaw('E', 'A', '047.00', '001.00') || hasRaw('E', 'A', '059.00', '001.00') || hasRaw('E', 'A', '071.00', '001.00') || hasRaw('E', 'A', '074.00', '001.00')
@@ -563,6 +565,7 @@ export function calculateFullCms2552(
 
     // L59 Total = L49 + Σ(L50..L58.99)
     const l50s = [...new Set(cms.cells('E', 'A').map(([l]) => l).filter((l) => isLineInRange(l, 50, 59)))]
+    if (eGet('052.00') && !l50s.includes('052.00')) l50s.push('052.00')
     const l59 = l49.plus(sum(l50s.map(e0)))
     putCms('E', 'A', '059.00', '001.00', l59, { formula: 'L49 + Σ lines 50–58 (capital, DGME, add-ons)', deps: [eW('049.00'), ...l50s.map(eW)] })
 

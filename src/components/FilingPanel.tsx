@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
-import { DEFAULT_ECR_SPEC_DATE, ECR_SPEC_DATES_2552_10 } from '../engine/ecrWriter'
+import { specForPeriod, ECR_SPEC_DATES_2552_10 } from '../engine/ecrWriter'
 import { isoToMdy } from '../engine/ecrSeal'
 import { generateFilingPackage, verifyFilingPair, type FilingPackage, type PairCheck } from '../engine/filing'
-import { setCells } from '../engine/report'
 import { useWs } from '../state/workspace'
 import { Badge, Button, cx, download, FilePick, Panel, readFile } from './ui'
 
@@ -28,7 +27,7 @@ export function FilingPanel() {
   const doc = ws.doc!
   const [vendorCode, setVendorCode] = useState('000')
   const [softwareVersion, setSoftwareVersion] = useState('001')
-  const [specDate, setSpecDate] = useState<string>(DEFAULT_ECR_SPEC_DATE)
+  const [specDate, setSpecDate] = useState<string>(specForPeriod(doc.report.header.fye))
   const [letter, setLetter] = useState('A')
   const [sequence, setSequence] = useState(1)
   const [pkg, setPkg] = useState<FilingPackage | null>(null)
@@ -41,39 +40,30 @@ export function FilingPanel() {
   const generate = () => {
     const p = generateFilingPackage(doc.report, ws.calc, ws.findings, { vendorCode, softwareVersion, specDate, letter, sequence, vendorInfo: 'MCR WORKSTATION' })
     setPkg(p)
-    // Worksheet S Part I line 1 shows the file's creation date and time (§4003.1).
-    if (doc.report.header.status === 'A0' && doc.report.cells.some((c) => c.part.includes('-CMS'))) {
-      ws.commit('Stamp Worksheet S Part I line 1 with the ECR creation date/time', (r) => setCells(r, [
-        ['S/I-CMS/001.00/001.00', 'X'],
-        ['S/I-CMS/001.00/002.00', isoToMdy(p.stamp.date)],
-        ['S/I-CMS/001.00/003.00', p.stamp.time.slice(0, 5)],
-      ]))
-    }
     ws.toast(p.fileable ? 'ok' : 'warn', p.fileable ? `Generated ${p.ecr.name} and ${p.pi.name}.` : `Draft generated: ${p.blockers.length} blocking condition(s).`)
   }
 
   const counts = pkg ? pkg.ecr.text.split('\r\n').filter(Boolean).reduce<Record<string, number>>((m, r) => ({ ...m, [r[0]]: (m[r[0]] ?? 0) + 1 }), {}) : {}
   return (
     <div className="grid gap-3 lg:grid-cols-[1fr_1.4fr]">
-      <Panel title="CMS electronic filing: ECR + Print Image">
+      <Panel title="ECR + Print Image drafts">
         <div className="space-y-3 text-xs">
           <p className="text-slate-600">
-            Builds the fixed-width ECR file (PRM-II Ch. 40 §4095 Table 1: Type 1 header, Type 2 labels, Type 3 data, Type 4 encryption, ≤ 60 characters per record)
-            and the matching Print Image from one record set and one creation instant. Worksheet S carries the same dates, times and encryption codes.
+            For review only. These drafts use local SHA-256 codes on Worksheet S. The CMS encryption module, full calculations and all required validation checks are unavailable. Do not submit these files.
           </p>
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-0.5"><span className="text-slate-500">Vendor code (38–40)</span>
-              <input className="mono w-full rounded border border-slate-300 px-1.5 py-1" maxLength={3} value={vendorCode} onChange={(e) => setVendorCode(e.target.value.toUpperCase())} /></label>
+              <input className="mono w-full rounded border border-slate-300 px-1.5 py-1" maxLength={3} value={vendorCode} onChange={(e) => { setPkg(null); setVendorCode(e.target.value.toUpperCase()) }} /></label>
             <label className="space-y-0.5"><span className="text-slate-500">Software version (42–44)</span>
-              <input className="mono w-full rounded border border-slate-300 px-1.5 py-1" maxLength={3} value={softwareVersion} onChange={(e) => setSoftwareVersion(e.target.value.replace(/\D/g, ''))} /></label>
+              <input className="mono w-full rounded border border-slate-300 px-1.5 py-1" maxLength={3} value={softwareVersion} onChange={(e) => { setPkg(null); setSoftwareVersion(e.target.value.replace(/\D/g, '')) }} /></label>
             <label className="space-y-0.5"><span className="text-slate-500">ECR specification date (52–58)</span>
-              <select className="mono w-full rounded border border-slate-300 px-1.5 py-1" value={specDate} onChange={(e) => setSpecDate(e.target.value)}>
+              <select className="mono w-full rounded border border-slate-300 px-1.5 py-1" value={specDate} onChange={(e) => { setPkg(null); setSpecDate(e.target.value) }}>
                 {ECR_SPEC_DATES_2552_10.map((d) => <option key={d}>{d}</option>)}
               </select></label>
             <label className="space-y-0.5"><span className="text-slate-500">File letter · filing number</span>
               <span className="flex gap-1">
-                <input className="mono w-10 rounded border border-slate-300 px-1.5 py-1" maxLength={1} value={letter} onChange={(e) => setLetter(e.target.value.replace(/[^A-Za-z]/g, '').toUpperCase() || 'A')} />
-                <input className="mono w-12 rounded border border-slate-300 px-1.5 py-1" type="number" min={1} max={9} value={sequence} onChange={(e) => setSequence(Math.min(9, Math.max(1, Number(e.target.value) || 1)))} />
+                <input className="mono w-10 rounded border border-slate-300 px-1.5 py-1" maxLength={1} value={letter} onChange={(e) => { setPkg(null); setLetter(e.target.value.replace(/[^A-Za-z]/g, '').toUpperCase() || 'A') }} />
+                <input className="mono w-12 rounded border border-slate-300 px-1.5 py-1" type="number" min={1} max={9} value={sequence} onChange={(e) => { setPkg(null); setSequence(Math.min(9, Math.max(1, Number(e.target.value) || 1))) }} />
               </span></label>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -83,10 +73,10 @@ export function FilingPanel() {
           </div>
           {level1.length > 0 && (
             <p className="rounded border border-red-200 bg-red-50 p-2 text-red-900">
-              Table 6: a file with Level 1 edit conditions is rejected. Resolve them to produce fileable output; until then the files are generated as drafts (DRAFT_ prefix).
+              Table 6: a file with Level 1 edit conditions is rejected. Resolve the findings in the edits view.
             </p>
           )}
-          <Button variant="primary" onClick={generate}>Generate ECR + Print Image</Button>
+          <Button variant="primary" onClick={generate}>Generate draft pair</Button>
           {pkg && (
             <div className="space-y-2 border-t border-slate-200 pt-2">
               <div className="flex flex-wrap gap-2">
@@ -119,7 +109,7 @@ export function FilingPanel() {
             </div>
           )}
           <div className="space-y-1 border-t border-slate-200 pt-2">
-            <div className="font-semibold text-ink-800">Verify an ECR + PI pair</div>
+            <div className="font-semibold text-ink-800">Verify a workstation draft pair</div>
             <div className="flex flex-wrap gap-2">
               <FilePick accept=".ecr,.txt,*" onFile={async (f) => { const text = decode(await readFile(f)); setPair((p) => ({ ...p, ecr: { name: f.name, text } })) }}>{pair.ecr?.name ?? 'ECR file…'}</FilePick>
               <FilePick accept=".pi,.txt,*" onFile={async (f) => { const text = decode(await readFile(f)); setPair((p) => ({ ...p, pi: { name: f.name, text } })) }}>{pair.pi?.name ?? 'PI file…'}</FilePick>

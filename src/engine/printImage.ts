@@ -116,15 +116,16 @@ function worksheetPage(code: string, recs: FilingRecord[], layout: CmsWorksheet 
   const L: string[] = []
   const numeric = data.every((r) => r.valueType === 'numeric')
   if (numeric && cols.length) {
-    const per = 6
+    // 48 description columns + four 19-character amounts and three two-space gaps.
+    const per = 4
     for (let p = 0; p < cols.length; p += per) {
       const panel = cols.slice(p, p + per)
-      L.push(`${fit('LINE', 8)}${fit('DESCRIPTION', 40)}${panel.map((c) => right(up(colName(c)).slice(0, 14), 14)).join('  ')}`)
-      L.push(`${' '.repeat(48)}${panel.map((c) => right(`COL ${c}`, 14)).join('  ')}`)
+      L.push(`${fit('LINE', 8)}${fit('DESCRIPTION', 40)}${panel.map((c) => right(up(colName(c)).slice(0, 19), 19)).join('  ')}`)
+      L.push(`${' '.repeat(48)}${panel.map((c) => right(`COL ${c}`, 19)).join('  ')}`)
       L.push('-'.repeat(PI_WIDTH))
       for (const line of lines) {
         if (!panel.some((c) => cell.has(`${line}|${c}`))) continue
-        L.push(`${fit(lineLabel(line), 8)}${fit(describe(line), 40)}${panel.map((c) => right(formatAmount(cell.get(`${line}|${c}`)?.value ?? ''), 14)).join('  ')}`)
+        L.push(`${fit(lineLabel(line), 8)}${fit(describe(line), 40)}${panel.map((c) => right(formatAmount(cell.get(`${line}|${c}`)?.value ?? ''), 19)).join('  ')}`)
       }
       L.push('')
     }
@@ -170,7 +171,7 @@ export function buildPrintImage(input: PrintImageInput): string {
     const body = p.lines.length ? p.lines : ['(NO DATA)']
     for (let i = 0; i < body.length; i += PI_PAGE_LINES - 4) {
       pageNo++
-      const chunk = [...pageHeader(header, input.stamp, p.title, p.code, pageNo, input.softwareLabel), ...body.slice(i, i + PI_PAGE_LINES - 4)]
+      const chunk = [...pageHeader(header, input.stamp, p.title, p.code, pageNo, 'DRAFT - ' + input.softwareLabel), ...body.slice(i, i + PI_PAGE_LINES - 4)]
       out.push((pageNo > 1 ? '\f' : '') + chunk.map((l) => l.replace(/ +$/, '').slice(0, PI_WIDTH)).join('\r\n'))
     }
   }

@@ -142,3 +142,22 @@ describe('Full CMS-2552-10 live calculation on CentraState Medical Center (FY202
     expect(linG3L4.feedsInto).toContain(v.where('G-3', '0', '005.00', '001.00'))
   })
 })
+
+it('carries the E-4 weighted cap, MA reduction and apportioned DGME into hospital settlements', () => {
+  const run = (report: typeof real) => {
+    const out = calc(report)
+    return (line: string, col = '001.00') => out.derived.get(v.where('E-4', '0', line, col))
+  }
+  const current = run(real)
+  expect(current('031.00', '003.00')).toBe('1563850')
+  expect(current('049.00')).toBe('974504')
+  expect(current('050.00')).toBe('589346')
+  const limited = setCell(real, v.where('E-4', '0', '002.00', '001.00'), '14.03')
+  const updated = run(limited)
+  expect(updated('005.00')).toBe('10')
+  expect(updated('009.00', '003.00')).toBe('10')
+  expect(Number(updated('049.00'))).toBeLessThan(974504)
+  const result = calc(limited)
+  expect(result.derived.get(v.where('E', 'A', '052.00', '001.00'))).toBe(updated('049.00'))
+  expect(result.derived.get(v.where('E', 'B', '028.00', '001.00'))).toBe(updated('050.00'))
+})

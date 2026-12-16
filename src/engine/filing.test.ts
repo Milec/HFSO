@@ -70,7 +70,7 @@ describe('CMS filing package: ECR + Print Image + Worksheet S synchronization', 
   const report = realReport()
   const calc = calculate(report, BUNDLED_PACKS[0])
 
-  it('produces an ECR that obeys every Table 1 record rule and has exactly four record types', () => {
+  it('produces an ECR that has exactly four record types', () => {
     const pkg = generateFilingPackage(report, calc, [], { at: AT })
     const rows = pkg.ecr.text.split('\r\n')
     expect(rows.pop()).toBe('')
@@ -79,7 +79,7 @@ describe('CMS filing package: ECR + Print Image + Worksheet S synchronization', 
     expect(new Set(rows.map((r) => r[0]))).toEqual(new Set(['1', '2', '3', '4']))
     const upperExempt = (r: string) => r.startsWith('4') || (r.startsWith('1') && r.slice(11, 13) === ' 3')
     expect(rows.filter((r) => !upperExempt(r)).every((r) => r === r.toUpperCase())).toBe(true)
-    expect(rows[0]).toBe('10000000000 1   310111' + '2025001' + '2025365' + '1' + '000' + 'P' + '001' + '2026350' + '2023091')
+    expect(rows[0]).toBe('10000000000 1   310111' + '2025001' + '2025365' + '1' + '000' + 'P' + '001' + '2026350' + '2025365')
     expect(rows[1]).toBe('1           4       14:30')
     expect(rows.slice(-3).every((r) => r.startsWith('4'))).toBe(true)
     const ids = rows.filter((r) => r[0] === '2' || r[0] === '3').map((r) => r.slice(0, 20))
@@ -87,8 +87,8 @@ describe('CMS filing package: ECR + Print Image + Worksheet S synchronization', 
     const reparsed = parseEcr(pkg.ecr.text)
     expect(reparsed.diagnostics.filter((d) => d.level === 'error')).toEqual([])
     expect(reparsed.header).toMatchObject({ ccn: '310111', fyb: '2025-01-01', fye: '2025-12-31', created: '2026-12-16', creationTime: '14:30' })
-    expect(pkg.ecr.name).toBe('EC310111.25A1')
-    expect(pkg.pi.name).toBe('PI310111.25A1')
+    expect(pkg.ecr.name).toBe('DRAFT_EC310111.25A1')
+    expect(pkg.pi.name).toBe('DRAFT_PI310111.25A1')
   })
 
   it('synchronizes encryption codes, dates and times across the ECR Type 1/4 records and Worksheet S of the PI', () => {

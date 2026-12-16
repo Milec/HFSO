@@ -65,7 +65,9 @@ export function generateFilingPackage(report: CostReport, calc: CalcResult | nul
     ...findings.filter((f) => f.level === 'I').map((f) => `${f.code}: ${f.message}`),
     ...issues.filter((i) => i.level === 'error').map((i) => i.message),
   ]
-  const fileable = blockers.length === 0
+  if (!provider.cmsIssued) blockers.push('No CMS-issued encryption module is configured.')
+  blockers.push('Draft only. Worksheet calculations, Table 6 checks and print layout are incomplete.')
+  const fileable = false
   const names = filingNames(report.header.ccn, report.header.fye, opts.letter, opts.sequence)
   const draft = (n: string) => (fileable ? n : `DRAFT_${n}`)
   return {
@@ -99,7 +101,7 @@ export function verifyFilingPair(ecrText: string, piText: string, provider: Seal
   const seal = parseType4(t4)
   push('type4', 'Type 4 records 1, 1.01, 1.02 present at end of file', seal.errors.length === 0 && t4.length === 3 && firstT4 === rows.length - 3,
     seal.errors.join('; ') || `${t4.length} Type 4 record(s)`)
-  push('lines', 'Every ECR record ≤ 60 characters, CRLF terminated', rows.every((r) => r.length <= 60) && !/[^\r]\n/.test(ecrText),
+  push('lines', 'Every ECR record ≤ 60 characters, CRLF terminated', ecrText.endsWith('\r\n') && rows.every((r) => /^[ -~]{1,60}$/.test(r)),
     `${rows.filter((r) => r.length > 60).length} over-length record(s)`)
   push('types', 'Every record type is 1, 2, 3 or 4', rows.every((r) => /^[1-4]/.test(r)), 'Table 6 edit 10000')
   const ecrCode = provider.seal(body)
@@ -112,10 +114,10 @@ export function verifyFilingPair(ecrText: string, piText: string, provider: Seal
     const mdy = isoToMdy(seal.stamp.date)
     const s1 = new RegExp(`1\\. \\[X\\] ELECTRONICALLY PREPARED COST REPORT +DATE: ${mdy}  TIME: ${seal.stamp.time.slice(0, 5)}`)
     push('wsS1', 'Worksheet S Part I line 1 date/time = ECR creation date/time', s1.test(piText), `${mdy} ${seal.stamp.time.slice(0, 5)}`)
-    const ecrLine = new RegExp(`ECR: +${mdy.replace(/\//g, '\\/')} +${seal.stamp.time} +${seal.ecrCode}`)
-    push('wsSecr', 'Worksheet S ECR encryption code, date and time = ECR Type 4', ecrLine.test(piText), seal.ecrCode ?? '')
-    const piLine = new RegExp(`PI: +${mdy.replace(/\//g, '\\/')} +${seal.stamp.time} +${seal.piCode}`)
-    push('wsSpi', 'Worksheet S PI encryption code, date and time = ECR Type 4 #1.02', piLine.test(piText), seal.piCode ?? '')
+    const codeMatches = (label: string, code?: string) => piText.split('\r\n').some(line =>
+      line.trim().split(/ +/).join(' ') === [label, mdy, seal.stamp!.time, code].join(' '))
+    push('wsSecr', 'Worksheet S ECR code and timestamp match Type 4', codeMatches('ECR:', seal.ecrCode), seal.ecrCode ?? '')
+    push('wsSpi', 'Worksheet S PI code and timestamp match Type 4', codeMatches('PI:', seal.piCode), seal.piCode ?? '')
   }
   if (seal.piCode) {
     const recomputed = provider.seal(piText.replace(seal.piCode, PI_CODE_PLACEHOLDER))

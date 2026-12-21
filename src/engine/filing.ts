@@ -1,3 +1,4 @@
+import { strToU8, zipSync } from 'fflate'
 import { requiredFields } from './cms2552/requiredFields'
 import { checkFields, checkRecords } from './cms2552/fileEdits'
 // CMS filing package: the ECR (.ECR, ECNNNNNN.YYLC) and Print Image (.PI, PINNNNNN.YYLC) generated together from one
@@ -33,6 +34,7 @@ export interface FilingOptions extends EcrWriterOptions {
 }
 
 export interface FilingPackage {
+  filingNames: ReturnType<typeof filingNames>
   ecr: { name: string; text: string }
   pi: { name: string; text: string }
   stamp: FilingStamp
@@ -73,6 +75,7 @@ export function generateFilingPackage(report: CostReport, calc: CalcResult | nul
   const names = filingNames(report.header.ccn, report.header.fye, opts.letter, opts.sequence)
   const draft = (n: string) => `DRAFT_${n}.txt`
   return {
+    filingNames: names,
     ecr: { name: draft(names.ecr), text: ecrText },
     pi: { name: draft(names.pi), text: piText },
     stamp,
@@ -131,4 +134,15 @@ export function verifyFilingPair(ecrText: string, piText: string, provider: Seal
   const ccn = r1.slice(16, 22)
   push('ccn', 'Print Image CCN = Type 1 CCN', piText.includes(`CCN: ${ccn}`), ccn)
   return checks
+}
+
+export function filingZip(pkg: FilingPackage) {
+  const { ecr, pi } = pkg.filingNames
+  if (!/^EC[0-9]{6}\.[0-9]{2}[A-Z][0-9]$/.test(ecr) || pi !== 'PI' + ecr.slice(2)) {
+    throw new Error('Check the six-digit CCN, period end, filing letter and sequence before exporting.')
+  }
+  return {
+    name: `DRAFT_${ecr}.zip`,
+    bytes: zipSync({ [ecr]: strToU8(pkg.ecr.text), [pi]: strToU8(pkg.pi.text) }),
+  }
 }

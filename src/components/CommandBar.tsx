@@ -94,9 +94,8 @@ export function CommandBar({ dark, onDarkChange }: { dark: boolean; onDarkChange
                     const res = exportCostReportPdf(doc, ws.calc!, pack, findings, ws.originalCalc)
                     ws.toast('ok', `Exported filled cost report PDF (${res.pageCount} pages, ${res.scheduleCount} schedules).`)
                   }],
-                  ['Export ECR (.ecr)', () => {
-                    const pkg = exportEcr(doc, ws.calc!, findings)
-                    ws.toast('ok', `Exported ECR review draft ${pkg.ecr.name} (${pkg.records.length} records).`)
+                  ['Export ECR + PI (.zip)', () => {
+                    exportEcr(doc, ws.calc!, findings, ws.toast)
                   }],
                   ...(doc.audit ? [['Audit overlay .mcax', () => exportMcax(doc)] as const] : []),
                   ['Edit report (CSV)', () => exportEdits(doc, findings, 'csv')],

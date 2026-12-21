@@ -302,8 +302,8 @@ function CmsSheetGrid({ entry, grid, populated }: { entry: WorksheetEntry; grid:
                         : isFeedsInto ? 'bg-indigo-50 ring-1 ring-inset ring-indigo-300 text-indigo-950'
                           : cf ? (hasL1 ? 'bg-red-50/60 text-red-950' : 'bg-amber-50/70 text-amber-950')
                             : editable ? 'text-sky-900 hover:bg-sky-50'
-                              : isLiveDerived ? 'bg-teal-50/40 font-medium text-slate-800'
-                                : 'text-slate-700',
+                              : isLiveDerived ? 'bg-calculated font-medium text-slate-800'
+                                : 'bg-slate-300 text-slate-800',
                       active && 'outline-2 -outline-offset-2 outline-sky-600', editing === def.key && 'p-0')}>
                     {editable && editing === def.key
                       ? <InputCell def={{ ...def, label: `${def.label} · ${address}` }} value={value} r={ri} c={ci} autoFocus
@@ -581,7 +581,7 @@ function SheetGrid({ sheet }: { sheet: SheetDef }) {
                       {def.role === 'input' && !readOnly ? (
                         <InputCell def={def} value={value} r={ri} c={ci} onCommit={(raw) => commit(def, raw)} onMove={move} onPaste={(e) => onPaste(e, ri, ci)} onFocus={() => ws.setSelection({ sheet: sheet.id, part: sheet.part, key })} />
                       ) : (
-                        <div className={cx('cell-derived', def.kind === 'text' && 'text-left', value === null && 'text-slate-300')} title={calc!.prov.get(key)?.formula ?? def.label}>
+                        <div className={cx('cell-derived', def.kind === 'text' && 'text-left')} title={calc!.prov.get(key)?.formula ?? def.label}>
                           {value === null ? (def.role === 'derived' ? 'null' : '') : fmtUnit(def.unit, value)}
                           {drift.has(key) && <span title="Imported snapshot differs from recalculation" className="ml-1 text-amber-600">Δ</span>}
                         </div>

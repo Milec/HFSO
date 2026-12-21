@@ -184,11 +184,10 @@ function MetaPanel() {
             </Button>
             <Button
               onClick={() => {
-                const pkg = exportEcr(doc, ws.calc!, ws.findings)
-                ws.toast('ok', `Exported ECR review draft ${pkg.ecr.name} (${pkg.records.length} records).`)
+                exportEcr(doc, ws.calc!, ws.findings, ws.toast)
               }}
             >
-              Export ECR (.ecr)
+              Export ECR + PI (.zip)
             </Button>
             <Button onClick={() => exportOriginal(doc)} disabled={!doc.original.bytes.length}>Original bytes</Button>
           </div>

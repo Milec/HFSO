@@ -1,7 +1,7 @@
 import { withDerived, type CalcResult } from '../engine/calc'
 import { editsToCsv, type EditFinding } from '../engine/edits'
 import { exportPortableCsv } from '../engine/fallback'
-import { generateFilingPackage, type FilingPackage } from '../engine/filing'
+import { filingZip, generateFilingPackage, type FilingPackage } from '../engine/filing'
 import { serializeOverlay } from '../engine/mcax'
 import { suggestFileName } from '../engine/mcrx'
 import { exportCostReportPdfBytes, type PdfExportResult } from '../engine/pdfExport'
@@ -9,11 +9,6 @@ import type { RulePack } from '../engine/rulepack'
 import type { DocState } from '../state/workspace'
 import { download } from './ui'
 
-export function exportEcr(doc: DocState, calc: CalcResult, findings: EditFinding[]): FilingPackage {
-  const pkg = generateFilingPackage(doc.report, calc, findings)
-  download(pkg.ecr.name, pkg.ecr.text, 'text/plain;charset=ascii')
-  return pkg
-}
 
 export function exportOriginal(doc: DocState) {
   const source = doc.source
@@ -51,4 +46,20 @@ export function exportCostReportPdf(
   })
   download(`${base}_cost_report.pdf`, result.bytes, 'application/pdf')
   return result
+}
+
+type ExportToast = (kind: 'warn' | 'error', message: string) => void
+
+export function downloadFilingZip(pkg: FilingPackage, toast: ExportToast) {
+  try {
+    const archive = filingZip(pkg)
+    download(archive.name, archive.bytes, 'application/zip')
+    toast('warn', `Exported ${archive.name} for review only. Do not submit to CMS.`)
+  } catch (error) {
+    toast('error', (error as Error).message)
+  }
+}
+
+export function exportEcr(doc: DocState, calc: CalcResult, findings: EditFinding[], toast: ExportToast) {
+  downloadFilingZip(generateFilingPackage(doc.report, calc, findings), toast)
 }

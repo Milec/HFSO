@@ -172,7 +172,7 @@ describe('Workbench clean-room imports', () => {
       await click(button('Import into Worksheets'))
       expect(host.textContent).toContain('Test Hospital')
       await click(button('MCR Workbench'))
-      expect(button('Export ECR (.ecr)')).toBeTruthy()
+      expect(button('Export ECR + PI (.zip)')).toBeTruthy()
       expect([...host.querySelectorAll('button')].some((b) => /\.mcrx/i.test(b.textContent ?? ''))).toBe(false)
     } finally {
       await act(async () => root.unmount())

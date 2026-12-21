@@ -31,6 +31,10 @@ The current Workbench opens unknown XML in the Raw XML Inspector. The planned ma
 
 After editing, use source-shaped export for changes to mapped values in the original XML structure. Use workspace export to include new cells or metadata changes, and **Original bytes** to download the original upload. [XML mapping and export specification](MCRX_FORMAT_SPEC.md#adaptive-clean-room-xml--mcrx-explorer--field-mapper)
 
+### Export ECR + PI (.zip)
+
+The ZIP contains the matching ECR and Print Image at its root, for example `EC310111.25A1` and `PI310111.25A1`. Quick export uses A1. Use the Filing panel to change the period letter or filing sequence and generate a new pair. The archive is for review only. The workstation uses a local integrity check and incomplete print layout, so the files are unsuitable for CMS submission.
+
 ### CMS ECR / EC import (planned)
 
 The current fixed-width ECR option displays raw records. Download the [synthetic Hospital ECR sample](samples/sample_hospital_2552_10.ecr) to inspect it there. The planned structured import will select a layout from the file's form digit and specification date, then show the provider and reporting period, matched CMS fields, records outside the workstation grid and any validation findings. Confirm the metadata and mapping before replacing an active report.

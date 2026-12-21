@@ -1,3 +1,4 @@
+import { unzipSync, strToU8 } from 'fflate'
 import { describe, expect, it } from 'vitest'
 import { sampleText } from '../test/fixtures'
 import { BUNDLED_PACKS } from './rulepack'
@@ -5,7 +6,7 @@ import { calculate } from './calc'
 import { ecrToReport, parseEcr } from './ecr'
 import { collectFilingRecords, filingNames, recordId, recordText } from './ecrWriter'
 import { parseType4, SHA256_SEAL, stampOf } from './ecrSeal'
-import { generateFilingPackage, verifyFilingPair } from './filing'
+import { filingZip, generateFilingPackage, verifyFilingPair } from './filing'
 import type { CostReport } from './types'
 
 const AT = new Date(2026, 11, 16, 14, 30, 5)
@@ -90,6 +91,16 @@ describe('CMS filing package: ECR + Print Image + Worksheet S synchronization', 
     expect(reparsed.header).toMatchObject({ ccn: '310111', fyb: '2025-01-01', fye: '2025-12-31', created: '2026-12-16', creationTime: '14:30' })
     expect(pkg.ecr.name).toBe('DRAFT_EC310111.25A1.txt')
     expect(pkg.pi.name).toBe('DRAFT_PI310111.25A1.txt')
+  })
+
+  it('packs the exact pair under matching Table 1 filenames', () => {
+    const pkg = generateFilingPackage(report, calc, [], { at: AT, letter: 'B', sequence: 2 })
+    const archive = filingZip(pkg)
+    expect(archive.name).toBe('DRAFT_EC310111.25B2.zip')
+    const files = unzipSync(archive.bytes)
+    expect(Object.keys(files).sort()).toEqual(['EC310111.25B2', 'PI310111.25B2'])
+    expect(files['EC310111.25B2']).toEqual(new Uint8Array(strToU8(pkg.ecr.text)))
+    expect(files['PI310111.25B2']).toEqual(new Uint8Array(strToU8(pkg.pi.text)))
   })
 
   it('synchronizes encryption codes, dates and times across the ECR Type 1/4 records and Worksheet S of the PI', () => {

@@ -1,3 +1,4 @@
+import { downloadFilingZip } from './exports'
 import { useMemo, useState } from 'react'
 import { specForPeriod, ECR_SPEC_DATES_2552_10 } from '../engine/ecrWriter'
 import { isoToMdy } from '../engine/ecrSeal'
@@ -80,7 +81,8 @@ export function FilingPanel() {
           {pkg && (
             <div className="space-y-2 border-t border-slate-200 pt-2">
               <div className="flex flex-wrap gap-2">
-                <Button variant="primary" disabled={checks.some(check => !check.ok)} onClick={() => download(pkg.ecr.name, pkg.ecr.text, 'text/plain')}>Download {pkg.ecr.name}</Button>
+                <Button variant="primary" disabled={checks.some(check => !check.ok)} onClick={() => downloadFilingZip(pkg, ws.toast)}>Download ECR + PI (.zip)</Button>
+                <Button disabled={checks.some(check => !check.ok)} onClick={() => download(pkg.ecr.name, pkg.ecr.text, 'text/plain')}>Download {pkg.ecr.name}</Button>
                 <Button disabled={checks.some(check => !check.ok)} onClick={() => download(pkg.pi.name, pkg.pi.text, 'text/plain')}>Download {pkg.pi.name}</Button>
               </div>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
@@ -92,7 +94,7 @@ export function FilingPanel() {
               </dl>
               {!pkg.seal.cmsIssued && (
                 <p className="rounded border border-amber-200 bg-amber-50 p-2 text-amber-900">
-                  These .txt files use a workstation-specific Type 4 layout. A matching pair confirms local consistency only.
+                  The ZIP contains filing-named EC and PI files for review only. Do not submit to CMS. All downloads use a workstation-specific Type 4 layout. A matching pair confirms local consistency only.
                 </p>
               )}
               <p>File checks found {pkg.issues.filter(i => i.level === 'error').length} errors.</p>
